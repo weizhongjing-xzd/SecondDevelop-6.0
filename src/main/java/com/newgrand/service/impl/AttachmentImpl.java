@@ -355,7 +355,6 @@ public class AttachmentImpl implements AttachmentService {
                 String rawFile = retStr.substring(start + 20, end);
                 return Base64.getDecoder().decode(rawFile); //解码成8bit
             }
-
         } catch (Exception e) {
             e.printStackTrace();
         } finally {

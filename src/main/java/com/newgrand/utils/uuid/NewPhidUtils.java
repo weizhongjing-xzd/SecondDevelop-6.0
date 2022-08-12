@@ -6,7 +6,6 @@ package com.newgrand.utils.uuid;
  * @description:
  * @date 2022/3/24 11:10
  */
-
 public class NewPhidUtils {
     static SnowflakeIdWorker idWorker = new SnowflakeIdWorker(0, 0);
 

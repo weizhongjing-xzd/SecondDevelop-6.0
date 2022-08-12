@@ -28,7 +28,7 @@ public class LockMethodInterceptor {
 
     private static final Cache<String, Object> CACHES = CacheBuilder.newBuilder().maximumSize(100).expireAfterWrite(5, TimeUnit.SECONDS).build();
 
-    @Around(value = "execution(public * *(..)) && @annotation(com.newgrand.secdev.config.NoRepeatSubmit)")
+    @Around(value = "execution(public * *(..)) && @annotation(com.newgrand.aop.NoRepeatSubmit)")
     public Object interceptor(ProceedingJoinPoint pjp) throws Exception {
         //get Method by aop
         MethodSignature signature = (MethodSignature) pjp.getSignature();
@@ -62,7 +62,6 @@ public class LockMethodInterceptor {
     private String generateKey(ProceedingJoinPoint pjp, Method method) {
         KeyGenerator keyGenerator = new SimpleKeyGenerator();
         NoRepeatSubmit localLock = method.getAnnotation(NoRepeatSubmit.class);
-        return localLock.key() +
-                keyGenerator.generate(pjp.getTarget(), method, pjp.getArgs());
+        return localLock.key() + keyGenerator.generate(pjp.getTarget(), method, pjp.getArgs());
     }
 }
