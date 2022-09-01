@@ -3,8 +3,9 @@ server:
     context-path: /chinalco
     # 端口号
   port: 18080
+
+#数据源
 spring:
-  application: pro
   datasource:
     dynamic:
       primary: master
@@ -14,17 +15,17 @@ spring:
         max-active: 200
         min-idle: 1
         max-wait: 60000
-  dynamic:
-    master:
-      driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-      url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=master
-      username: sa
-      password: newgrand-2019
-    one:
-      driver-class-name: oracle.jdbc.OracleDriver
-      url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
-      username:
-      password:
+      datasource:
+        master:
+          driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=master
+          username: sa
+          password: newgrand-2019
+        one:
+          driver-class-name: oracle.jdbc.OracleDriver
+          url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
+          username:
+          password:
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -57,7 +58,7 @@ http:
 
 #定时任务schedule （corn表达式从左到右（用空格隔开）：秒 分 小时 月份 星期中的日期 年份）
 #例子 0 0/5 * * * ?    每隔 5 分钟运行
-corn:
+corn: 0 0/5 * * * ?
 
 #mybatis-plus
 mybatis-plus:
