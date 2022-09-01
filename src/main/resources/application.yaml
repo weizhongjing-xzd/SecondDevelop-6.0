@@ -1,0 +1,43 @@
+spring:
+  profiles:
+    active: dev
+  task:
+    execution:
+      pool:
+          core-size: 8
+          max-size: 32
+          keep-alive: 60
+          allow-core-thread-timeout: true
+          queue-capacity: 200
+        shutdown:
+          await-termination: false
+          await-termination-period:
+      thread-name-prefix: ng-pool
+
+server:
+  # 服务器的HTTP端口，默认为80
+  port: 9558
+  servlet:
+    # 应用的访问路径
+    context-path: /UIP
+  #tomcat
+  tomcat:
+    # Maximum number of connections that the server accepts and processes at any given time.\
+    max-connections: 0
+    # Maximum size, in bytes, of the HTTP message header.\
+    max-http-header-size: 0
+    # Maximum size, in bytes, of the HTTP post content.\
+    max-http-form-post-size: 0
+    # Maximum number of worker threads.\
+    max-threads: 0
+    # Minimum number of worker threads.
+    min-spare-threads: 0
+    # tomcat的URI编码
+    uri-encoding: UTF-8
+    # 连接数满后的排队数，默认为100
+    accept-count: 1000
+    threads:
+      # tomcat最大线程数，默认为200
+      max: 800
+      # Tomcat启动初始化的线程数，默认值10
+      min-spare: 100

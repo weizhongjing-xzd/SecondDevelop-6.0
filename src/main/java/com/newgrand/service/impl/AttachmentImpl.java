@@ -1,12 +1,10 @@
 package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.newgrand.config.ConfigValue;
 import com.newgrand.service.AttachmentService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 import org.apache.http.HttpEntity;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -15,7 +13,9 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.util.EntityUtils;
+import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
@@ -27,6 +27,7 @@ import java.util.Base64;
 
 /**
  * 附件服务
+ *
  * @author ZhaoFengjie
  * @version 1.0
  * @date 2022/8/11 17:38
@@ -39,16 +40,14 @@ public class AttachmentImpl implements AttachmentService {
     static int socketTimeout = 500000;// 请求超时时间
     static int connectTimeout = 500000;// 传输超时时间
 
-    @Value("${i8.dblink}")
-    private String dbConnect;
-    @Value("${i8.url}")
-    private String i8Url;
+    @Resource
+    private ConfigValue configValue;
 
     @Override
     public void downLoad(HttpServletResponse httpServletResponse, String asr_code, String asr_table, String asr_attach_table, String asr_filename) throws IOException {
         log.info("downloadProjectBlock", String.format("来源table: %s, 文件名称: %s", asr_table, asr_filename));
 
-        String getUrl = i8Url + "/filesrv/UploadFileService.asmx";
+        String getUrl = configValue.i8Url + "/filesrv/UploadFileService.asmx";
         String xmlTemplate = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tem=\"http://tempuri.org/\">\n" +
                 "   <soapenv:Header/>\n" +
                 "   <soapenv:Body>\n" +
@@ -58,7 +57,7 @@ public class AttachmentImpl implements AttachmentService {
                 "        <tem:asr_table>" + asr_table + "</tem:asr_table>\n" +
                 "        <tem:asr_attach_table>" + asr_attach_table + "</tem:asr_attach_table>\n" +
                 "        <tem:asr_name>" + asr_filename + "</tem:asr_name>\n" +
-                "        <tem:asr_dbconn>" + dbConnect + "</tem:asr_dbconn>\n" +
+                "        <tem:asr_dbconn>" + configValue.dbConnect + "</tem:asr_dbconn>\n" +
                 "      </tem:GetFileBlockCount>\n" +
                 "    </soapenv:Body>\n" +
                 " </soapenv:Envelope>";
@@ -83,7 +82,7 @@ public class AttachmentImpl implements AttachmentService {
                         "        <tem:asr_session_guid>" + asrsessionguid + "</tem:asr_session_guid>\n" +
                         "        <tem:asr_fid>" + asrfid + "</tem:asr_fid>\n" +
                         "        <tem:asr_seq>" + i + "</tem:asr_seq>\n" +
-                        "        <tem:asr_dbconn>" + dbConnect + "</tem:asr_dbconn>\n" +
+                        "        <tem:asr_dbconn>" + configValue.dbConnect + "</tem:asr_dbconn>\n" +
                         "      </tem:GetFileBlock>\n" +
                         "    </soapenv:Body>\n" +
                         " </soapenv:Envelope>";
@@ -152,7 +151,7 @@ public class AttachmentImpl implements AttachmentService {
         soapXml = soapXml.replace("{asr_table}", asr_table);
         soapXml = soapXml.replace("{asr_attach_table}", asr_attach_table);
         soapXml = soapXml.replace("{asr_filename}", asr_filename);
-        soapXml = soapXml.replace("{dbConn}", dbConnect);//环境变量 设置数据库连接
+        soapXml = soapXml.replace("{dbConn}", configValue.dbConnect);//环境变量 设置数据库连接
 
 
         try {

@@ -12,7 +12,7 @@
     <artifactId>master</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>master</name>
-    <description>master</description>
+    <description>二开代码模板</description>
     <properties>
         <java.version>1.8</java.version>
     </properties>
@@ -79,7 +79,12 @@
             <groupId>org.apache.httpcomponents</groupId>
             <artifactId>httpclient</artifactId>
         </dependency>
-
+        <!-- spring boot config -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
 
         <!-- https://mvnrepository.com/artifact/com.belerweb/pinyin4j -->
         <dependency>
@@ -117,7 +122,14 @@
             <artifactId>knife4j-spring-boot-starter</artifactId>
             <version>3.0.3</version>
         </dependency>
-
+        <!-- 用于解决： uncategorized SQLException; SQL state [99999]; error code [17056]; 不支持的字符集 (在类路径中添加 orai18n.jar): ZHS16GBK; nested exception is java.sql.SQLException: 不支持的字符集 (在类路径中添加 orai18n.jar): ZHS16GBK] with root cause
+        java.sql.SQLException: 不支持的字符集 (在类路径中添加 orai18n.jar): ZHS16GBK -->
+        <!-- https://mvnrepository.com/artifact/com.oracle/orai18n -->
+        <dependency>
+            <groupId>cn.easyproject</groupId>
+            <artifactId>orai18n</artifactId>
+            <version>12.1.0.2.0</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -138,10 +150,11 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <includes>
-                    <include>**/*.xml</include>
-                    <include>**/*.properties</include>
-                    <include>**.*.yml</include>
-                    <include>**.*.yaml</include>
+                    <include>**/*</include>
+<!--                    <include>**/*.xml</include>-->
+<!--                    <include>**/*.properties</include>-->
+<!--                    <include>**.*.yml</include>-->
+<!--                    <include>**.*.yaml</include>-->
                 </includes>
             </resource>
         </resources>

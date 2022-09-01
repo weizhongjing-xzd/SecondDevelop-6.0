@@ -1,8 +1,8 @@
-package com.newgrand.utils;
+package com.newgrand.utils.i8util;
 
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
-import com.newgrand.domain.RestException;
-import com.newgrand.domain.PostRv;
+import com.newgrand.domain.model.PostRv;
+import com.newgrand.domain.model.RestException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
@@ -37,25 +37,23 @@ import java.util.*;
 public class I8Request {
     //继承InitializingBean ，解决构造函数中使用注入对象报空指针的问题
 
-    static String ngtoken = "" ;
+    static String ngtoken = "";
     @Value("${i8.url}")
     private String i8url;
     @Value("${i8.user}")
-    private String i8user = "" ;
+    private String i8user = "";
     @Value("${i8.pwd}")
-    private String i8pwd = "" ;
+    private String i8pwd = "";
     @Value("${i8.database}")
-    private String i8database = "" ;
+    private String i8database = "";
 
-    //缓冲时间 23小时  //1天
-    private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 23;
-    //用于缓存token
+    //缓冲时间 5小时  //1天
+    private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 5;
     public static Map<String, String> keySecretMap = new HashMap();
-    //针对token设置有效时间
     public static Map<String, Long> keyTimeMap = new HashMap();
 
-    /**
-     * 校验token是否过期
+    /*
+     * 是否过期
      */
     private static boolean isInvalid(String timeKey) {
         //如果时间key为null或者map里没这个key就查数据库
@@ -70,15 +68,6 @@ public class I8Request {
         return true;
     }
 
-    /**
-     * 同步请求
-     *
-     * @param url
-     * @param formdata
-     * @param ocode
-     * @return
-     * @throws Exception
-     */
     public String PostFormSync(String url, List<NameValuePair> formdata, String ocode) throws Exception {
         //获取token
         String ngToken = keySecretMap.get(ocode);
@@ -94,27 +83,23 @@ public class I8Request {
         if (StringUtils.isEmpty(ngToken)) {
             throw new Exception("获取token失败！");
         }
-        PostRv postRv = sendPost(i8url + url, formdata, ngToken);
+        PostRv postRv = DoPost(url, formdata, ngToken);
         if (postRv.getSuccess() == false) {//token失效的情况
             DoLogin(ocode);
             ngToken = keySecretMap.get(ocode);
-            postRv = sendPost(i8url + url, formdata, ngToken);
+            postRv = DoPost(url, formdata, ngToken);
         }
         return postRv.getResp();
     }
 
-    /**
-     * 发送请求
-     *
-     * @param postUrl
-     * @param formdata
-     * @param token
-     * @return
-     */
+    public PostRv DoPost(String url, List<NameValuePair> formdata, String token) {
+        return sendPost(i8url + url, formdata, token);
+    }
+
     private static PostRv sendPost(String postUrl, List<NameValuePair> formdata, String token) {
         PostRv rv = new PostRv();
         rv.setSuccess(true);
-        String result = "" ;
+        String result = "";
         try {
             /* 1. 获取访问地址URL */
             URL url = new URL(postUrl);
@@ -184,15 +169,9 @@ public class I8Request {
         return rv;
     }
 
-    /**
-     * 模拟登录获取token（根据组织编码ocode）
-     *
-     * @param ocode
-     * @throws IOException
-     */
     private void DoLogin(String ocode) throws IOException {
         keySecretMap.remove(ocode);
-        String surl = i8url + "/api/KernelSessionNew" ;
+        String surl = i8url + "/api/KernelSessionNew";
         String loginid = i8user;
         String pwd = StringUtils.isEmpty(i8pwd) ? "" : Base64.getEncoder().encodeToString(i8pwd.getBytes(StandardCharsets.UTF_8));
         List<NameValuePair> params = new ArrayList<>();
@@ -227,12 +206,6 @@ public class I8Request {
         //return true;
     }
 
-    /**
-     * 截取返回信息 header 中 authorization 信息 ，即 传统意义 token (ngtoken)
-     *
-     * @param response
-     * @param ocode
-     */
     private static void SetHeader(CloseableHttpResponse response, String ocode) {
         Header[] headers = response.getHeaders("authorization");
         if (headers.length > 0) {
@@ -242,13 +215,8 @@ public class I8Request {
         }
     }
 
-    /**
-     * 对返回结果的解析并拦截
-     * @param response
-     * @return
-     */
     private static String ResponseHandle(CloseableHttpResponse response) {
-        String result = "" ;
+        String result = "";
         // 获取响应体
         HttpEntity httpEntity = null;
         int error = 200;

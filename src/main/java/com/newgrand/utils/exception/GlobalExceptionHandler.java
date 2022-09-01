@@ -1,8 +1,8 @@
 package com.newgrand.utils.exception;
 
 
-import com.newgrand.domain.I8ReturnModel;
-import com.newgrand.utils.I8ResultUtil;
+import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.utils.i8util.I8ResultUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.validation.BindException;
@@ -16,7 +16,6 @@ import javax.servlet.http.HttpServletRequest;
 
 /**
  * 全局异常处理器
- *
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {

@@ -1,4 +1,4 @@
-package com.newgrand.domain;
+package com.newgrand.domain.model;
 
 import lombok.Data;
 

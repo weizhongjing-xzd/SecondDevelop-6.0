@@ -1,4 +1,4 @@
-package com.newgrand.utils;
+package com.newgrand.utils.i8util;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
@@ -12,6 +12,7 @@ public class I8Converter {
 
     /**
      * 功能描述: 设置前端form表单的字段值
+     *
      * @Param: [baseData, map]
      * @Return: java.lang.String
      */
@@ -30,7 +31,6 @@ public class I8Converter {
     }
 
     /**
-     *
      * @param baseData
      * @param map
      * @return
@@ -45,7 +45,6 @@ public class I8Converter {
     }
 
     /**
-     *
      * @param rowDataTmp
      * @param list
      * @return
@@ -65,7 +64,7 @@ public class I8Converter {
             joo.put("row", jo);
             rvarr.add(joo);
         }
-        return "{\"table\":{\"key\":\"PhId\",\"newRow\":" + rvarr + "},\"isChanged\":true}" ;
+        return "{\"table\":{\"key\":\"PhId\",\"newRow\":" + rvarr + "},\"isChanged\":true}";
     }
 
     /**
@@ -88,6 +87,6 @@ public class I8Converter {
             joo.put("row", jo);
             rvarr.add(joo);
         }
-        return "{\"table\":{\"key\":\"PhId\",\"modifiedRow\":" + rvarr.toString() + "},\"isChanged\":true}" ;
+        return "{\"table\":{\"key\":\"PhId\",\"modifiedRow\":" + rvarr.toString() + "},\"isChanged\":true}";
     }
 }

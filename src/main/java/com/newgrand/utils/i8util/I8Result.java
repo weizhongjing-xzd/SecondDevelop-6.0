@@ -1,6 +1,6 @@
-package com.newgrand.utils;
+package com.newgrand.utils.i8util;
 
-import com.newgrand.domain.I8ReturnModel;
+import com.newgrand.domain.model.I8ReturnModel;
 
 import java.io.Serializable;
 
