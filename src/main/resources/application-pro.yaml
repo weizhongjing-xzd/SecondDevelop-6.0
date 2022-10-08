@@ -26,6 +26,7 @@ spring:
           url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
           username:
           password:
+
   #swagger3.0 兼容问题
   mvc:
     path match:
