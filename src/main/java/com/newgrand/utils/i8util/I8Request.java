@@ -3,6 +3,7 @@ package com.newgrand.utils.i8util;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.newgrand.domain.model.PostRv;
 import com.newgrand.domain.model.RestException;
+import com.newgrand.utils.YamlConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.Header;
 import org.apache.http.HttpEntity;
@@ -15,7 +16,6 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
@@ -38,14 +38,14 @@ public class I8Request {
     //继承InitializingBean ，解决构造函数中使用注入对象报空指针的问题
 
     static String ngtoken = "";
-    @Value("${i8.url}")
-    private String i8url;
-    @Value("${i8.user}")
-    private String i8user = "";
-    @Value("${i8.pwd}")
-    private String i8pwd = "";
-    @Value("${i8.database}")
-    private String i8database = "";
+//    @Value("${i8.url}")
+    private static String i8url = YamlConstants.getPropertiesKey("i8.url");
+//    @Value("${i8.user}")
+    private static String i8user = YamlConstants.getPropertiesKey("i8.user");
+//    @Value("${i8.pwd}")
+    private static String i8pwd = YamlConstants.getPropertiesKey("i8.pwd");
+//    @Value("${i8.database}")
+    private static String i8database = YamlConstants.getPropertiesKey("i8.database");
 
     //缓冲时间 5小时  //1天
     private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 5;
