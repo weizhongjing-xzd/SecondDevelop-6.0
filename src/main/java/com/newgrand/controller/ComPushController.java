@@ -13,7 +13,7 @@ import javax.annotation.Resource;
  * @version 1.0
  * @date 2022/10/8 14:26
  */
-@Api("公共推送接口")
+@Api(tags = "公共推送接口")
 @RequestMapping("/Com")
 @RestController
 @CrossOrigin

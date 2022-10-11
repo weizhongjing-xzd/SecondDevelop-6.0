@@ -16,7 +16,7 @@ import java.util.List;
  * @version 1.0
  * @date 2022/7/12 11:14
  */
-@Api("附件下载接口")
+@Api(tags = "附件下载接口")
 @RequestMapping("/Attach")
 @RestController
 public class AttachementFileController {
