@@ -1,5 +1,6 @@
 package com.newgrand.utils.i8util;
 
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.newgrand.domain.model.PostRv;
 import com.newgrand.domain.model.RestException;
@@ -18,10 +19,7 @@ import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
 import org.springframework.stereotype.Service;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -71,15 +69,12 @@ public class I8Request {
     public String PostFormSync(String url, List<NameValuePair> formdata, String ocode) throws Exception {
         //获取token
         String ngToken = keySecretMap.get(ocode);
-        if (StringUtils.isEmpty(ngToken)) {
-            DoLogin(ocode);
-            ngToken = keySecretMap.get(ocode);
-        }
         //校验时间戳是否超时
-        if (!isInvalid(ngToken)) {
+        if (StringUtils.isEmpty(ngToken) || !isInvalid(ngToken)) {
             DoLogin(ocode);
             ngToken = keySecretMap.get(ocode);
         }
+
         if (StringUtils.isEmpty(ngToken)) {
             throw new Exception("获取token失败！");
         }
@@ -140,21 +135,36 @@ public class I8Request {
             writer.write(params.toString());
             writer.flush();
 
-            BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                result += line;
-            }
-
-            /* 5. 断开连接 */
-            connection.disconnect();
-
-            if (result.contains("错误摘要")) {
-                int begin = result.indexOf("<h3>") + 4;
-                int end = result.indexOf("</h3>");
-                result = result.substring(begin, end).trim();
-                rv.setSuccess(false);
-                rv.setResp(result);
+            if(connection != null){
+                InputStream inputStream = null;
+                //根据responseCode来获取输入流，此处错误响应码的响应体内容也要获取（看服务端的返回结果形式决定）
+                if (HttpURLConnection.HTTP_OK == connection.getResponseCode()) {
+                    inputStream = connection.getInputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, "utf-8"));
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        result += line;
+                    }
+                    /* 5. 断开连接 */
+                    connection.disconnect();
+                    if (result.contains("错误摘要")) {
+                        int begin = result.indexOf("<h3>") + 4;
+                        int end = result.indexOf("</h3>");
+                        result = result.substring(begin, end).trim();
+                        rv.setSuccess(false);
+                        rv.setResp(result);
+                    }
+                } else {
+                    inputStream = connection.getErrorStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, "utf-8"));
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        result += line;
+                    }
+                    /* 5. 断开连接 */
+                    connection.disconnect();
+                    throw new RuntimeException(result);
+                }
             }
         } catch (MalformedURLException e) {
             e.printStackTrace();
@@ -171,17 +181,12 @@ public class I8Request {
 
     private void DoLogin(String ocode) throws IOException {
         keySecretMap.remove(ocode);
-        String surl = i8url + "/api/KernelSessionNew";
+        String surl = i8url + "/api/KernelSession";
         String loginid = i8user;
-        String pwd = StringUtils.isEmpty(i8pwd) ? "" : Base64.getEncoder().encodeToString(i8pwd.getBytes(StandardCharsets.UTF_8));
         List<NameValuePair> params = new ArrayList<>();
         params.add(new BasicNameValuePair("ucode", "NG" + i8database));
         params.add(new BasicNameValuePair("ocode", ocode));
         params.add(new BasicNameValuePair("loginid", loginid));
-        params.add(new BasicNameValuePair("pwd", pwd));
-        params.add(new BasicNameValuePair("isapp", ""));
-        params.add(new BasicNameValuePair("iswechat", ""));
-        params.add(new BasicNameValuePair("devicename", ""));
         DoLogin(surl, ocode, params);
     }
 
@@ -206,12 +211,24 @@ public class I8Request {
         //return true;
     }
 
-    private static void SetHeader(CloseableHttpResponse response, String ocode) {
+    private static void SetHeader(CloseableHttpResponse response, String ocode) throws IOException {
         Header[] headers = response.getHeaders("authorization");
         if (headers.length > 0) {
             ngtoken = headers[0].getValue();
             keySecretMap.put(ocode, ngtoken);
             keyTimeMap.put(ngtoken, System.currentTimeMillis() + EXPIRATIONTIME);
+        } else {
+            // 获取响应体
+            HttpEntity httpEntity = response.getEntity();
+            if (httpEntity != null) {
+                String result = EntityUtils.toString(httpEntity);
+                JSONObject res = JSONObject.parseObject(result);
+                if (res != null) {
+                    ngtoken = res.getString("accesstoken");
+                    keySecretMap.put(ocode, ngtoken);
+                    keyTimeMap.put(ngtoken, System.currentTimeMillis() + EXPIRATIONTIME);
+                }
+            }
         }
     }
 
