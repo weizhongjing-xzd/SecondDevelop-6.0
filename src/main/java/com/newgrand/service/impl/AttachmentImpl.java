@@ -229,7 +229,6 @@ public class AttachmentImpl implements AttachmentService {
                     String result = retStr.substring(start + "<SaveDataResult>".length(), end);
                     //System.out.println(String.format("result: %s", result));
                     if (result.equals("1")) {
-                        log.info("download", "请求WS上传成功" + String.format("成功上传了文件，返回1"));
                         return true;
                     } else {
                         log.warn("download", "请求WS上传失败" + "ws返回上传失败");
