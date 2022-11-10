@@ -24,8 +24,10 @@ import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 模拟 i8 前端参数，封装并请求推送数据到后端接口
@@ -36,13 +38,13 @@ public class I8Request {
     //继承InitializingBean ，解决构造函数中使用注入对象报空指针的问题
 
     static String ngtoken = "";
-//    @Value("${i8.url}")
+    //    @Value("${i8.url}")
     private static String i8url = YamlConstants.getPropertiesKey("i8.url");
-//    @Value("${i8.user}")
+    //    @Value("${i8.user}")
     private static String i8user = YamlConstants.getPropertiesKey("i8.user");
-//    @Value("${i8.pwd}")
+    //    @Value("${i8.pwd}")
     private static String i8pwd = YamlConstants.getPropertiesKey("i8.pwd");
-//    @Value("${i8.database}")
+    //    @Value("${i8.database}")
     private static String i8database = YamlConstants.getPropertiesKey("i8.database");
 
     //缓冲时间 5小时  //1天
@@ -135,7 +137,7 @@ public class I8Request {
             writer.write(params.toString());
             writer.flush();
 
-            if(connection != null){
+            if (connection != null) {
                 InputStream inputStream = null;
                 //根据responseCode来获取输入流，此处错误响应码的响应体内容也要获取（看服务端的返回结果形式决定）
                 if (HttpURLConnection.HTTP_OK == connection.getResponseCode()) {

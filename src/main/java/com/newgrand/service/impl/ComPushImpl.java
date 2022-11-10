@@ -1,21 +1,21 @@
 package com.newgrand.service.impl;
 
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.newgrand.domain.dbo.UipQuery;
 import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.mapper.ComSqlMapper;
 import com.newgrand.mapper.UipQueryMapper;
 import com.newgrand.service.ComPushService;
 import com.newgrand.utils.ComHelper;
 import com.newgrand.utils.StringUtils;
 import com.newgrand.utils.filter.JsonValueFilter;
 import com.newgrand.utils.i8util.I8ResultUtil;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +29,8 @@ public class ComPushImpl extends ComHelper implements ComPushService {
 
     @Resource
     private UipQueryMapper uipQueryMapper;
+    @Autowired
+    private ComSqlMapper comSqlMapper;
 
     @Override
     public I8ReturnModel push(String sign, String phid) {
