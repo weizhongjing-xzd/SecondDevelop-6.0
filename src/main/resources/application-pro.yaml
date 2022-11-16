@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /chinalco
+    context-path: /Hnlj
     # 端口号
   port: 18080
 
