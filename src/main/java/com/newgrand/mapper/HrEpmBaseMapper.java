@@ -1,7 +1,7 @@
 package com.newgrand.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.newgrand.domain.model.HrEpmBase;
+import com.newgrand.model.HrEpmBase;
 import org.apache.ibatis.annotations.Mapper;
 
 import javax.annotation.Resource;

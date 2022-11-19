@@ -1,7 +1,7 @@
 package com.newgrand.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.newgrand.domain.model.PFormSeconddevlogM;
+import com.newgrand.model.PFormSeconddevlogM;
 import org.apache.ibatis.annotations.Mapper;
 
 import javax.annotation.Resource;

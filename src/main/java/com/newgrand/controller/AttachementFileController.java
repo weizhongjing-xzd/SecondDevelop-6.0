@@ -1,7 +1,7 @@
 package com.newgrand.controller;
 
 import com.alibaba.fastjson.JSONObject;
-import com.newgrand.domain.model.WorkFlowModel;
+import com.newgrand.model.WorkFlowModel;
 import com.newgrand.service.AttachmentService;
 import io.swagger.annotations.Api;
 import org.springframework.beans.factory.annotation.Autowired;

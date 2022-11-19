@@ -1,7 +1,7 @@
 package com.newgrand.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.newgrand.domain.model.FgOrglist;
+import com.newgrand.model.FgOrglist;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;

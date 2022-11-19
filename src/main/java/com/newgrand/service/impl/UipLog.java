@@ -1,6 +1,6 @@
 package com.newgrand.service.impl;
 
-import com.newgrand.domain.model.PFormSeconddevlogM;
+import com.newgrand.model.PFormSeconddevlogM;
 import com.newgrand.mapper.PFormSecondDevLogMapper;
 import com.newgrand.utils.uuid.GetNewPhidUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
 
 /**
  * @Author: zhanglixin
@@ -34,7 +35,7 @@ public class UipLog {
         try {
             InsertLog("info", u_tabname, u_jkms, message);
         } catch (Exception ex) {
-
+            System.out.println("日志异常:"+ex.getMessage());
         }
     }
 
@@ -60,13 +61,13 @@ public class UipLog {
         try {
             InsertLog("error", u_tabname, u_jkms, message);
         } catch (Exception ex) {
-
+            System.out.println("日志异常:"+ex.getMessage());
         }
     }
 
     private void InsertLog(String u_level, String u_tabname, String u_jkms, String message) throws InterruptedException {
         String phid = GetNewPhidUtils.getPhid();
-        String nowTime = getCurrentTime();
+        Date nowTime = new Date();
         PFormSeconddevlogM build = PFormSeconddevlogM.builder()
                 .phid(phid).bill_no(phid).is_wf("0").asr_flg("0").bill_dt(nowTime).fillpsn("0")
                 .ischeck("1").checkpsn("0").check_dt(nowTime).pc("0").ocode("0").title(phid)

@@ -23,9 +23,9 @@ spring:
           password: Hnlj2022
         one:
           driver-class-name: oracle.jdbc.OracleDriver
-          url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
-          username: nafmiihr2
-          password: hrnafmiipwd
+          url: jdbc:oracle:thin:@192.168.2.211:1521/orcl
+          username: ng0003
+          password: Hnlj2022
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -34,7 +34,7 @@ spring:
 #i8相关
 i8:
   #外网ip地址或域名
-  url: http://220.168.30.183:8000
+  url: http://192.168.2.213:8000
   #内网ip地址
   ip: http://127.0.0.1
   #接口专用账号
@@ -48,6 +48,8 @@ i8:
   #单点登录串
   ssoUrl: http://localhost
   ocode: "001"
+  databaseName: NG0003
+  appurl: http://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/5.1P18/Ext/index.html?plantform=h5&NGCorpId=760432
 
 #http 请求相关
 http:
@@ -71,8 +73,17 @@ mybatis-plus:
     #是否开启驼峰功能
     map-underscore-to-camel-case: false
 
+oa:
+  url: http://192.168.2.86:8089
+  registerCode: 3002
+  username: xzd
+  password: 86ac443e-71b6-4b01-ad56-7ad5b179d696
 
-
+hr:
+  driver-class-name: oracle.jdbc.OracleDriver
+  url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
+  username: nafmiihr2
+  password: hrnafmiipwd
 
 
 

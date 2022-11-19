@@ -1,7 +1,7 @@
 package com.newgrand.utils.exception;
 
 
-import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.model.I8ReturnModel;
 import com.newgrand.utils.i8util.I8ResultUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
