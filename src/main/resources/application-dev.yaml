@@ -17,10 +17,10 @@ spring:
         max-wait: 60000
       datasource:
         master:
-          driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=master
-          username: sa
-          password: newgrand-2019
+          driverClassName: oracle.jdbc.OracleDriver
+          url: jdbc:oracle:thin:@10.18.3.74:1521/orcl
+          username: NG0019
+          password: hyz123
 #        one:
 #          driver-class-name: oracle.jdbc.OracleDriver
 #          url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
@@ -60,19 +60,7 @@ http:
 #例子 0 0/5 * * * ?    每隔 5 分钟运行
 corn: 0 0/5 * * * ?
 
-#mybatis-plus
-mybatis-plus:
-  #mapper 路径
-  mapper-locations: classpath*:mapper/*.xml
-  #mapper 实体对象扫描路径
-  type-aliases-package: com.newgrand.mapper
-  configuration:
-    #是否开启驼峰功能
-    map-underscore-to-camel-case: true
-    #null字段是否在结果集中返回
-    call-setters-on-nulls: true
-    #工厂拓展
-#    object-wrapper-factory: com.newgrand.config.MapWrapperFactory
+
 
 
 

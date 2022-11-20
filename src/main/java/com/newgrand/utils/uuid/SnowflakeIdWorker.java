@@ -42,7 +42,7 @@ public class SnowflakeIdWorker {
     /**
      * 序列在id中占的位数
      */
-    private final long sequenceBits = 12L;
+    private final long sequenceBits = 2L;
 
     /**
      * 机器ID向左移12位
@@ -52,7 +52,7 @@ public class SnowflakeIdWorker {
     /**
      * 数据标识id向左移17位(12+5)
      */
-    private final long datacenterIdShift = sequenceBits + workerIdBits;
+    private final long datacenterIdShift = 5L;
 
     /**
      * 时间截向左移22位(5+5+12)
