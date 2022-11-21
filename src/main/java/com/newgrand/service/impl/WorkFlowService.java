@@ -168,8 +168,8 @@ public class WorkFlowService {
                             root_push.put("creationDate",createdatetime);//待办发起日期，格式yyyy-MM-dd HH:mm:ss
                             root_push.put("content","");//原生app的下载地址
 
-                            root_push.put("noneBindingSender","");//登录名称/人员编码/手机号/电子邮件
-                            root_push.put("noneBindingReceiver","");//登录名称/人员编码/手机号/电子邮件
+                            root_push.put("noneBindingSender",creator);//登录名称/人员编码/手机号/电子邮件
+                            root_push.put("noneBindingReceiver",receiver);//登录名称/人员编码/手机号/电子邮件
 
                             //组装PCurl链接地址
                             String pwd = StringHelper.nullToEmpty(receiverInfo.getPwd());
@@ -193,23 +193,26 @@ public class WorkFlowService {
                             root_push.put("h5url",appurl);//H5穿透地址
 
                             StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
-
+                            entity.setContentType("application/json");
+                            Header[] headers = new Header[1];
+                            Header header = new BasicHeader("Content-Type","application/json");
+                            headers[0] = header;
                             //获取token
-                            String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,null);
+                            String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
                             String token = "";
                             if(!StringUtils.isEmpty(tokenMsg)){
                                 dbLog.info("addNew", "推送新增待办获取token", "接口返回:"+tokenMsg);
                                 JSONObject tokenJO = JSONObject.parseObject(tokenMsg);
                                 token = tokenJO.getString("id");
                             }
-                            String rtnMsg = httpHelper.Post(env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/receive?token="+token,entity,null);
-                            dbLog.info("addNew", "推送新增待办", root_push.toJSONString()+"接口返回:"+rtnMsg);
+                            String addNewUrl = env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/receive?token="+token;
+                            String rtnMsg = httpHelper.Post(addNewUrl,entity,headers);
+                            dbLog.info("addNew", "推送新增待办", addNewUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
                             int j=0;//{"return":{"returnState":2,"message":"消息入队成功 | 4bd2a885-6af5-4c7c-91f7-89645046c17b"}}
                             //更新新增待办推送标识和时间
                             if(!StringUtils.isEmpty(rtnMsg)){
                                 JSONObject joRtn = JSONObject.parseObject(rtnMsg);
-                                JSONObject rtnJO = joRtn.getJSONObject("return");
-                                if("2".equals(rtnJO.getString("returnState"))){
+                                if("true".equals(joRtn.getString("success"))){
                                     Date nowTime = new Date();
                                     UpdateWrapper updateWrapper = new UpdateWrapper();
                                     updateWrapper.eq("taskid", taskid);
@@ -249,22 +252,26 @@ public class WorkFlowService {
                         String receiver = receiverInfo.getUserno();
 
                         StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
+                        entity.setContentType("application/json");
+                        Header[] headers = new Header[1];
+                        Header header = new BasicHeader("Content-Type","application/json");
+                        headers[0] = header;
                         //获取token
                         String token = "";
-                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,null);
+                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
                         if(!StringUtils.isEmpty(tokenMsg)){
                             dbLog.info("done", "推送已办获取token", "接口返回:"+tokenMsg);
                             JSONObject tokenJO = JSONObject.parseObject(tokenMsg);
                             token = tokenJO.getString("id");
                         }
-                        String rtnMsg = httpHelper.Post(env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/updatePendingState?token="+token,entity,null);
+                        String doneUrl = env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/updatePendingState?token="+token;
+                        String rtnMsg = httpHelper.Post(doneUrl,entity,headers);
                         int j=0;
-                        dbLog.info("done", "推送已办", root_push.toJSONString()+"接口返回:"+rtnMsg);
+                        dbLog.info("done", "推送已办", doneUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
                         //更新新增待办推送标识和时间
                         if(!StringUtils.isEmpty(rtnMsg)){
                             JSONObject joRtn = JSONObject.parseObject(rtnMsg);
-                            JSONObject rtnJO = joRtn.getJSONObject("return");
-                            if("2".equals(rtnJO.getString("returnState"))){
+                            if("true".equals(joRtn.getString("success"))){
                                 Date nowTime = new Date();
                                 UpdateWrapper updateWrapper = new UpdateWrapper();
                                 updateWrapper.eq("taskid", taskid);
@@ -287,30 +294,34 @@ public class WorkFlowService {
                         JSONObject root_push = new JSONObject();
                         root_push.put("registerCode",registerCode);//注册系统编码
                         root_push.put("taskId",taskid+"_"+userid);//第三方系统待办主键
-                        root_push.put("state","0");//状态：0:未办理；1:已办理
+                        root_push.put("state","1");//状态：0:未办理；1:已办理
                         root_push.put("subState","2");//处理后状态：0/1/2/3同意已办/不同意已办/取消/驳回
 
                         Fg3User receiverInfo = fg3UserMapper.selectById(userid);
                         String receiver = receiverInfo.getUserno();
 
                         StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
+                        entity.setContentType("application/json");
+                        Header[] headers = new Header[1];
+                        Header header = new BasicHeader("Content-Type","application/json");
+                        headers[0] = header;
                         //获取token
                         String token = "";
-                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,null);
+                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
                         if(!StringUtils.isEmpty(tokenMsg)){
                             dbLog.info("delete", "推送删除待办获取token", "接口返回:"+tokenMsg);
                             JSONObject tokenJO = JSONObject.parseObject(tokenMsg);
                             token = tokenJO.getString("id");
                         }
-                        String rtnMsg = httpHelper.Post(env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/updatePendingState?token="+token,entity,null);
+                        String delUrl = env.Get("oa.url")+"/seeyon/rest/thirdpartyPending/updatePendingState?token="+token;
+                        String rtnMsg = httpHelper.Post(delUrl,entity,headers);
 
                         int j=0;
-                        dbLog.info("delete", "推送删除待办", root_push.toJSONString()+"接口返回:"+rtnMsg);
+                        dbLog.info("delete", "推送删除待办", delUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
                         //更新新增待办推送标识和时间
                         if(!StringUtils.isEmpty(rtnMsg)){
                             JSONObject joRtn = JSONObject.parseObject(rtnMsg);
-                            JSONObject rtnJO = joRtn.getJSONObject("return");
-                            if("2".equals(rtnJO.getString("returnState"))){
+                            if("true".equals(joRtn.getString("success"))){
                                 Date nowTime = new Date();
                                 UpdateWrapper updateWrapper = new UpdateWrapper();
                                 updateWrapper.eq("taskid", taskid);
