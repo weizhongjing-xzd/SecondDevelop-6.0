@@ -198,7 +198,14 @@ public class WorkFlowService {
                             Header header = new BasicHeader("Content-Type","application/json");
                             headers[0] = header;
                             //获取token
-                            String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
+                            String tokenUrl = env.Get("oa.url")+"/seeyon/rest/token";
+                            JSONObject tokenPush = new JSONObject();
+                            tokenPush.put("userName", oaUsername);
+                            tokenPush.put("password", oaPassword);
+                            StringEntity tokenEntity = new StringEntity(tokenPush.toJSONString(), Charset.forName("UTF-8"));
+                            tokenEntity.setContentType("application/json");
+                            ///"+oaUsername+"/"+oaPassword
+                            String tokenMsg = httpHelper.Post(tokenUrl,tokenEntity,headers);
                             String token = "";
                             if(!StringUtils.isEmpty(tokenMsg)){
                                 dbLog.info("addNew", "推送新增待办获取token", "接口返回:"+tokenMsg);
@@ -258,7 +265,14 @@ public class WorkFlowService {
                         headers[0] = header;
                         //获取token
                         String token = "";
-                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
+                        String tokenUrl = env.Get("oa.url")+"/seeyon/rest/token";
+                        JSONObject tokenPush = new JSONObject();
+                        tokenPush.put("userName", oaUsername);
+                        tokenPush.put("password", oaPassword);
+                        StringEntity tokenEntity = new StringEntity(tokenPush.toJSONString(), Charset.forName("UTF-8"));
+                        tokenEntity.setContentType("application/json");
+                        ///"+oaUsername+"/"+oaPassword
+                        String tokenMsg = httpHelper.Post(tokenUrl,tokenEntity,headers);
                         if(!StringUtils.isEmpty(tokenMsg)){
                             dbLog.info("done", "推送已办获取token", "接口返回:"+tokenMsg);
                             JSONObject tokenJO = JSONObject.parseObject(tokenMsg);
@@ -307,7 +321,14 @@ public class WorkFlowService {
                         headers[0] = header;
                         //获取token
                         String token = "";
-                        String tokenMsg = httpHelper.Get(env.Get("oa.url")+"/seeyon/rest/token/"+oaUsername+"/"+oaPassword,headers);
+                        String tokenUrl = env.Get("oa.url")+"/seeyon/rest/token";
+                        JSONObject tokenPush = new JSONObject();
+                        tokenPush.put("userName", oaUsername);
+                        tokenPush.put("password", oaPassword);
+                        StringEntity tokenEntity = new StringEntity(tokenPush.toJSONString(), Charset.forName("UTF-8"));
+                        tokenEntity.setContentType("application/json");
+                        ///"+oaUsername+"/"+oaPassword
+                        String tokenMsg = httpHelper.Post(tokenUrl,tokenEntity,headers);
                         if(!StringUtils.isEmpty(tokenMsg)){
                             dbLog.info("delete", "推送删除待办获取token", "接口返回:"+tokenMsg);
                             JSONObject tokenJO = JSONObject.parseObject(tokenMsg);
