@@ -49,7 +49,7 @@ i8:
   ssoUrl: http://localhost
   ocode: "001"
   databaseName: NG0003
-  appurl: http://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/5.1P18/Ext/index.html?plantform=h5&NGCorpId=760432
+  appurl: http://appserver.netcall.cc/EnterpriseInfoService/dingding/pages/zt5.2/index.html?platform=weaver7&NGCorpId=760432&ucode=0003
 
 #http 请求相关
 http:

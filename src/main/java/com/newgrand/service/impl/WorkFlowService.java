@@ -227,6 +227,26 @@ public class WorkFlowService {
                                     updateWrapper.set("pushadd","1");
                                     updateWrapper.set("pushaddtime",bartDateFormat.format(nowTime));
                                     secDevTaskMsgMapper.update(null,updateWrapper);
+
+                                    //再发个消息通知
+                                    JSONObject msgPushJO = new JSONObject();
+                                    msgPushJO.put("thirdpartyRegisterCode",registerCode);//注册系统编码
+                                    msgPushJO.put("thirdpartyMessageId",taskid+"_"+userid);//第三方系统待办主键
+                                    msgPushJO.put("messageContent",title);//待办标题
+                                    msgPushJO.put("downloadUrl","");//原生app的下载地址
+                                    msgPushJO.put("thirdpartySenderId",creator);//第三方系统发送者主键
+                                    msgPushJO.put("thirdpartyReceiverId",receiver);//第三方系统接收人主键
+                                    msgPushJO.put("creation_date",createdatetime);//待办发起日期，格式yyyy-MM-dd HH:mm:ss
+                                    msgPushJO.put("noneBindingSender",creator);//登录名称/人员编码/手机号/电子邮件
+                                    msgPushJO.put("noneBindingReceiver",receiver);//登录名称/人员编码/手机号/电子邮件
+                                    msgPushJO.put("messageURL",pcurl);//PC穿透地址
+                                    msgPushJO.put("messageH5URL",appurl);//H5穿透地址
+                                    StringEntity msgEntity = new StringEntity(msgPushJO.toJSONString(), Charset.forName("UTF-8"));
+                                    msgEntity.setContentType("application/json");
+                                    String addMsgUrl = env.Get("oa.url")+"/seeyon/rest/thirdpartyMessage/receive/singleMessage?token="+token;
+                                    String pushMsgRtn = httpHelper.Post(addMsgUrl,msgEntity,headers);
+                                    dbLog.info("addMsg", "推送新增消息通知", addMsgUrl+"推送:"+msgPushJO.toJSONString()+"接口返回:"+pushMsgRtn);
+
                                 }
                             }
 

@@ -48,7 +48,9 @@ i8:
   #单点登录串
   ssoUrl: http://localhost
   ocode: "001"
-  databaseName: NG0003
+  databaseName: NG0001
+  appurl: http://appserver.netcall.cc/EnterpriseInfoService/dingding/pages/zt5.2/index.html?platform=weaver7&NGCorpId=760432&ucode=0003
+
 
 #http 请求相关
 http:
@@ -75,6 +77,15 @@ mybatis-plus:
 
 oa:
   url: http://192.168.2.86:8089
+  registerCode: 3002
+  username: xzd
+  password: 86ac443e-71b6-4b01-ad56-7ad5b179d696
+
+hr:
+  driver-class-name: oracle.jdbc.OracleDriver
+  url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
+  username: nafmiihr2
+  password: hrnafmiipwd
 
 
 

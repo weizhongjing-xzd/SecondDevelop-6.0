@@ -83,7 +83,7 @@ public class OrgService {
                     String parentOcode = "";
                     if (listParent.size() > 0) {
                         //判断上级是部门还是组织
-                        uipLog.info("orgsync", "同步组织","map:"+JSON.toJSONString(listParent.get(0)));
+                        //uipLog.info("orgsync", "同步组织","map:"+JSON.toJSONString(listParent.get(0)));
                         //上级如果是部门  那上级的parent_orgid就是归属组织phid  上级如果是组织  那上级的phid就是归属组织phid
                         parentOrg = listParent.get(0).get("phid").toString();
                         parent_orgid = listParent.get(0).get("parent_orgid").toString();
@@ -96,7 +96,7 @@ public class OrgService {
                         uipLog.info("orgsync", "同步组织","id:"+id+",名称:"+description+",上级,"+qywxsjbh+"不存在");
                         continue;//上级不存在
                     }
-                    uipLog.info("orgsync", "同步组织","22222index:"+i);
+                    //uipLog.info("orgsync", "同步组织","22222index:"+i);
                     List<Map<String, Object>> listOrg =uipCommonMapper.dynamicSql("select phid as \"phid\",parent_orgid as \"parent_orgid\",ocode as \"ocode\" from fg_orglist where user_qkhr='"+id+"'");
                     if (listOrg.size() > 0)
                     {
@@ -200,7 +200,7 @@ public class OrgService {
                 }
                 urlParameters.add(new BasicNameValuePair("attachGuid", ""));
                 String i8rv = i8Request.PostFormSync("/DMC/Org/Organization/save", urlParameters);
-                uipLog.info("orgsync", "同步组织","i8返回:"+i8rv);
+                uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+i8rv);
                 if (StringUtils.isEmpty(i8rv)) {
                     codeMsg.code = "E";
                     codeMsg.msg = "调用i8的保存组织信息接口返回为空";
@@ -238,25 +238,36 @@ public class OrgService {
                 if ("ORG".equals(systemOrgType)) {
                     uipCommonMapper.dynamicSql("update FG3_ENTERPRISE set COMPNAME='"+orgInfo.oname+"' where COMPNO='"+orgInfo.ocode+"'");
                 }
+
+                String parent_orgid = "0";
+                if ("N".equals(orgInfo.orgtype)) {
+                    parent_orgid = parentOrg;
+                }
                 Date now = new Date();
                 SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 String nowTime = bartDateFormat.format(now);
-                uipCommonMapper.dynamicSql("update fg_orglist set oname='"+orgInfo.oname+"',ng_update_dt=to_date('"+nowTime+"','yyyy-MM-dd hh24:mi:ss'),system_orgType ='"+systemOrgType+"',parent_orgid='"+parentOrg+"',isActive='"+orgInfo.isactive+"' where ocode='"+orgInfo.ocode+"'");
+                uipCommonMapper.dynamicSql("update fg_orglist set oname='"+orgInfo.oname+"',ng_update_dt=to_date('"+nowTime+"','yyyy-MM-dd hh24:mi:ss'),system_orgType ='"+systemOrgType+"',parent_orgid='"+parent_orgid+"',isActive='"+orgInfo.isactive+"' where ocode='"+orgInfo.ocode+"'");
 
-                //添加树节点
-                OrgModel orgModel = new OrgModel();
-                orgModel.ocode = orgInfo.ocode;
-                orgModel.oname = orgInfo.oname;
-                orgModel.parentocode = orgInfo.parentocode;
-                orgModel.codevalue = orgInfo.codevalue;
-                orgModel.isactive = "1";
-                orgModel.orgtype = systemOrgType;
-                orgModel.curPhId = BeloCuid;
-                orgModel.parentPhId = parentOrg;
-                String orgPhid1 = StringHelper.nullToEmpty(listOcode.get(0).get("phid"));
-                AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
-                AddTree(orgModel, orgPhid1, "18", Relat18Phid);
-                AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                if("1".equals(orgInfo.isactive)){
+                    //添加树节点
+                    OrgModel orgModel = new OrgModel();
+                    orgModel.ocode = orgInfo.ocode;
+                    orgModel.oname = orgInfo.oname;
+                    orgModel.parentocode = orgInfo.parentocode;
+                    orgModel.codevalue = orgInfo.codevalue;
+                    orgModel.isactive = "1";
+                    orgModel.orgtype = systemOrgType;
+                    orgModel.curPhId = BeloCuid;
+                    orgModel.parentPhId = parentOrg;
+                    String orgPhid1 = StringHelper.nullToEmpty(listOcode.get(0).get("phid"));
+                    AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
+                    AddTree(orgModel, orgPhid1, "18", Relat18Phid);
+                    AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                }else{
+                    //移除组织树上的节点
+                    uipCommonMapper.dynamicSql("delete fg_orgrelatitem where ocode='"+orgInfo.ocode+"'");
+                }
+
 
                 codeMsg.code = "S";
                 codeMsg.msg = "修改成功";
