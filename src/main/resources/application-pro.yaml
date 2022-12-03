@@ -73,6 +73,7 @@ mybatis-plus:
   configuration:
     #是否开启驼峰功能
     map-underscore-to-camel-case: false
+    object-wrapper-factory: com.newgrand.config.MapWrapperFactory
 
 
 oa:

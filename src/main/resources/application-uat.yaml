@@ -17,15 +17,15 @@ spring:
         max-wait: 60000
       datasource:
         master:
-          driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=master
-          username: sa
-          password: newgrand-2019
+          driver-class-name: oracle.jdbc.OracleDriver
+          url: jdbc:oracle:thin:@10.100.32.180:1521/ngtest52
+          username: ng0001
+          password: ngsoft
         one:
           driver-class-name: oracle.jdbc.OracleDriver
-          url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
-          username:
-          password:
+          url: jdbc:oracle:thin:@10.100.32.180:1521/ngtest52
+          username: ng0001
+          password: ngsoft
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -47,6 +47,9 @@ i8:
   dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
   #单点登录串
   ssoUrl: http://localhost
+  ocode: "001"
+  databaseName: NG0003
+  appurl: http://appserver.netcall.cc/EnterpriseInfoService/dingding/pages/zt5.2/seeyon.html?platform=seeyon&NGCorpId=760432&ucode=0003
 
 #http 请求相关
 http:
@@ -69,9 +72,19 @@ mybatis-plus:
   configuration:
     #是否开启驼峰功能
     map-underscore-to-camel-case: false
+    object-wrapper-factory: com.newgrand.config.MapWrapperFactory
 
+oa:
+  url: http://192.168.2.86:8089
+  registerCode: 3002
+  username: xzd
+  password: 86ac443e-71b6-4b01-ad56-7ad5b179d696
 
-
+hr:
+  driver-class-name: oracle.jdbc.OracleDriver
+  url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
+  username: nafmiihr2
+  password: hrnafmiipwd
 
 
 
