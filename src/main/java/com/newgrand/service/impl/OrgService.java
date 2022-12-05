@@ -61,6 +61,7 @@ public class OrgService {
                     queryForList("select id as \"id\",description as \"description\",qywxsjbh as \"qywxsjbh\",child as \"child\",deletesign as \"deletesign\",code as \"code\",is_org as \"is_org\" from TUO2_QYWX order by child");
             if(orgList.size()>0){
                 int count = orgList.size();
+                uipLog.info("orgsync", "同步组织","开始同步..");
                 for(int i=0;i<count;i++){
                     Map<String,Object> org = orgList.get(i);
                     OrgInfo orgInfo = new OrgInfo();
@@ -124,6 +125,7 @@ public class OrgService {
                     uipLog.info("orgsync", "同步组织","id:"+id+",名称:"+description+",同步返回:"+JSON.toJSONString(codeMsg));
 
                 }
+                uipLog.info("orgsync", "同步组织","结束同步..");
             }
         }catch (Exception ex){
             uipLog.error("orgsync", "同步组织","同步异常:"+ex.getMessage());
@@ -221,10 +223,12 @@ public class OrgService {
                     orgModel.curPhId = BeloCuid;
                     orgModel.parentPhId = parentOrg;
 
-                    AddTree(orgModel, newphId, "lg", RelatLgPhid);
-                    AddTree(orgModel, newphId, "18", Relat18Phid);
-                    AddTree(orgModel, newphId, "23", Relat23Phid);
-
+                    AddTreeMsg addTreeMsg = AddTree(orgModel, newphId, "lg", RelatLgPhid);
+                    uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                    addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
+                    uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                    addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
+                    uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                     codeMsg.code = "S";
                     codeMsg.msg = "保存成功";
                     return codeMsg;
@@ -260,9 +264,12 @@ public class OrgService {
                     orgModel.curPhId = BeloCuid;
                     orgModel.parentPhId = parentOrg;
                     String orgPhid1 = StringHelper.nullToEmpty(listOcode.get(0).get("phid"));
-                    AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
+                    AddTreeMsg addTreeMsg = AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
+                    uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                     AddTree(orgModel, orgPhid1, "18", Relat18Phid);
+                    uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                     AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                    uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                 }else{
                     //移除组织树上的节点
                     uipCommonMapper.dynamicSql("delete fg_orgrelatitem where ocode='"+orgInfo.ocode+"'");
@@ -357,11 +364,13 @@ public class OrgService {
         try {
             //查上级关系树的相关数据
             //System.err.println(treeNode.ParentOrg + "/" + treeNode.RelatId);
-            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as as \"orgId\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='"+treeNode.ParentOrg+"' and relatid ='"+treeNode.RelatId+"'");
+            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as \"orgid\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='"+treeNode.ParentOrg+"' and relatid ='"+treeNode.RelatId+"'");
             if (list.size() > 0) {
+                //uipLog.info("orgsync", "同步组织关系树","11111111111");
                 String relatindex = list.get(0).get("relatindex").toString().trim();//层级
-                String parentPhid = list.get(0).get("orgId").toString().trim();//父级phid
+                String parentPhid = list.get(0).get("orgid").toString().trim();//父级phid
                 String parentOCode = list.get(0).get("ocode").toString().trim();//父级编码
+                //uipLog.info("orgsync", "同步组织关系树","22222222222");
                 if (relatindex.length() > 0) {
                     String isql = "select count(1) as \"idx\" from fg_orgrelatitem where relatid = '" + treeNode.RelatId + "' and relatindex like '" + relatindex + "%' and parent_orgid = '" + parentPhid + "'";
                     List<Map<String, Object>> listIndex = uipCommonMapper.dynamicSql(isql);
@@ -374,7 +383,7 @@ public class OrgService {
                     orgrelatfromDataDict.put("AttrCode", treeNode.AttrCode);
                     orgrelatfromDataDict.put("PhId", treeNode.PhId);//fg_orgrelat 表的phid
                     orgrelatfromDataDict.put("key", treeNode.PhId);//fg_orgrelat 表的phid
-
+                    //uipLog.info("orgsync", "同步组织关系树","3333333333");
                     nodedataDict.put("OCode", treeNode.OCode);//组织编码
                     nodedataDict.put("OName", treeNode.OName);//组织名称
                     nodedataDict.put("text", "(" + treeNode.OCode + ")" + treeNode.OName);//(组织编码)组织名称
@@ -395,13 +404,13 @@ public class OrgService {
                     }
                     nodedataDictList.add(nodedataDict);
                     String orgrelatfromStr = "{\"form\":{\"key\":\"PhId\",\"modifiedRow\":{\"RelatId\":\"\",\"RelatName\":\"\",\"EbDt\":\"\",\"EeDt\":\"\",\"Descript\":\"\",\"AttrCode\":\"\",\"ShowModel\":\"Y\",\"PhId\":\"\",\"key\":\"\"}}}";
-                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgType\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"207210927000001\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
+                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgType\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
 
                     List<NameValuePair> urlParameters = new ArrayList<>();
                     urlParameters.add(new BasicNameValuePair("orgrelatfromData", entityConverter.SetFieldForm(orgrelatfromStr, orgrelatfromDataDict)));
                     urlParameters.add(new BasicNameValuePair("nodedata", entityConverter.SetTableRow(nodedataStr, nodedataDictList)));
                     String i8rv = i8Request.PostFormSync("/DMC/Org/OrgRelat/save", urlParameters);
-                    System.err.println(i8rv);
+                    //uipLog.info("orgsync", "同步组织关系树","保存返回:"+i8rv);
                     if (StringUtils.isEmpty(i8rv)) {
                         addTreeMsg.code = "error";
                         addTreeMsg.msg = "添加树结构请求异常";

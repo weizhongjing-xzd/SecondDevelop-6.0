@@ -112,16 +112,16 @@ public class SSOController {
             //连接，获取网页
             resp = httpClient.execute(httpGet);
             logid = resp.getFirstHeader("LoginName").getValue();
-            uipLog.info("login", "获取到的logid1:",logid);
+            //uipLog.info("login", "获取到的logid1:",logid);
 
             Header[] allHeaders = resp.getAllHeaders();
             for (int i = 0; i < allHeaders.length; i++) {
                 String name = allHeaders[i].getName();
                 String value = allHeaders[i].getValue();
-                uipLog.info("login", "获取到的请求头信息:",name + ":" + value);
+                //uipLog.info("login", "获取到的请求头信息:",name + ":" + value);
                 if("LoginName".equals(name)){
                     logid = value;
-                    uipLog.info("login", "获取到的请求头信息:","找到请求头");
+                    //uipLog.info("login", "获取到的请求头信息:","找到请求头");
                 }
             }
 

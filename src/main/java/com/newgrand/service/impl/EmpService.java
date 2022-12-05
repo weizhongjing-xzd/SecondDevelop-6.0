@@ -78,6 +78,7 @@ public class EmpService{
                             "where (ry.pers_id is not null or ry.pers_id<>'') and ry.perstype='在职'");
             if(orgList.size()>0){
                 int count = orgList.size();
+                uipLog.info("empsync", "同步人员","开始同步..");
                 for(int i=0;i<count;i++){
                     Map<String,Object> emp = orgList.get(i);
                     EmpModel empModel = new EmpModel();
@@ -113,6 +114,7 @@ public class EmpService{
                     uipLog.info("empsync", "同步人员","pers_id:"+pers_id+",名称:"+name+",同步返回:"+JSON.toJSONString(codeMsg));
 
                 }
+                uipLog.info("empsync", "同步人员","结束同步..");
             }
         }catch (Exception ex){
             uipLog.error("empsync", "同步人员","同步异常:"+ex.getMessage());

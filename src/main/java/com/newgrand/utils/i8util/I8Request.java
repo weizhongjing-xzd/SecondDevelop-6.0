@@ -43,7 +43,8 @@ public class I8Request implements InitializingBean {//继承InitializingBean ，
     @Autowired
     private RequestConfig requestConfig;
 
-    @Value("${i8.url}")
+    //用内网地址
+    @Value("${i8.ip}")
     private String i8url;
 
     @Value("${i8.user}")
@@ -107,7 +108,6 @@ public class I8Request implements InitializingBean {//继承InitializingBean ，
         httpPost.setEntity(entity);
         CloseableHttpResponse response = null;
         HttpEntity httpEntity = null;
-        console("业务请求：" + JSON.toJSONString(formdata));
         try {
             response = httpClient.execute(httpPost);
             int error = 200;

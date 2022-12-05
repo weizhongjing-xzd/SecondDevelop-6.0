@@ -83,8 +83,8 @@ oa:
 hr:
   driver-class-name: oracle.jdbc.OracleDriver
   url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
-  username: nafmiihr2
-  password: hrnafmiipwd
+  username: nafmiihr1
+  password: Hnlj@123
 
 
 
