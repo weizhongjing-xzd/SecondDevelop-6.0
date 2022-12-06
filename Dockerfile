@@ -1,6 +1,6 @@
 FROM java:8
 VOLUME /tmp
-ADD target/newgrand-i8-NCC-0.0.1-SNAPSHOT.jar  newgrand-i8-NCC-0.0.1-SNAPSHOT.jar
+ADD target/master-0.0.1-SNAPSHOT.jar  master-0.0.1-SNAPSHOT.jar
 ENV JAVA_OPTS="\
 -server \
 -Xmx4g \
@@ -22,4 +22,4 @@ ENV JAVA_OPTS="\
 -XX:+UseGCLogFileRotation \
 -XX:NumberOfGCLogFiles=5 \
 -XX:GCLogFileSize=10M"
-ENTRYPOINT java ${JAVA_OPTS} -Djava.security.egd=file:/dev/./urandom -jar /newgrand-i8-NCC-0.0.1-SNAPSHOT.jar
+ENTRYPOINT java ${JAVA_OPTS} -Djava.security.egd=file:/dev/./urandom -jar /master-0.0.1-SNAPSHOT.jar

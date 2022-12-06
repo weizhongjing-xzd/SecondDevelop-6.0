@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /chinalco
+    context-path: /UIP
     # 端口号
   port: 18080
 
@@ -18,14 +18,14 @@ spring:
       datasource:
         master:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=master
+          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=NG0001
           username: sa
           password: newgrand-2019
         one:
-          driver-class-name: oracle.jdbc.OracleDriver
-          url: jdbc:oracle:thin:@192.168.0.227:1521/ORACLE
-          username:
-          password:
+          driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=NG0001
+          username: sa
+          password: newgrand-2019
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -47,6 +47,9 @@ i8:
   dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
   #单点登录串
   ssoUrl: http://localhost
+  ocode:
+  databaseName: "NG0001"
+  appurl:
 
 #http 请求相关
 http:
@@ -71,6 +74,11 @@ mybatis-plus:
     map-underscore-to-camel-case: false
 
 
+oa:
+  url:
+  registerCode:
+  username:
+  password:
 
 
 

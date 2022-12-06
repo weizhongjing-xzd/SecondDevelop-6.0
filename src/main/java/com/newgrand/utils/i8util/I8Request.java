@@ -1,221 +1,307 @@
 package com.newgrand.utils.i8util;
 
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
-import com.newgrand.domain.model.PostRv;
-import com.newgrand.domain.model.RestException;
+import com.alibaba.druid.util.StringUtils;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.http.Header;
+import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpStatus;
 import org.apache.http.NameValuePair;
+import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.entity.UrlEncodedFormEntity;
 import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.methods.HttpPost;
+import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.io.*;
+import java.nio.charset.Charset;
 import java.util.*;
-
+import org.dom4j.Document;
+import org.dom4j.Element;
+import org.dom4j.Node;
+import org.dom4j.io.SAXReader;
 /**
  * 模拟 i8 前端参数，封装并请求推送数据到后端接口
  */
 @Slf4j
 @Service
-public class I8Request {
-    //继承InitializingBean ，解决构造函数中使用注入对象报空指针的问题
+public class I8Request implements InitializingBean {//继承InitializingBean ，解决构造函数中使用注入对象报空指针的问题
 
     static String ngtoken = "";
+    @Autowired
+    private CloseableHttpClient httpClient;
+    @Autowired
+    private RequestConfig requestConfig;
+
     @Value("${i8.url}")
     private String i8url;
-    @Value("${i8.user}")
-    private String i8user = "";
-    @Value("${i8.pwd}")
-    private String i8pwd = "";
-    @Value("${i8.database}")
-    private String i8database = "";
 
-    //缓冲时间 5小时  //1天
-    private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 5;
+    @Value("${i8.user}")
+    private String i8user;
+
+    @Value("${i8.database}")
+    private String i8database;
+
+    @Value("${i8.ocode}")
+    private String ocode;
+
+    @Value("${i8.dblink}")
+    private String asr_dbconn;
+
+    //缓冲时间 23小时  //1天
+    private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 23;
     public static Map<String, String> keySecretMap = new HashMap();
     public static Map<String, Long> keyTimeMap = new HashMap();
 
     /*
      * 是否过期
      */
-    private static boolean isInvalid(String timeKey) {
+    private boolean isInvalid(String timeKey) {
         //如果时间key为null或者map里没这个key就查数据库
         if (StringUtils.isEmpty(timeKey) || !keyTimeMap.containsKey(timeKey))
             return false;
         Long expiryTime = keyTimeMap.get(timeKey);
         //如果当前时间大于缓存过期时间就移除map里的数据key
         if (System.currentTimeMillis() > expiryTime.longValue()) {
+            keySecretMap.remove(ocode);
             keyTimeMap.remove(timeKey);
             return false;
         }
         return true;
     }
 
-    public String PostFormSync(String url, List<NameValuePair> formdata, String ocode) throws Exception {
-        //获取token
-        String ngToken = keySecretMap.get(ocode);
-        if (StringUtils.isEmpty(ngToken)) {
-            DoLogin(ocode);
-            ngToken = keySecretMap.get(ocode);
-        }
-        //校验时间戳是否超时
-        if (!isInvalid(ngToken)) {
-            DoLogin(ocode);
-            ngToken = keySecretMap.get(ocode);
-        }
-        if (StringUtils.isEmpty(ngToken)) {
-            throw new Exception("获取token失败！");
-        }
-        PostRv postRv = DoPost(url, formdata, ngToken);
-        if (postRv.getSuccess() == false) {//token失效的情况
-            DoLogin(ocode);
-            ngToken = keySecretMap.get(ocode);
-            postRv = DoPost(url, formdata, ngToken);
-        }
-        return postRv.getResp();
+
+    public I8Request() throws IOException {
     }
 
-    public PostRv DoPost(String url, List<NameValuePair> formdata, String token) {
-        return sendPost(i8url + url, formdata, token);
+    private void console(String str) {
+        System.out.println(str);
     }
 
-    private static PostRv sendPost(String postUrl, List<NameValuePair> formdata, String token) {
-        PostRv rv = new PostRv();
-        rv.setSuccess(true);
+    public String PostFormSync(String url, List<NameValuePair> formdata) throws Exception {
         String result = "";
-        try {
-            /* 1. 获取访问地址URL */
-            URL url = new URL(postUrl);
-
-            /* 2. 创建HttpURLConnection对象 */
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-
-            /* 3. 设置请求参数（过期时间，输入、输出流、访问方式），以流的形式进行连接 */
-
-            // 设置请求方式
-            connection.setRequestMethod("POST");
-            // 设置连接超时时间
-            connection.setConnectTimeout(20000);
-            // 设置读取超时时间
-            connection.setReadTimeout(60000);
-            // 设置是否向HttpURLConnection输出
-            connection.setDoOutput(true);
-            // 设置请求格式
-            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-            // 设置请求Headers(Token)
-            connection.setRequestProperty("Authorization", token);
-            // 设置是否使用缓存
-            connection.setUseCaches(false);
-            // 设置此 HttpURLConnection 实例是否应该自动执行 HTTP 重定向
-            connection.setInstanceFollowRedirects(true);
-            // 添加 HTTP HEAD 中的一些参数。
-            // JDK8中，HttpURLConnection默认开启Keep-Alive
-            // connection.setRequestProperty("Connection", "Keep-Alive");
-            PrintWriter writer = new PrintWriter(connection.getOutputStream());
-
-            /* 4. 处理输入输出 */
-
-            StringBuffer params = new StringBuffer();
-            // 表单参数与get形式一样
-            for (NameValuePair v : formdata) {
-                params.append(v.getName()).append("=").append(URLEncoder.encode(v.getValue(), "utf-8")).append("&");
-            }
-            writer.write(params.toString());
-            writer.flush();
-
-            BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                result += line;
-            }
-
-            /* 5. 断开连接 */
-            connection.disconnect();
-
-            if (result.contains("错误摘要")) {
-                int begin = result.indexOf("<h3>") + 4;
-                int end = result.indexOf("</h3>");
-                result = result.substring(begin, end).trim();
-                rv.setSuccess(false);
-                rv.setResp(result);
-            }
-        } catch (MalformedURLException e) {
-            e.printStackTrace();
-            rv.setSuccess(false);
-            result = e.getMessage();
-        } catch (IOException e) {
-            e.printStackTrace();
-            rv.setSuccess(false);
-            result = e.getMessage();
+        //先登录获取token
+        String ngtoken = GetAccesstoken();
+        if (StringUtils.isEmpty(ngtoken)) {
+            return result;
         }
-        rv.setResp(result);
-        return rv;
-    }
-
-    private void DoLogin(String ocode) throws IOException {
-        keySecretMap.remove(ocode);
-        String surl = i8url + "/api/KernelSessionNew";
-        String loginid = i8user;
-        String pwd = StringUtils.isEmpty(i8pwd) ? "" : Base64.getEncoder().encodeToString(i8pwd.getBytes(StandardCharsets.UTF_8));
-        List<NameValuePair> params = new ArrayList<>();
-        params.add(new BasicNameValuePair("ucode", "NG" + i8database));
-        params.add(new BasicNameValuePair("ocode", ocode));
-        params.add(new BasicNameValuePair("loginid", loginid));
-        params.add(new BasicNameValuePair("pwd", pwd));
-        params.add(new BasicNameValuePair("isapp", ""));
-        params.add(new BasicNameValuePair("iswechat", ""));
-        params.add(new BasicNameValuePair("devicename", ""));
-        DoLogin(surl, ocode, params);
-    }
-
-    private static void DoLogin(String url, String ocode, List<NameValuePair> params) throws IOException {
+        String postUrl = i8url + url;
+        HttpPost httpPost = new HttpPost(postUrl);
+        httpPost.setConfig(requestConfig);
+        httpPost.addHeader("authorization", ngtoken);
+        /*
+        if(!StringUtils.isEmpty(contentType)){
+            httpPost.addHeader("Content-Type",contentType);
+        }*/
+        HttpEntity entity = new UrlEncodedFormEntity(formdata, "utf-8");
+        httpPost.setEntity(entity);
         CloseableHttpResponse response = null;
-        CloseableHttpClient httpClient = HttpClients.createDefault();
-        HttpPost httpPost = new HttpPost(url);
+        HttpEntity httpEntity = null;
+        console("业务请求：" + JSON.toJSONString(formdata));
         try {
-            HttpEntity entity = new UrlEncodedFormEntity(params, "utf-8");
-            httpPost.setEntity(entity);
             response = httpClient.execute(httpPost);
-            ResponseHandle(response);
-            SetHeader(response, ocode);
+            int error = 200;
+            // 获取响应状态
+            int statusCode = response.getStatusLine().getStatusCode();
+            error = statusCode;
+            // 获取响应体
+            httpEntity = response.getEntity();
+            if (httpEntity != null) {
+                result = EntityUtils.toString(httpEntity, "utf-8");
+                //console("返回："+result);
+            }
+            // 没有正常响应
+            if (statusCode < HttpStatus.SC_OK || statusCode >= HttpStatus.SC_MULTIPLE_CHOICES) {
+                throw new RuntimeException("statusCode:" + statusCode);
+            }
         } catch (Exception e) {
-            log.error("url : " + url + ", msg : " + e.getMessage());
+            //console("业务请求报错："+e.getMessage());
             httpPost.abort();
-            //return false;
+            return result;
         } finally {
-            httpClient.close();
-            response.close();
+            try {
+                EntityUtils.consume(httpEntity);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            if (response != null) {
+                response.close();
+            }
         }
-        //return true;
+        return result;
     }
 
-    private static void SetHeader(CloseableHttpResponse response, String ocode) {
-        Header[] headers = response.getHeaders("authorization");
-        if (headers.length > 0) {
-            ngtoken = headers[0].getValue();
-            keySecretMap.put(ocode, ngtoken);
-            keyTimeMap.put(ngtoken, System.currentTimeMillis() + EXPIRATIONTIME);
+    /**
+     * 上传i8文件
+     *
+     * @param asr_code
+     * @param asr_table
+     * @param asr_attach_table
+     * @param asr_params
+     * @param asr_data
+     * @return
+     */
+    public boolean UploadFile(String asr_code, String asr_table,
+                              String asr_attach_table,
+                              String asr_params, String asr_data) {
+        boolean flag = false;
+        try {
+            String i8UploadUrl = i8url + "/filesrv/UploadFileService.asmx?wsdl";
+            String paramXml = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tem=\"http://tempuri.org/\">\n" +
+                    "   <soapenv:Header/>\n" +
+                    "   <soapenv:Body>\n" +
+                    "      <tem:SaveData>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_guid></tem:asr_guid>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_code>" + asr_code + "</tem:asr_code>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_table>" + asr_table + "</tem:asr_table>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_attach_table>" + asr_attach_table + "</tem:asr_attach_table>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_dbconn>" + asr_dbconn + "</tem:asr_dbconn>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_params>" + StringEscapeUtils.escapeXml10(asr_params) + "</tem:asr_params>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:asr_data>" + asr_data + "</tem:asr_data>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:approved></tem:approved>\n" +
+                    "         <!--Optional:-->\n" +
+                    "         <tem:containerid></tem:containerid>\n" +
+                    "      </tem:SaveData>\n" +
+                    "   </soapenv:Body>\n" +
+                    "</soapenv:Envelope>";
+
+            String xmlValue = doPostSoap1_1(i8UploadUrl, paramXml);
+            if (org.apache.commons.lang3.StringUtils.isNotBlank(xmlValue)) {
+                SAXReader reader = new SAXReader();
+                Document document = reader.read(new ByteArrayInputStream(xmlValue.getBytes("UTF-8")));
+                Node bodyNode = document.selectSingleNode("//s:Envelope//s:Body");
+                if (bodyNode != null) {
+                    Element elResponse = ((Element) bodyNode).element("SaveDataResponse");
+                    if (elResponse != null) {
+                        Element elResult = elResponse.element("SaveDataResult");
+                        if (elResult != null) {
+                            String resultJson = elResult.getText();
+                            if (org.apache.commons.lang3.StringUtils.isNotBlank(resultJson)) {
+                                if ("1".equals(resultJson)) {
+                                    flag = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+
         }
+        return flag;
     }
 
-    private static String ResponseHandle(CloseableHttpResponse response) {
+    public String doPostSoap1_1(String url, String xml) {
+        String xmlResult = "";
+
+        try {
+            HttpClientBuilder builder = HttpClientBuilder.create();
+            CloseableHttpClient client = builder.build();
+            HttpPost httpPost = new HttpPost(url);
+            RequestConfig config = RequestConfig.custom()
+                    .setSocketTimeout(30000)
+                    .setConnectTimeout(30000)
+                    .build();
+            httpPost.setConfig(config);
+
+            httpPost.setHeader("Content-Type", "text/xml;charset=UTF-8");
+            StringEntity data = new StringEntity(xml, Charset.forName("UTF-8"));
+            httpPost.setEntity(data);
+            CloseableHttpResponse response = client.execute(httpPost);
+            HttpEntity result = response.getEntity();
+            if (result != null) {
+                xmlResult = EntityUtils.toString(result, "UTF-8");
+
+            }
+            client.close();
+        } catch (Exception e) {
+
+        }
+
+        return xmlResult;
+    }
+
+
+    /**
+     * 获取token接口
+     *
+     * @return
+     * @throws Exception
+     */
+    public String GetAccesstoken() throws Exception {
+
+        //校验时间戳是否超时
+        if (isInvalid(keySecretMap.get(ocode))) {
+            return keySecretMap.get(ocode);
+        }
+        String accesstoken = "";
+        String result = "";
+        // 获取响应体
+        HttpEntity httpEntity = null;
+        String url = i8url + "/api/KernelSession";//需要密码验证和员工账号对应的用KernelSessionNew
+        CloseableHttpResponse response = null;
+        String tokenUrl = url + "?ucode=NG" + i8database + "&ocode=" + ocode + "&loginid=" + i8user;
+        HttpGet httpGet = new HttpGet(tokenUrl);
+        try {
+            CloseableHttpClient httpClient = HttpClients.createDefault();
+            response = httpClient.execute(httpGet);
+            // 获取响应状态
+            int statusCode = response.getStatusLine().getStatusCode();
+            // 获取响应体
+            httpEntity = response.getEntity();
+            if (httpEntity != null) {
+                result = EntityUtils.toString(httpEntity);
+                JSONObject tokenJO = JSON.parseObject(result);
+                if (tokenJO != null && tokenJO.getString("status").toLowerCase().equals("success")) {
+                    accesstoken = tokenJO.getString("accesstoken");
+                    keySecretMap.put(ocode, accesstoken);
+                    keyTimeMap.put(accesstoken, System.currentTimeMillis() + EXPIRATIONTIME);
+                    console(tokenUrl + "获取token:" + accesstoken);
+                }
+            }
+            // 没有正常响应
+            if (statusCode < HttpStatus.SC_OK || statusCode >= HttpStatus.SC_MULTIPLE_CHOICES) {
+                throw new RuntimeException("statusCode : " + statusCode);
+            }
+
+        } catch (Exception e) {
+            httpGet.abort();
+            result = e.getMessage();
+            console("获取token接口异常:" + result);
+            return "";
+        } finally {
+            // 如果httpEntity没有被完全消耗，那么连接无法安全重复使用，将被关闭并丢弃
+            try {
+                EntityUtils.consume(httpEntity);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            if (response != null) {
+                response.close();
+            }
+        }
+        return accesstoken;
+    }
+
+    private String ResponseHandle(CloseableHttpResponse response) {
         String result = "";
         // 获取响应体
         HttpEntity httpEntity = null;
@@ -233,7 +319,7 @@ public class I8Request {
             if (statusCode < HttpStatus.SC_OK || statusCode >= HttpStatus.SC_MULTIPLE_CHOICES) {
                 throw new RuntimeException("statusCode : " + statusCode);
             }
-        } catch (RestException | IOException e) {
+        } catch (Exception e) {
             result = "i8接口响应：" + error + "，异常原因：" + e.getMessage();
             log.error("HttpClientHelper reponseHandle error", e);
         } finally {
@@ -245,5 +331,10 @@ public class I8Request {
             }
         }
         return result;
+    }
+
+    @Override
+    public void afterPropertiesSet() throws Exception {
+
     }
 }

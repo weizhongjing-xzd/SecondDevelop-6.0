@@ -55,7 +55,7 @@ spring:
 
 server:
   # 服务器的HTTP端口，默认为80
-  port: 9558
+  port: 18080
   servlet:
     # 应用的访问路径
     context-path: /UIP

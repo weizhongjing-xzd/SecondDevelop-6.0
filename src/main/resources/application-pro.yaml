@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /chinalco
+    context-path: /UIP
     # 端口号
   port: 18080
 
@@ -47,6 +47,9 @@ i8:
   dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
   #单点登录串
   ssoUrl: http://localhost
+  ocode:
+  databaseName: "NG0001"
+  appurl:
 
 #http 请求相关
 http:
@@ -71,7 +74,10 @@ mybatis-plus:
     map-underscore-to-camel-case: false
 
 
-
-
+oa:
+  url:
+  registerCode:
+  username:
+  password:
 
 
