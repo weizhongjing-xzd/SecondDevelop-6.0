@@ -60,15 +60,8 @@ http:
 #例子 0 0/5 * * * ?    每隔 5 分钟运行
 corn: 0 0/5 * * * ?
 
-#mybatis-plus
-mybatis-plus:
-  #mapper 路径
-  mapper-locations: classpath*:mapper/*.xml
-  #mapper 实体对象扫描路径
-  type-aliases-package: com.newgrand.mapper
-  configuration:
-    #是否开启驼峰功能
-    map-underscore-to-camel-case: false
+
+
 
 
 

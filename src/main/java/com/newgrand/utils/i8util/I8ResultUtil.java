@@ -17,12 +17,16 @@ public class I8ResultUtil {
         return success("调用成功");
     }
 
-    public static <T> I8Result<T> success(T data) {
+    public static I8ReturnModel success(String message) {
+        return error(message, "");
+    }
+
+    public static <T> I8Result<T> success(String message, T data) {
         I8Result<T> dateResult = new I8Result();
         dateResult.setCode("0");
         dateResult.setIsOk(true);
         dateResult.setErrorCode("S");
-        dateResult.setMessage(data.toString());
+        dateResult.setMessage(message);
         return dateResult;
     }
 
@@ -30,12 +34,17 @@ public class I8ResultUtil {
         return error("调用失败");
     }
 
-    public static <T> I8Result<T> error(T data) {
+    public static I8ReturnModel error(String message) {
+        return error(message, "");
+    }
+
+    public static <T> I8Result<T> error(String message, T data) {
         I8Result<T> dateResult = new I8Result();
         dateResult.setCode("1");
         dateResult.setIsOk(false);
         dateResult.setErrorCode("E");
-        dateResult.setMessage(data.toString());
+        dateResult.setMessage(message);
+        dateResult.setData(data);
         return dateResult;
     }
 }
