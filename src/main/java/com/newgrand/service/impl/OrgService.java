@@ -12,6 +12,7 @@ import com.newgrand.utils.i8util.StringHelper;
 import org.apache.http.NameValuePair;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
@@ -55,6 +56,7 @@ public class OrgService {
     /**
      * 用于同步数据用
      */
+    @Scheduled(cron = "0 0 */12 * * ?")
     public void SyncData(){
         try {
             List<Map<String, Object>> orgList = jdbcTemplate.GetJdbcTemplate().
