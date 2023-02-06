@@ -236,10 +236,14 @@ public class OrgService {
                 if ("ORG".equals(systemOrgType)) {
                     uipCommonMapper.dynamicSql("update FG3_ENTERPRISE set COMPNAME='"+orgInfo.oname+"' where COMPNO='"+orgInfo.ocode+"'");
                 }
+                String parent_orgid = "0";
+                if ("N".equals(orgInfo.orgtype)) {
+                    parent_orgid = parentOrg;
+                }
                 Date now = new Date();
                 SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 String nowTime = bartDateFormat.format(now);
-                uipCommonMapper.dynamicSql("update fg_orglist set oname='"+orgInfo.oname+"',ng_update_dt=to_date('"+nowTime+"','yyyy-MM-dd hh24:mi:ss'),system_orgType ='"+systemOrgType+"',parent_orgid='"+parentOrg+"',isActive='"+orgInfo.isactive+"' where ocode='"+orgInfo.ocode+"'");
+                uipCommonMapper.dynamicSql("update fg_orglist set oname='"+orgInfo.oname+"',ng_update_dt=to_date('"+nowTime+"','yyyy-MM-dd hh24:mi:ss'),system_orgType ='"+systemOrgType+"',parent_orgid='"+parent_orgid+"',isActive='"+orgInfo.isactive+"' where ocode='"+orgInfo.ocode+"'");
 
                 //添加树节点
                 OrgModel orgModel = new OrgModel();
@@ -344,7 +348,7 @@ public class OrgService {
         try {
             //查上级关系树的相关数据
             //System.err.println(treeNode.ParentOrg + "/" + treeNode.RelatId);
-            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as as \"orgId\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='"+treeNode.ParentOrg+"' and relatid ='"+treeNode.RelatId+"'");
+            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as \"orgId\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='"+treeNode.ParentOrg+"' and relatid ='"+treeNode.RelatId+"'");
             if (list.size() > 0) {
                 String relatindex = list.get(0).get("relatindex").toString().trim();//层级
                 String parentPhid = list.get(0).get("orgId").toString().trim();//父级phid
