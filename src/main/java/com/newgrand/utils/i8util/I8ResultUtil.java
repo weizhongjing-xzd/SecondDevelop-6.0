@@ -18,7 +18,7 @@ public class I8ResultUtil {
     }
 
     public static I8ReturnModel success(String message) {
-        return error(message, "");
+        return success(message, "");
     }
 
     public static <T> I8Result<T> success(String message, T data) {
