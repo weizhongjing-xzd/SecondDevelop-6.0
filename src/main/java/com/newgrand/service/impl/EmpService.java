@@ -113,6 +113,24 @@ public class EmpService{
                     empModel.empstatus = "在职".equals(perstype)?"32":"35";
 
                     I8ReturnModel codeMsg = saveEmp(empModel);
+                    if(codeMsg.getIsOk()){
+                        //处理登录权限问题  只保留当前归属组织的登录权限
+                        if (listOrg.size() > 0)
+                        {
+                            //当前组织phid
+                            String parent_orgid = listOrg.get(0).get("parent_orgid").toString();
+                            List<Map<String, Object>> listuserorg =uipCommonMapper.dynamicSql("select phid as \"phid\",userid as \"userid\",orgid as \"orgid\" from fg3_userorg where userid=(select phid from fg3_user where userno='"+empModel.cno+"')");
+                            if (listuserorg.size() > 0)
+                            {
+                                if(listuserorg.size()==2&&parent_orgid.equals(listuserorg.get(0).get("orgid").toString())){
+                                    //还是原组织
+                                }else{
+                                    //更换组织了
+                                    uipCommonMapper.dynamicSql("update fg3_userorg set orgid='"+parent_orgid+"' where userid='"+listuserorg.get(0).get("userid").toString()+"'");
+                                }
+                            }
+                        }
+                    }
                     uipLog.info("empsync", "同步人员","pers_id:"+pers_id+",名称:"+name+",同步返回:"+JSON.toJSONString(codeMsg));
 
                 }
