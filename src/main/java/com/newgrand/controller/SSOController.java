@@ -169,7 +169,9 @@ public class SSOController {
                 userPwdStr = java.net.URLEncoder.encode(userPwdStr, "utf-8");
             }
             String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone="+false;
-            //dbLog.info("wfmsg", "单点返回url：" + url);
+            //
+            //url = "ngChrome://cmd&url="+url;//用i8专用浏览器打开
+            //uipLog.info("login", "单点返回url:",url);
             response.sendRedirect(url);
         }
     }
