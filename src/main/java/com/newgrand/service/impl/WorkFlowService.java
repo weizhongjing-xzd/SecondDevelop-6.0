@@ -190,7 +190,7 @@ public class WorkFlowService {
                             pushdatadata.put("taskinstid", taskid);
                             pushdata.put("data", pushdatadata);
                             String pushdd = URLEncoder.encode(pushdata.toJSONString(), "UTF-8");
-                            String appurl = i8App + "&requestType=MEA&userid=" + receiver + "_" + i8DbName.replace("NG","") + "&pushdata=" + pushdd;
+                            String appurl = i8App + "&requestType=MEA&defaultTab=1&userid=" + receiver + "_" + i8DbName.replace("NG","") + "&pushdata=" + pushdd;
                             root_push.put("h5url",appurl);//H5穿透地址
 
                             StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
