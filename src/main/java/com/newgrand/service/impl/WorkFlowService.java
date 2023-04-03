@@ -533,7 +533,7 @@ public class WorkFlowService {
                     String i8userid = StringHelper.nullToEmpty(workFlow.get("i8userid"));
                     String i8status = StringHelper.nullToEmpty(workFlow.get("i8status"));
                     String status = "delete";
-                    if (i8userid==userid && i8status== "completed") {
+                    if (i8userid==userid && "completed".equals(i8status)) {
                         status = "done";
                     }
 
