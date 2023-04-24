@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: pro
+    active: uat
   task:
     execution:
       pool:
@@ -58,7 +58,7 @@ server:
   port: 18080
   servlet:
     # 应用的访问路径
-    context-path: /Hnlj
+    context-path: /Huangma
   #tomcat
   tomcat:
     # Maximum number of connections that the server accepts and processes at any given time.\

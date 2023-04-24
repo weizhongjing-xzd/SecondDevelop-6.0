@@ -54,9 +54,6 @@ public class HrEpmMain implements Serializable {
     @TableField("empstatus")
     private String empstatus;
 
-    @TableField("user_kd_openid")
-    private String userKdOpenid;
-
 
     @TableField(value = "mobileno",exist = false)
     private String mobileno;

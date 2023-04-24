@@ -65,7 +65,7 @@ public class EmpService{
     /**
      * 用于同步数据用
      */
-    @Scheduled(cron = "0 0 */12 * * ?")
+    //@Scheduled(cron = "0 0 */12 * * ?")
     public void SyncData(){
         try {
             List<Map<String, Object>> orgList = jdbcTemplate.GetJdbcTemplate().

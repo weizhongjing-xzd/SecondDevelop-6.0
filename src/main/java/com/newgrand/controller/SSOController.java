@@ -3,10 +3,14 @@ package com.newgrand.controller;
 import com.alibaba.druid.util.StringUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.newgrand.mapper.PFormSSOConfigMapper;
+import com.newgrand.model.CPfcBillnoRuleM;
 import com.newgrand.model.Fg3User;
 import com.newgrand.mapper.Fg3UserMapper;
 import com.newgrand.mapper.UIPCommonMapper;
+import com.newgrand.model.PFormSSOConfig;
 import com.newgrand.service.impl.UipLog;
+import com.newgrand.utils.security.AESECBPKCS5Padding;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.Header;
@@ -25,6 +29,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.util.List;
 
 /**
  * @Author: zhanglixin
@@ -43,8 +48,9 @@ public class SSOController {
     @Value("${i8.databaseName}")
     private String databaseName;
 
-    @Value("${oa.url}")
-    private String oaUrl;
+    @Value("${oa.ssoi8Secret}")
+    private String oaSSOi8Secret;
+
     @Autowired
     private Fg3UserMapper fg3UserMapper;
 
@@ -53,6 +59,9 @@ public class SSOController {
     @Autowired
     private UipLog uipLog;
 
+
+    @Autowired
+    private PFormSSOConfigMapper pFormSSOConfigMapper;
 
     @RequestMapping("/wfmsg")
     public void Wfmsg(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -87,65 +96,25 @@ public class SSOController {
 
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        String ticket = request.getParameter("ticket");
-        uipLog.info("login", "获取到的ticket:",ticket);
-        if(StringUtils.isEmpty(ticket)){
-            response.sendRedirect(oaUrl);
+        //uipLog.info("login", "获取到的ticket:",);
+        String logid = request.getParameter("logid");
+        String timestamp = request.getParameter("timestamp");
+        String sign = request.getParameter("sign");
+        // logid||timestamp||oaSSOi8Secret
+        String decryptInfo = AESECBPKCS5Padding.Decrypt(sign,oaSSOi8Secret);
+        String[] decryptArr = decryptInfo.split("\\|\\|");
+        if(decryptArr.length!=3){
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("加密传参有误");
             return;
         }
-        String logid="";
-        CloseableHttpClient httpClient = HttpClientBuilder.create().build();
-        //创建 Get 请求
-        HttpGet httpGet = new HttpGet(oaUrl+"/seeyon/thirdpartyController.do?ticket="+ticket);
-        //响应
-        CloseableHttpResponse resp = null;
-        try {
-            //添加请求配置，设置响应时间等
-            RequestConfig requestConfig = RequestConfig.custom()
-                    .setSocketTimeout(2000) //服务器响应超时时间
-                    .setConnectionRequestTimeout(2000) //连接服务器超时时间
-                    .build();
-
-            //将配置信息添加到 httpGet 中
-            httpGet.setConfig(requestConfig);
-
-            //连接，获取网页
-            resp = httpClient.execute(httpGet);
-            logid = resp.getFirstHeader("LoginName").getValue();
-            //uipLog.info("login", "获取到的logid1:",logid);
-
-            Header[] allHeaders = resp.getAllHeaders();
-            for (int i = 0; i < allHeaders.length; i++) {
-                String name = allHeaders[i].getName();
-                String value = allHeaders[i].getValue();
-                //uipLog.info("login", "获取到的请求头信息:",name + ":" + value);
-                if("LoginName".equals(name)){
-                    logid = value;
-                    //uipLog.info("login", "获取到的请求头信息:","找到请求头");
-                }
-            }
-
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            //资源释放
-            if (httpGet != null) {
-                try {
-                    httpGet.clone();
-                } catch (CloneNotSupportedException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (httpClient != null) {
-                try {
-                    httpClient.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
+        if(!logid.equals(decryptArr[0])){
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println(logid+"传参用户不合法.");
+            return;
         }
-
 
         QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("userno",logid);
@@ -155,6 +124,7 @@ public class SSOController {
             response.setContentType("text/html;charset=utf-8");
             PrintWriter out = response.getWriter();
             out.println("用户不存在");
+            return;
         } else {
             if("1".equals(fg3User.getMucpwd())){
                 UpdateWrapper updateWrapper = new UpdateWrapper();
@@ -168,7 +138,27 @@ public class SSOController {
             } else {
                 userPwdStr = java.net.URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone="+false;
+            String funUrl = request.getParameter("funUrl");
+            String openUrl = "";
+            if(!StringUtils.isEmpty(funUrl)){
+                QueryWrapper<PFormSSOConfig> pFormSSOConfigQueryWrapper = new QueryWrapper<>();
+                pFormSSOConfigQueryWrapper.eq("c_btype","EPMMAIN");
+                List<PFormSSOConfig> pFormSSOConfigList = pFormSSOConfigMapper.selectList(pFormSSOConfigQueryWrapper);
+                if(pFormSSOConfigList!=null&&pFormSSOConfigList.size()>0){
+                    PFormSSOConfig pFormSSOConfig = pFormSSOConfigList.get(0);
+                    String url = pFormSSOConfig.getUSSourl();
+                    if (url.startsWith("/")) {
+                        url = url.substring(1);
+                    }//统一去掉第一个斜杠
+                    openUrl = URLEncoder.encode(url, "UTF-8");
+                }else{
+                    response.setContentType("text/html;charset=utf-8");
+                    PrintWriter out = response.getWriter();
+                    out.println("未找到该功能点配置信息");
+                    return;
+                }
+            }
+            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl="+openUrl+"&urlTitle=&openAlone="+false;
             //
             //url = "ngChrome://cmd&url="+url;//用i8专用浏览器打开
             //uipLog.info("login", "单点返回url:",url);

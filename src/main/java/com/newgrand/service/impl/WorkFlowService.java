@@ -405,7 +405,7 @@ public class WorkFlowService {
     /**
      * 定时推送新增待办接口
      */
-    @Scheduled(cron = "0 0/5 * * * ?")
+    //@Scheduled(cron = "0 0/5 * * * ?")
     public void pushAddNew(){
         try{
             List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
