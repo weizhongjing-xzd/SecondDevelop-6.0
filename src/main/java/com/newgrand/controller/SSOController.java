@@ -142,7 +142,7 @@ public class SSOController {
             String openUrl = "";
             if(!StringUtils.isEmpty(funUrl)){
                 QueryWrapper<PFormSSOConfig> pFormSSOConfigQueryWrapper = new QueryWrapper<>();
-                pFormSSOConfigQueryWrapper.eq("c_btype","EPMMAIN");
+                pFormSSOConfigQueryWrapper.eq("u_ssoid","funUrl");
                 List<PFormSSOConfig> pFormSSOConfigList = pFormSSOConfigMapper.selectList(pFormSSOConfigQueryWrapper);
                 if(pFormSSOConfigList!=null&&pFormSSOConfigList.size()>0){
                     PFormSSOConfig pFormSSOConfig = pFormSSOConfigList.get(0);
