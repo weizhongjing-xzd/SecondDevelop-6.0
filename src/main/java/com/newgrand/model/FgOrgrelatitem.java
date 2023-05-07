@@ -56,5 +56,34 @@ public class FgOrgrelatitem implements Serializable {
     @TableField("system_orgtype")
     private String systemOrgtype;
 
+    @TableField("mainphid")
+    private String mainphid;
+
+    @TableField("ng_record_ver")
+    private String ngRecordVer;
+
+    @TableField("belongto_cuid")
+    private String belongtoCuid;
+
+    @TableField("allname")
+    private String allname;
+
+    @TableField("cur_orgid")
+    private String curOrgid;
+
+    @TableField("creator")
+    private String creator;
+
+    @TableField("editor")
+    private String editor;
+
+    @TableField("ng_insert_dt")
+    private String ngInsertDt;
+
+    @TableField("ng_update_dt")
+    private String ngUpdateDt;
+
+    @TableField("alldeptname")
+    private String alldeptname;
 
 }

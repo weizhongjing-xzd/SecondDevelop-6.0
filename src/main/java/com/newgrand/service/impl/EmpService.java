@@ -2,23 +2,28 @@ package com.newgrand.service.impl;
 
 import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
 import com.newgrand.utils.DateUtil;
-import com.newgrand.utils.HRJdbcTemplate;
 import com.newgrand.utils.i8util.EntityConverter;
+import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.i8util.I8Request;
 import com.newgrand.utils.i8util.StringHelper;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.http.Header;
 import org.apache.http.NameValuePair;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.Charset;
 import java.util.*;
 
 /**
@@ -51,8 +56,6 @@ public class EmpService{
     @Autowired
     private I8Request i8Request;
     @Autowired
-    private HRJdbcTemplate jdbcTemplate;
-    @Autowired
     private UipLog uipLog;
     @Autowired
     private UIPCommonMapper uipCommonMapper;
@@ -61,6 +64,8 @@ public class EmpService{
 
     private static final String epmMstformData ="{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CNo\":\"\",\"CName\":\"\",\"PetName\":\"\",\"ShortName\":\"\",\"SexNo\":\"1\",\"CardType\":\"101\",\"CardNo\":\"\",\"Birthday\":\"\",\"Dept\":\"\",\"CBoo\":\"\",\"Station\":\"\",\"Position\":\"\",\"Pgrand\":\"\",\"Plevel\":\"\",\"CDt\":\"\",\"EmpType\":\"1022\",\"EmpStatus\":\"32\",\"LawTest\":\"\",\"Lawno\":\"\",\"Mobile1\":\"\",\"HomeTell\":\"\",\"Tell2\":\"\",\"Email\":\"\",\"LinkMan\":\"\",\"LinkManMobile\":\"\",\"ProjRolesPhid\":\"\",\"Seq\":\"\",\"DimissDt\":\"\",\"Issecuser\":\"1\",\"SyNetCall\":\"1\",\"IsWeChat\":\"0\",\"FreeShow\":\"1\",\"IsBuyOperator\":\"0\",\"IsOperator\":\"0\",\"Projectmanager\":\"0\",\"BoPoMoFo\":\"\",\"PhId\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"NgInsertDt\":\"\",\"NgUpdateDt\":\"\",\"NgRecordVer\":\"\",\"Py\":\"\",\"CompanyMobile\":\"\",\"BasePhId\":\"\",\"LinkPhId\":\"\",\"StationPhId\":\"\",\"BaseNgRecordVer\":\"\",\"LinkNgRecordVer\":\"\",\"StationNgRecordVer\":\"\",\"StationBdt\":\"\",\"PositionGrade\":\"\",\"ImageType\":\"\",\"EmpId\":\"\",\"IsCur\":\"\",\"BillType\":\"\",\"CheckInPhId\":\"\",\"key\":\"\"}}}";
 
+    @Value("${oa.url}")
+    private String oaUrl;
 
     /**
      * 用于同步数据用
@@ -68,84 +73,61 @@ public class EmpService{
     //@Scheduled(cron = "0 0 */12 * * ?")
     public void SyncData(){
         try {
-            List<Map<String, Object>> orgList = jdbcTemplate.GetJdbcTemplate().
-                    queryForList("select ry.pers_id as \"pers_id\"," +
-                            "ry.name as \"name\"," +
-                            "ry.sex as \"sex\",dept.id as \"dept_code\"," +
-                            "ry.mobile as \"mobile\"," +
-                            "ry.perstype as \"perstype\"," +
-                            "ry.card_id as \"card_id\"" +
-                            " from TUE01_QYWX ry\n" +
-                            "left join TUO2_QYWX dept on dept.seq_no=ry.Dept_Code\n" +
-                            "where (ry.pers_id is not null or ry.pers_id<>'') and ry.perstype='在职'");
-            if(orgList.size()>0){
-                int count = orgList.size();
-                uipLog.info("empsync", "同步人员","开始同步..");
-                for(int i=0;i<count;i++){
-                    Map<String,Object> emp = orgList.get(i);
-                    EmpModel empModel = new EmpModel();
 
-                    String pers_id = StringHelper.nullToEmpty(emp.get("pers_id"));//职工号
-                    String name = StringHelper.nullToEmpty(emp.get("name"));//姓名
-                    String sex = StringHelper.nullToEmpty(emp.get("sex"));//勤科 性别
-                    String card_id = StringHelper.nullToEmpty(emp.get("card_id"));//勤科 身份证
-                    String mobile = StringHelper.nullToEmpty(emp.get("mobile"));//勤科 手机号
-                    String perstype = StringHelper.nullToEmpty(emp.get("perstype"));//勤科 员工状态 在职
-                    String dept_code = StringHelper.nullToEmpty(emp.get("dept_code"));//勤科 部门
+            JSONObject queryJO = new JSONObject();
+            JSONObject queryParams = new JSONObject();
+            queryParams.put("modified","2020-01-01 00:00:00");
+            queryParams.put("pagesize",1000);
+            queryParams.put("curpage",1);
+            queryJO.put("params",queryParams);
+            StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String subcompanyUrl = oaUrl+"/api/hrm/resful/getHrmUserInfoWithPage";
+            String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
+            if(!StringUtils.isEmpty(subcompanyMsg)){
+                JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
+                if("1".equals(subcompanyJO.getString("code"))){
+                    JSONObject joData = subcompanyJO.getJSONObject("data");
+                    int totalSize = joData.getIntValue("totalSize");
+                    if(totalSize>0){
+                        JSONArray dataListJA = joData.getJSONArray("dataList");
+                        int count = dataListJA.size();
+                        for(int i=0;i<count;i++){
+                            JSONObject subJO = dataListJA.getJSONObject(i);
+                            EmpModel empModel = new EmpModel();
+                            String workcode = subJO.getString("workcode");
+                            String sex = subJO.getString("sex");
+                            String seclevel = subJO.getString("seclevel");
+                            seclevel = StringUtils.isEmpty(seclevel)?"0":seclevel;
+                            int level = Integer.parseInt(seclevel);
+                            if(level<10) continue;
+                            String departmentid = subJO.getString("departmentid");
 
-                    List<Map<String, Object>> listOrg =uipCommonMapper.dynamicSql("select phid as \"phid\",parent_orgid as \"parent_orgid\",ocode as \"ocode\" from fg_orglist where user_qkhr='"+dept_code+"'");
-                    if (listOrg.size() > 0)
-                    {
-                        //当前数据存在  就用i8自己的编码
-                        String ocode = listOrg.get(0).get("ocode").toString();
-                        empModel.dept = ocode;
-                    }else{
-                        uipLog.error("empsync", "同步人员","pers_id:"+pers_id+",名称:"+name+",部门:"+dept_code+"未找到.");
-                        continue;
-                    }
+                            String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
+                            String mobilecall = subJO.getString("mobilecall");
+                            empModel.cno = workcode;
+                            empModel.cname = subJO.getString("lastname");
+                            empModel.mobile = mobilecall;
+                            empModel.dept = departmentid;
+                            empModel.cardno = subJO.getString("id");
+                            empModel.cardtype = "113";
+                            empModel.sexno = "男".equals(sex)?"1":"2";
+                            empModel.empstatus = "32";
 
-                    empModel.cno = pers_id;
-                    empModel.cname = name;
-                    empModel.mobile = mobile;
-
-                    empModel.cardno = card_id;
-                    empModel.sexno = "男".equals(sex)?"1":"2";
-                    empModel.empstatus = "在职".equals(perstype)?"32":"35";
-
-                    I8ReturnModel codeMsg = saveEmp(empModel);
-                    if(codeMsg.getIsOk()){
-                        //处理登录权限问题  只保留当前归属组织的登录权限
-                        if (listOrg.size() > 0)
-                        {
-                            //当前组织phid
-                            String parent_orgid = listOrg.get(0).get("parent_orgid").toString();
-                            if(!"146220711000003".equals(parent_orgid)){
-                                //公司机关下的不处理  001001
-                                List<Map<String, Object>> listuserorg =uipCommonMapper.dynamicSql("select phid as \"phid\",userid as \"userid\",orgid as \"orgid\" from fg3_userorg where userid=(select phid from fg3_user where userno='"+empModel.cno+"')");
-                                if (listuserorg.size() > 0)
-                                {
-                                    if(listuserorg.size()==2&&parent_orgid.equals(listuserorg.get(0).get("orgid").toString())){
-                                        //还是原组织
-                                    }else{
-                                        //更换组织了
-                                        uipCommonMapper.dynamicSql("update fg3_userorg set orgid='"+parent_orgid+"' where userid='"+listuserorg.get(0).get("userid").toString()+"'");
-                                    }
-                                }
-                            }
-
+                            I8ReturnModel codeMsg = saveEmp(empModel);
+                            uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",同步返回:"+JSON.toJSONString(codeMsg));
                         }
                     }
-                    uipLog.info("empsync", "同步人员","pers_id:"+pers_id+",名称:"+name+",同步返回:"+JSON.toJSONString(codeMsg));
-
                 }
-                uipLog.info("empsync", "同步人员","结束同步..");
             }
         }catch (Exception ex){
             uipLog.error("empsync", "同步人员","同步异常:"+ex.getMessage());
         }
 
     }
-
     public I8ReturnModel saveEmp(EmpModel empModel) {
         I8ReturnModel i8ReturnModel = new I8ReturnModel();
         try {
@@ -221,7 +203,7 @@ public class EmpService{
                 //hrEpmBaseMapper.update(null,updateBaseWrapper);
 
 
-                i8ReturnModel.setMessage("新增成功.");
+                i8ReturnModel.setMessage("更新成功.");
                 i8ReturnModel.setIsOk(true);
                 i8ReturnModel.setCode("0");
                 i8ReturnModel.setErrorCode("S");
@@ -235,7 +217,7 @@ public class EmpService{
                 mapInfo.put("ShortName", "");
                 mapInfo.put("EmpStatus", empModel.empstatus);
                 mapInfo.put("SexNo", empModel.sexno);
-                mapInfo.put("CardType", "101");
+                mapInfo.put("CardType", empModel.cardtype);
                 mapInfo.put("CardNo", empModel.cardno);
                 mapInfo.put("Dept", deptPhid);
                 mapInfo.put("CBoo", deptOrgPhid);

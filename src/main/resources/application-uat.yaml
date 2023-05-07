@@ -50,6 +50,10 @@ i8:
   ocode: "001"
   databaseName: NG0003
   appurl: http://appserver.netcall.cc/EnterpriseInfoService/dingding/pages/zt5.2/seeyon.html?platform=seeyon&NGCorpId=760432&ucode=0003
+  RelatLgPhid:
+  Relat23Phid:
+  Relat18Phid:
+  Relat14Phid:
 
 #http 请求相关
 http:
@@ -81,11 +85,7 @@ oa:
   password:
   ssoi8Secret: oasso_i8newgrand
 
-hr:
-  driver-class-name: oracle.jdbc.OracleDriver
-  url: jdbc:oracle:thin:@192.168.2.201:1521/orcl
-  username: nafmiihr2
-  password: hrnafmiipwd
+
 
 
 

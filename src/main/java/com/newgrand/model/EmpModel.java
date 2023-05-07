@@ -15,6 +15,7 @@ public class EmpModel {
     public String dept;
     public String mobile;
     public String cardno;
+    public String cardtype;
     /**
      * 人员状态:32 代表在职 35 代表离职
      */

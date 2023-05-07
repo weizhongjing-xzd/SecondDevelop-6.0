@@ -33,4 +33,15 @@ public class OrgController {
         }
         return null;
     }
+
+    @RequestMapping(value = "/syncDept", method = RequestMethod.GET)
+    public @ResponseBody
+    Object SyncDept() throws Exception {
+        try{
+            orgService.syncDept();
+            return null;
+        }catch (Exception ex){
+        }
+        return null;
+    }
 }
