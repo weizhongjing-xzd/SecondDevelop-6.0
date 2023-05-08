@@ -2,6 +2,7 @@ package com.newgrand.utils.i8util;
 
 import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import org.apache.commons.text.StringEscapeUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -59,6 +60,9 @@ public class I8Request implements InitializingBean {//继承InitializingBean ，
     @Value("${i8.dblink}")
     private String asr_dbconn;
 
+    @Value("${i8.CuOrOrgId}")
+    private String CuOrOrgId;
+
     //缓冲时间 23小时  //1天
     private final static long EXPIRATIONTIME = 1000 * 60 * 60 * 23;
     public static Map<String, String> keySecretMap = new HashMap();
@@ -88,6 +92,70 @@ public class I8Request implements InitializingBean {//继承InitializingBean ，
     private void console(String str) {
         System.out.println(str);
     }
+
+    public JSONArray GetPhids(String PrimaryName, String TableName, String NeedCount) throws Exception {
+        String result = "";
+        //先登录获取token
+        String ngtoken = GetAccesstoken();
+        if (com.alibaba.druid.util.StringUtils.isEmpty(ngtoken)) {
+            return null;
+        }
+        String postUrl = i8url + "/api/common/billno/GetBillIdIncrease";
+        HttpPost httpPost = new HttpPost(postUrl);
+        httpPost.setConfig(requestConfig);
+        httpPost.addHeader("authorization", ngtoken);
+        /*
+        if(!StringUtils.isEmpty(contentType)){
+            httpPost.addHeader("Content-Type",contentType);
+        }*/
+        JSONObject paramJO = new JSONObject();
+        paramJO.put("NeedCount", NeedCount);
+        paramJO.put("PrimaryName", PrimaryName);
+        paramJO.put("Step", "1");
+        paramJO.put("TableName", TableName);
+        paramJO.put("CuOrOrgId", CuOrOrgId);
+        StringEntity entity = new StringEntity(paramJO.toJSONString(), Charset.forName("UTF-8"));
+        entity.setContentType("application/json");
+        httpPost.setEntity(entity);
+        CloseableHttpResponse response = null;
+        HttpEntity httpEntity = null;
+        try {
+            response = httpClient.execute(httpPost);
+            int error = 200;
+            // 获取响应状态
+            int statusCode = response.getStatusLine().getStatusCode();
+            error = statusCode;
+            // 获取响应体
+            httpEntity = response.getEntity();
+            if (httpEntity != null) {
+                result = EntityUtils.toString(httpEntity, "utf-8");
+                JSONObject resultJO = JSONObject.parseObject(result);
+                if(resultJO.containsKey("BillIdList"))
+                    return resultJO.getJSONArray("BillIdList");
+            }
+            // 没有正常响应
+            if (statusCode < HttpStatus.SC_OK || statusCode >= HttpStatus.SC_MULTIPLE_CHOICES) {
+                throw new RuntimeException("statusCode:" + statusCode);
+            }
+        } catch (Exception e) {
+            //console("业务请求报错："+e.getMessage());
+            httpPost.abort();
+            keySecretMap.clear();
+            keyTimeMap.clear();
+            return GetPhids(PrimaryName, TableName,NeedCount);
+        } finally {
+            try {
+                EntityUtils.consume(httpEntity);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            if (response != null) {
+                response.close();
+            }
+        }
+        return null;
+    }
+
 
     public String PostFormSync(String url, List<NameValuePair> formdata) throws Exception {
         String result = "";

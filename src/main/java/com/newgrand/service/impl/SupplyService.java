@@ -49,8 +49,8 @@ public class SupplyService {
     @Autowired
     private EntityConverter entityConverter;
 
-    private static final String entpriseformData = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CompNo\":\"\",\"CompName\":\"\",\"PersonFlg\":0,\"SimpName\":\"\",\"SimpName2\":\"\",\"HelpCode\":\"\",\"OldName\":\"\",\"UnisocialCredit\":\"\",\"TaxNo\":\"\",\"CardType\":\"\",\"CardNo\":\"\",\"NationId\":1,\"ProvinceId\":\"\",\"CityId\":\"\",\"RegionId\":0,\"TradeTypeId\":\"\",\"ParentCompId\":\"\",\"NgShareSign_tmp\":\"1\",\"IcChangeDt\":\"\",\"Remarks\":\"\",\"GroupShareFlg_tmp\":\"0\",\"PhId\":\"\",\"AuditFlg\":\"\",\"AuditDt\":\"\",\"AuditPsnId\":\"\",\"EstablishDate\":\"\",\"TaxPayerType\":\"\",\"TaxPayerName\":\"\",\"TaxBankId\":\"\",\"TaxBankName\":\"\",\"TaxAccountNo\":\"\",\"TaxAddress\":\"\",\"TaxTelePhone\":\"\",\"RegMoney\":\"\",\"RegDt\":\"\",\"RegScope\":\"\",\"Person\":\"\",\"TradeGradeId\":\"\",\"EnterNatureId\":\"\",\"ScaleId\":\"\",\"Url\":\"\",\"Email\":\"\",\"IsTemp\":\"0\",\"IsInner\":\"0\",\"IsBlackList_tmp\":\"0\",\"key\":\"\"}}}";
-    private static final String supplyfileformData = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"FsaleFlg\":1,\"SupplyRankId\":\"0\",\"DeptId\":\"\",\"EmpId\":\"\",\"OrgId\":\"649221009000001\",\"Creator\":\"276221010000001\",\"NgInsertDt\":\"\",\"AuditFlg\":\"\",\"Accstop\":\"\",\"AccstopBDt\":\"\",\"AccstopEndDt\":\"\",\"GfiCboo\":\"\",\"BpIds\":\"\",\"BidFlag\":\"\",\"EntId\":\"\",\"SuppClassId\":\"1000\",\"AuditPsnId\":\"\",\"AuditDt\":\"\",\"PhIdScheme\":\"\",\"ImpInfo\":\"\",\"ResourceTable\":\"\",\"PhIdResource\":\"\",\"PhId\":\"\",\"NgRecordVer\":\"\",\"GroupShareFlg\":\"0\",\"NgShareSign\":\"1\",\"IsBlackList\":\"0\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"key\":\"\"}}}";
+    private static final String entpriseformData = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CompNo\":\"\",\"CompName\":\"\",\"PersonFlg\":0,\"SimpName\":\"\",\"SimpName2\":\"\",\"HelpCode\":\"\",\"OldName\":\"\",\"UnisocialCredit\":\"\",\"TaxNo\":\"\",\"CardType\":\"\",\"CardNo\":\"\",\"NationId\":1,\"ProvinceId\":\"\",\"CityId\":\"\",\"RegionId\":0,\"TradeTypeId\":\"\",\"ParentCompId\":\"\",\"NgShareSign_tmp\":\"1\",\"IcChangeDt\":\"\",\"Remarks\":\"\",\"GroupShareFlg_tmp\":\"0\",\"PhId\":\"\",\"AuditFlg\":\"\",\"AuditDt\":\"\",\"AuditPsnId\":\"\",\"EstablishDate\":\"\",\"TaxPayerType\":\"\",\"TaxPayerName\":\"\",\"TaxBankId\":\"\",\"TaxBankName\":\"\",\"TaxAccountNo\":\"\",\"TaxAddress\":\"\",\"TaxTelePhone\":\"\",\"RegMoney\":\"\",\"RegDt\":\"\",\"RegScope\":\"\",\"Person\":\"\",\"TradeGradeId\":\"\",\"EnterNatureId\":\"\",\"ScaleId\":\"\",\"Url\":\"\",\"Email\":\"\",\"IsTemp\":\"0\",\"IsInner\":\"0\",\"IsBlackList_tmp\":\"0\",\"GroupShareFlg\":\"1\",\"key\":\"\"}}}";
+    private static final String supplyfileformData = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"FsaleFlg\":1,\"SupplyRankId\":\"0\",\"DeptId\":\"\",\"EmpId\":\"\",\"OrgId\":\"649221009000001\",\"Creator\":\"276221010000001\",\"NgInsertDt\":\"\",\"AuditFlg\":\"\",\"Accstop\":\"\",\"AccstopBDt\":\"\",\"AccstopEndDt\":\"\",\"GfiCboo\":\"\",\"BpIds\":\"\",\"BidFlag\":\"\",\"EntId\":\"\",\"SuppClassId\":\"1000\",\"AuditPsnId\":\"\",\"AuditDt\":\"\",\"PhIdScheme\":\"\",\"ImpInfo\":\"\",\"ResourceTable\":\"\",\"PhIdResource\":\"\",\"PhId\":\"\",\"NgRecordVer\":\"\",\"GroupShareFlg\":\"1\",\"NgShareSign\":\"1\",\"IsBlackList\":\"0\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"key\":\"\"}}}";
 
     private static final String addressgridData = "{\"table\":{\"key\":\"PhId\"}}";
     private static final String linkmangridData = "{\"table\":{\"key\":\"PhId\"}}";
@@ -80,6 +80,12 @@ public class SupplyService {
 
     @Autowired
     private Fg3SupplyfileMapper fg3SupplyfileMapper;
+
+    @Autowired
+    private SuppClassMapper suppClassMapper;
+
+    @Autowired
+    private Fg3SupplyfileCategoryMapper fg3SupplyfileCategoryMapper;
 
     public void SyncData() {
 
@@ -139,8 +145,27 @@ public class SupplyService {
                             supplyModel.compno = mainTableJO.getString("gystybm");
                             supplyModel.compname = mainTableJO.getString("gysmc");
                             supplyModel.unisocialcredit = mainTableJO.getString("gystybm");
-
+                            String qylx = mainTableJO.getString("qylx");
+                            qylx = StringUtils.isEmpty(qylx)?"":qylx;
+                            String gysfl = mainTableJO.getString("gysfl");
+                            gysfl = StringUtils.isEmpty(gysfl)?"":gysfl;
+                            String sf = mainTableJO.getString("sf");
+                            sf = StringUtils.isEmpty(sf)?"":sf;
+                            String xyzt = mainTableJO.getString("xyzt");
+                            xyzt = StringUtils.isEmpty(xyzt)?"":xyzt;
+                            String hzzt = mainTableJO.getString("hzzt");
+                            hzzt = StringUtils.isEmpty(hzzt)?"":hzzt;
+                            supplyModel.suppclass = gysfl;
                             CodeMsg codeMsg = Save(supplyModel);
+                            if("S".equals(codeMsg.code)){
+                                UpdateWrapper updateWrapper = new UpdateWrapper();
+                                updateWrapper.eq("compno", supplyModel.compno);
+                                updateWrapper.set("user_qylx",qylx);
+                                updateWrapper.set("user_xyzt",xyzt);
+                                updateWrapper.set("user_hzzt",hzzt);
+                                updateWrapper.set("user_sf",sf);
+                                fg3EnterpriseMapper.update(null,updateWrapper);
+                            }
                             uipLog.info("supplysync", "同步供应商","compno:"+supplyModel.compno+",名称:"+supplyModel.compname+",同步返回:"+JSON.toJSONString(codeMsg));
                         }
                     }
@@ -157,6 +182,14 @@ public class SupplyService {
         CodeMsg codeMsg = new CodeMsg();
         try
         {
+            String suppclassId = "0";
+            QueryWrapper<SuppClass> suppClassQueryWrapper = new QueryWrapper<>();
+            suppClassQueryWrapper.eq("sname",supplyModel.suppclass);
+            List<SuppClass> suppClassList = suppClassMapper.selectList(suppClassQueryWrapper);
+            if(suppClassList!=null&&suppClassList.size()>0){
+                SuppClass suppClass = suppClassList.get(0);
+                suppclassId = suppClass.getPhid();
+            }
             QueryWrapper<Fg3Enterprise> queryIsExistWrapper = new QueryWrapper<>();
             queryIsExistWrapper.eq("compno",supplyModel.compno);
             List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryIsExistWrapper);
@@ -204,8 +237,39 @@ public class SupplyService {
                     codeMsg.msg = "保存信息失败:"+i8rv;
                     return codeMsg;
                 }
-
+                Date now = new Date();
                 if (i8rvJson != null && i8rvJson.getString("Status").toLowerCase().equals("success")) {
+                    //["518220916036008", "518190815000004", "329190425000002"]
+                    // 供应商phid 往来单位phid  组织phid
+                    JSONArray keyJA = i8rvJson.getJSONArray("KeyCodes");
+                    if(!"0".equals(suppclassId)){
+                        //处理供应商分类的问题
+                        QueryWrapper<Fg3SupplyfileCategory> fg3SupplyfileCategoryQueryWrapper = new QueryWrapper<>();
+                        fg3SupplyfileCategoryQueryWrapper.eq("ent_id",keyJA.getString(1));
+                        List<Fg3SupplyfileCategory> fg3SupplyfileCategoryList = fg3SupplyfileCategoryMapper.selectList(fg3SupplyfileCategoryQueryWrapper);
+                        if(fg3SupplyfileCategoryList==null||fg3SupplyfileCategoryList.size()==0){
+                            //获取phid
+                            JSONArray phidsJA = null;
+                            phidsJA = i8Request.GetPhids("phid","fg3_supplyfile_category",1+"");
+                            if(phidsJA!=null&&phidsJA.size()>0) {
+                                String phid = phidsJA.getString(0);
+                                Fg3SupplyfileCategory fg3SupplyfileCategory = Fg3SupplyfileCategory.builder()
+                                        .phid(phid).entId(keyJA.getString(1)).orgId(keyJA.getString(2))
+                                        .categoryId(suppclassId).creator("0").editor("0").ngInsertDt(now).ngUpdateDt(now).ngRecordVer("1").phidSupplyrank("0")
+                                        .build();
+                                fg3SupplyfileCategoryMapper.insert(fg3SupplyfileCategory);
+                            }
+
+                        }else{
+                            Fg3SupplyfileCategory fg3SupplyfileCategory = fg3SupplyfileCategoryList.get(0);
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("phid", fg3SupplyfileCategory.getPhid());
+                            updateWrapper.set("category_id",suppclassId);
+                            fg3SupplyfileCategoryMapper.update(null,updateWrapper);
+                        }
+                    }
+
+
                     codeMsg.code = "S";
                     codeMsg.msg = "新增成功.";
                 } else {
@@ -246,6 +310,34 @@ public class SupplyService {
                     urlParameters.add(new BasicNameValuePair("types", "1000"));
                     String i8rv = i8Request.PostFormSync("/DMC/Enterprise/SupplyFile/SaveSupplyFileByImportEnt", urlParameters);
                 }
+
+                if(!"0".equals(suppclassId)){
+                    //处理供应商分类的问题
+                    QueryWrapper<Fg3SupplyfileCategory> fg3SupplyfileCategoryQueryWrapper = new QueryWrapper<>();
+                    fg3SupplyfileCategoryQueryWrapper.eq("ent_id",fg3Enterprise.getPhid());
+                    List<Fg3SupplyfileCategory> fg3SupplyfileCategoryList = fg3SupplyfileCategoryMapper.selectList(fg3SupplyfileCategoryQueryWrapper);
+                    if(fg3SupplyfileCategoryList==null||fg3SupplyfileCategoryList.size()==0){
+                        //获取phid
+                        JSONArray phidsJA = null;
+                        phidsJA = i8Request.GetPhids("phid","fg3_supplyfile_category",1+"");
+                        if(phidsJA!=null&&phidsJA.size()>0) {
+                            String phid = phidsJA.getString(0);
+                            Fg3SupplyfileCategory fg3SupplyfileCategory = Fg3SupplyfileCategory.builder()
+                                    .phid(phid).entId(fg3Enterprise.getPhid()).orgId(fg3Enterprise.getFromorgId())
+                                    .categoryId(suppclassId).creator("0").editor("0").ngInsertDt(now).ngUpdateDt(now).ngRecordVer("1").phidSupplyrank("0")
+                                    .build();
+                            fg3SupplyfileCategoryMapper.insert(fg3SupplyfileCategory);
+                        }
+
+                    }else{
+                        Fg3SupplyfileCategory fg3SupplyfileCategory = fg3SupplyfileCategoryList.get(0);
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("phid", fg3SupplyfileCategory.getPhid());
+                        updateWrapper.set("category_id",suppclassId);
+                        fg3SupplyfileCategoryMapper.update(null,updateWrapper);
+                    }
+                }
+
 
                 codeMsg.code = "S";
                 codeMsg.msg = "更新成功.";

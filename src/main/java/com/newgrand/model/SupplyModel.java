@@ -17,4 +17,5 @@ public class SupplyModel {
     public String unisocialcredit;
     public String person;
     public String isstop;
+    public String suppclass;
 }
