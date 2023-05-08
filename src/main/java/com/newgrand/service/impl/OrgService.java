@@ -88,8 +88,8 @@ public class OrgService {
         try {
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2020-01-01 00:00:00");
-            queryParams.put("pagesize",1000);
+            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryJO.put("params",queryParams);
             StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
@@ -110,23 +110,29 @@ public class OrgService {
                         for(int i=0;i<count;i++){
                             JSONObject subJO = dataListJA.getJSONObject(i);
                             OrgInfo orgInfo = new OrgInfo();
-
+                            String supsubcomid = subJO.getString("supsubcomid");
+                            supsubcomid = StringUtils.isEmpty(supsubcomid)?"0":supsubcomid;
+                            String fwid = subJO.getString("id");
                             orgInfo.oname = subJO.getString("subcompanydesc");
                             orgInfo.ifcorp = "N";
                             orgInfo.isactive = "1";
                             orgInfo.orgtype = "N";
+                            orgInfo.ocode = supsubcomid+"."+fwid;
                             if(orgInfo.oname.contains("公司")){
                                 orgInfo.ifcorp = "Y";
                                 orgInfo.isactive = "1";
                                 orgInfo.orgtype = "Y";
+                                orgInfo.ocode = fwid;
                             }
-
-                            orgInfo.ocode = subJO.getString("id");
-                            orgInfo.parentocode = subJO.getString("supsubcomid");
+                            orgInfo.parentocode = supsubcomid;
                             CodeMsg codeMsg = SaveOrg(orgInfo);
                             if("S".equals(codeMsg.code)){
                                 //更新编码
-
+                                UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                                updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                                updateFgOrglistWrapper.set("user_fwid",fwid);
+                                updateFgOrglistWrapper.set("user_fwtype","0");
+                                fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
 
@@ -145,8 +151,8 @@ public class OrgService {
         try {
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2020-01-01 00:00:00");
-            queryParams.put("pagesize",1000);
+            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryJO.put("params",queryParams);
             StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
@@ -167,23 +173,51 @@ public class OrgService {
                         for(int i=0;i<count;i++){
                             JSONObject subJO = dataListJA.getJSONObject(i);
                             OrgInfo orgInfo = new OrgInfo();
-
+                            String fwid = subJO.getString("id");
                             orgInfo.oname = subJO.getString("departmentname");
                             orgInfo.ifcorp = "N";
                             orgInfo.isactive = "1";
                             orgInfo.orgtype = "N";
                             String supdepid = subJO.getString("supdepid");// 上级部门id
                             String subcompanyid1 = subJO.getString("subcompanyid1");//分部id
-                            orgInfo.ocode = subJO.getString("id");
                             if("0".equals(supdepid)||StringUtils.isEmpty(supdepid)){
-                                supdepid = subcompanyid1;
+                                //查询分部对应i8的数据
+                                QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
+                                queryParentWrapper.eq("user_fwid",subcompanyid1)
+                                        .eq("user_fwtype","0");
+                                List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryParentWrapper);
+                                if(parentFoList==null||parentFoList.size()==0){
+                                    continue;
+                                }
+                                FgOrglist parentFO = parentFoList.get(0);
+                                String parentPhid = parentFO.getPhid();
+                                String parentOrgId = parentFO.getParentOrgid();
+                                orgInfo.parentocode = parentFO.getOcode();
+                                orgInfo.ocode = parentFO.getOcode()+"."+fwid;
+                            }else{
+                                //查询上级部门对应i8的数据
+                                QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
+                                queryParentWrapper.eq("user_fwid",supdepid)
+                                        .eq("user_fwtype","1");
+                                List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryParentWrapper);
+                                if(parentFoList==null||parentFoList.size()==0){
+                                    continue;
+                                }
+                                FgOrglist parentFO = parentFoList.get(0);
+                                String parentPhid = parentFO.getPhid();
+                                String parentOrgId = parentFO.getParentOrgid();
+                                orgInfo.parentocode = parentFO.getOcode();
+                                orgInfo.ocode = parentFO.getOcode()+"."+fwid;
                             }
-                            orgInfo.parentocode = supdepid;
 
                             CodeMsg codeMsg = SaveOrg(orgInfo);
                             if("S".equals(codeMsg.code)){
                                 //更新编码
-
+                                UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                                updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                                updateFgOrglistWrapper.set("user_fwid",fwid);
+                                updateFgOrglistWrapper.set("user_fwtype","1");
+                                fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
 

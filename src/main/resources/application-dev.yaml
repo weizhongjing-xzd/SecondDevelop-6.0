@@ -80,7 +80,7 @@ mybatis-plus:
 
 oa:
   url: http://172.10.12.101:8088
-  registerCode:
+  registerCode: i8
   username:
   password:
   ssoi8Secret: oasso_i8newgrand

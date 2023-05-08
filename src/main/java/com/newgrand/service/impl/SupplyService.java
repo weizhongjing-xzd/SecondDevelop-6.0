@@ -2,23 +2,30 @@ package com.newgrand.service.impl;
 
 import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
-import com.newgrand.model.CodeMsg;
-import com.newgrand.model.Fg3Enterprise;
-import com.newgrand.model.Fg3Supplyfile;
-import com.newgrand.model.SupplyModel;
+import com.newgrand.model.*;
 import com.newgrand.utils.DateUtil;
 import com.newgrand.utils.i8util.EntityConverter;
+import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.i8util.I8Request;
 import com.newgrand.utils.i8util.StringHelper;
+import com.newgrand.utils.security.Md5Utils;
+import org.apache.http.Header;
+import org.apache.http.HttpEntity;
 import org.apache.http.NameValuePair;
+import org.apache.http.client.entity.UrlEncodedFormEntity;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.Charset;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -59,7 +66,14 @@ public class SupplyService {
     private static final String suppEvaluateGridData = "{\"table\":{\"key\":\"PhId\"}}";
     private static final String laborSubContractorGridData = "{\"table\":{\"key\":\"PhId\"}}";
 
+    @Value("${oa.url}")
+    private String oaUrl;
 
+    @Value("${oa.registerCode}")
+    private String oaSystemid;
+
+    @Value("${oa.password}")
+    private String oaPassword;
 
     @Autowired
     private Fg3EnterpriseMapper fg3EnterpriseMapper;
@@ -68,67 +82,11 @@ public class SupplyService {
     private Fg3SupplyfileMapper fg3SupplyfileMapper;
 
     public void SyncData() {
-        /*
+
         try {
-            QueryWrapper<MdmSupply> mdmSupplyQueryWrapper = new QueryWrapper<>();
-            mdmSupplyQueryWrapper.eq("is_sync","0");
-            List<MdmSupply> mdmSupplyList = mdmSupplyMapper.selectList(mdmSupplyQueryWrapper);
-            if(mdmSupplyList!=null&&mdmSupplyList.size()>0){
-                int count = mdmSupplyList.size();
-                for(int i=0;i<count;i++){
-                    MdmSupply mdmSupply = mdmSupplyList.get(i);
-                    String supplyData = mdmSupply.getSupplydata();
-                    JSONObject supplyJO = JSONObject.parseObject(supplyData);
-                    SupplyModel supplyModel = new SupplyModel();
-                    String user_mdmgys_code = supplyJO.getString("supplier_code");
-                    supplyModel.compno = user_mdmgys_code;
-                    supplyModel.simpname = supplyJO.getString("abbreviation");
-                    supplyModel.compname = supplyJO.getString("name");
-                    String unisocialcredit = supplyJO.getString("tr_number");
-                    String brn = supplyJO.getString("brn");//个人身份证号在这个字段上
-                    unisocialcredit = StringUtils.isEmpty(unisocialcredit)?brn:unisocialcredit;
-                    supplyModel.unisocialcredit = unisocialcredit;
-                    supplyModel.person = supplyJO.getString("lr");
-                    if(!StringUtils.isEmpty(unisocialcredit)){
-                        QueryWrapper<Fg3Enterprise> queryIsExistWrapper = new QueryWrapper<>();
-                        queryIsExistWrapper.eq("unisocialcredit",unisocialcredit);
-                        List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryIsExistWrapper);
-                        if(fg3EnterpriseList!=null&&fg3EnterpriseList.size()>0){
-                            Fg3Enterprise fg3Enterprise = fg3EnterpriseList.get(0);
-                            supplyModel.compno =fg3Enterprise.getCompno();
-                            //i8编码自动生成的
-                        }
-                        CodeMsg codeMsg = Save(supplyModel);
-                        if("S".equals(codeMsg.code)){
-                            //更新编码
-                            UpdateWrapper updateEnterpriseWrapper = new UpdateWrapper();
-                            updateEnterpriseWrapper.eq("unisocialcredit", unisocialcredit);
-                            updateEnterpriseWrapper.set("user_mdmgys_code",user_mdmgys_code);
-                            fg3EnterpriseMapper.update(null,updateEnterpriseWrapper);
 
-                            UpdateWrapper updateWrapper = new UpdateWrapper();
-                            updateWrapper.eq("phid", mdmSupply.getPhid());
-                            updateWrapper.set("is_sync","1");
-                            mdmSupplyMapper.update(null,updateWrapper);
-                        }
-                        uipLog.info("supplysync", "同步供应商","code:"+supplyModel.compno+",名称:"+supplyModel.compname+",同步返回:"+JSON.toJSONString(codeMsg));
-                    }
-                }
-            }
-        }catch (Exception ex){
-            uipLog.error("supplysync", "同步供应商","同步异常:"+ex.getMessage());
-        }
-
-         */
-    }
-
-
-    public CodeMsg Save(SupplyModel supplyModel) {
-        CodeMsg codeMsg = new CodeMsg();
-        try
-        {
             //检测是否启用单据编码规则设置  启用了不进行数据同步
-            /*
+
             QueryWrapper<CPfcBillnoRuleM> queryCodeRuleWrapper = new QueryWrapper<>();
             queryCodeRuleWrapper.eq("c_btype","SUPPLY")
                     .eq("codemode","1")
@@ -136,10 +94,69 @@ public class SupplyService {
                     .eq("sysflg","1");
             Long codeRule = cPfcBillnoRuleMMapper.selectCount(queryCodeRuleWrapper);
             if(codeRule>0){
-                codeMsg.code = "E";
-                codeMsg.msg = "供应商启用了单据编码规则生成,接口不进行同步数据.";
-                return codeMsg;
-            }*/
+                throw new Exception("供应商启用了单据编码规则生成,接口不进行同步数据.");
+            }
+            JSONObject queryJO = new JSONObject();
+            JSONObject operationinfo = new JSONObject();
+            operationinfo.put("operator","1");
+            queryJO.put("operationinfo",operationinfo);
+            JSONObject mainTable = new JSONObject();
+            queryJO.put("mainTable",mainTable);
+            JSONObject pageInfo = new JSONObject();
+            pageInfo.put("pageNo","1");
+            pageInfo.put("pageSize","99999");
+            queryJO.put("pageInfo",pageInfo);
+            JSONObject header = new JSONObject();
+            header.put("systemid",oaSystemid);
+            SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            Date nowTime = new Date();
+            String currentDateTime = bartDateFormat.format(nowTime).replace("-", "").replace(":", "").replace(" ", "");
+            String md5 = Md5Utils.stringMD5(oaSystemid+oaPassword+currentDateTime);
+            header.put("currentDateTime",currentDateTime);
+            header.put("Md5",md5);
+            queryJO.put("header",header);
+
+            List<NameValuePair> urlParameters = new ArrayList<>();
+            urlParameters.add(new BasicNameValuePair("datajson", queryJO.toJSONString()));
+            HttpEntity entity = new UrlEncodedFormEntity(urlParameters, "utf-8");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/x-www-form-urlencoded")
+            };
+            String supplyUrl = oaUrl+"/api/cube/restful/interface/getModeDataPageList/getSupplierArchivesList";
+            String supplyMsg = HttpHelper.Post(supplyUrl,entity,headers);
+            if(!StringUtils.isEmpty(supplyMsg)){
+                JSONObject supplyJO = JSONObject.parseObject(supplyMsg);
+                if(supplyJO.containsKey("result")){
+                    String result = supplyJO.getString("result");
+                    result = result.replace("\\","");
+                    JSONArray resultJA = JSONArray.parseArray(result);
+                    int totalSize = resultJA.size();
+                    if(totalSize>0){
+                        for(int i=0;i<totalSize;i++){
+                            JSONObject resultJO = resultJA.getJSONObject(i);
+                            JSONObject mainTableJO = resultJO.getJSONObject("mainTable");
+                            SupplyModel supplyModel = new SupplyModel();
+                            supplyModel.compno = mainTableJO.getString("gystybm");
+                            supplyModel.compname = mainTableJO.getString("gysmc");
+                            supplyModel.unisocialcredit = mainTableJO.getString("gystybm");
+
+                            CodeMsg codeMsg = Save(supplyModel);
+                            uipLog.info("supplysync", "同步供应商","compno:"+supplyModel.compno+",名称:"+supplyModel.compname+",同步返回:"+JSON.toJSONString(codeMsg));
+                        }
+                    }
+                }
+            }
+        }catch (Exception ex){
+            uipLog.error("supplysync", "同步供应商","同步异常:"+ex.getMessage());
+        }
+
+    }
+
+
+    public CodeMsg Save(SupplyModel supplyModel) {
+        CodeMsg codeMsg = new CodeMsg();
+        try
+        {
             QueryWrapper<Fg3Enterprise> queryIsExistWrapper = new QueryWrapper<>();
             queryIsExistWrapper.eq("compno",supplyModel.compno);
             List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryIsExistWrapper);

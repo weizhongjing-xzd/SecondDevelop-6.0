@@ -76,8 +76,8 @@ public class EmpService{
 
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2020-01-01 00:00:00");
-            queryParams.put("pagesize",1000);
+            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryJO.put("params",queryParams);
             StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
@@ -106,12 +106,21 @@ public class EmpService{
                             if(level<10) continue;
                             String departmentid = subJO.getString("departmentid");
 
+                            QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
+                            queryDeptWrapper.eq("user_fwid",departmentid)
+                                    .eq("user_fwtype","1");
+                            List<FgOrglist> deptList = fgOrglistMapper.selectList(queryDeptWrapper);
+                            if(deptList==null||deptList.size()==0){
+                                continue;
+                            }
+                            FgOrglist deptFO = deptList.get(0);
+                            String deptPhid = deptFO.getPhid();
                             String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
                             String mobilecall = subJO.getString("mobilecall");
                             empModel.cno = workcode;
                             empModel.cname = subJO.getString("lastname");
                             empModel.mobile = mobilecall;
-                            empModel.dept = departmentid;
+                            empModel.dept = deptFO.getOcode();
                             empModel.cardno = subJO.getString("id");
                             empModel.cardtype = "113";
                             empModel.sexno = "男".equals(sex)?"1":"2";
