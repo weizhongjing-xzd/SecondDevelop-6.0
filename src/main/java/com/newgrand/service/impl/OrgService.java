@@ -112,13 +112,15 @@ public class OrgService {
                             OrgInfo orgInfo = new OrgInfo();
                             String supsubcomid = subJO.getString("supsubcomid");
                             supsubcomid = StringUtils.isEmpty(supsubcomid)?"0":supsubcomid;
+                            String user_i6pbm = subJO.getString("subcompanycode");
+                            user_i6pbm = StringUtils.isEmpty(user_i6pbm)?"":user_i6pbm;
                             String fwid = subJO.getString("id");
                             orgInfo.oname = subJO.getString("subcompanydesc");
                             orgInfo.ifcorp = "N";
                             orgInfo.isactive = "1";
                             orgInfo.orgtype = "N";
                             orgInfo.ocode = supsubcomid+"."+fwid;
-                            if(orgInfo.oname.contains("公司")){
+                            if(orgInfo.oname.contains("公司")||orgInfo.oname.contains("合作方")){
                                 orgInfo.ifcorp = "Y";
                                 orgInfo.isactive = "1";
                                 orgInfo.orgtype = "Y";
@@ -132,6 +134,7 @@ public class OrgService {
                                 updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
                                 updateFgOrglistWrapper.set("user_fwid",fwid);
                                 updateFgOrglistWrapper.set("user_fwtype","0");
+                                updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
                                 fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
@@ -175,6 +178,8 @@ public class OrgService {
                             OrgInfo orgInfo = new OrgInfo();
                             String fwid = subJO.getString("id");
                             orgInfo.oname = subJO.getString("departmentname");
+                            String user_i6pbm = subJO.getString("departmentcode");
+                            user_i6pbm = StringUtils.isEmpty(user_i6pbm)?"":user_i6pbm;
                             orgInfo.ifcorp = "N";
                             orgInfo.isactive = "1";
                             orgInfo.orgtype = "N";
@@ -217,6 +222,7 @@ public class OrgService {
                                 updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
                                 updateFgOrglistWrapper.set("user_fwid",fwid);
                                 updateFgOrglistWrapper.set("user_fwtype","1");
+                                updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
                                 fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));

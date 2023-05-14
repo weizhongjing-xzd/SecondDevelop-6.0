@@ -100,10 +100,6 @@ public class EmpService{
                             EmpModel empModel = new EmpModel();
                             String workcode = subJO.getString("workcode");
                             String sex = subJO.getString("sex");
-                            String seclevel = subJO.getString("seclevel");
-                            seclevel = StringUtils.isEmpty(seclevel)?"0":seclevel;
-                            int level = Integer.parseInt(seclevel);
-                            if(level<10) continue;
                             String departmentid = subJO.getString("departmentid");
 
                             QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
@@ -116,13 +112,13 @@ public class EmpService{
                             FgOrglist deptFO = deptList.get(0);
                             String deptPhid = deptFO.getPhid();
                             String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
-                            String mobilecall = subJO.getString("mobilecall");
+                            String mobilecall = subJO.getString("mobile");
                             empModel.cno = workcode;
                             empModel.cname = subJO.getString("lastname");
                             empModel.mobile = mobilecall;
                             empModel.dept = deptFO.getOcode();
-                            empModel.cardno = subJO.getString("id");
-                            empModel.cardtype = "113";
+                            empModel.cardno = subJO.getString("certificatenum");
+                            empModel.cardtype = "101";
                             empModel.sexno = "男".equals(sex)?"1":"2";
                             empModel.empstatus = "32";
 
@@ -182,34 +178,34 @@ public class EmpService{
             {//更新
                 HrEpmMain hrEpmMain = hrEpmMainList.get(0);
                 //更新员工表
-                //UpdateWrapper<HrEpmMain> updateEmpWrapper = new UpdateWrapper<>();
-                //updateEmpWrapper.set("cname",empModel.cname).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
-                //updateEmpWrapper.set("sexno",empModel.sexno).
-                        //set("cboo",deptOrgPhid).set("dept",deptPhid).
-                        //set("cardno",empModel.cardno).set("empstatus",empModel.empstatus).
-                        //eq("cno",empModel.cno);
-                //hrEpmMainMapper.update(null,updateEmpWrapper);
-                uipCommonMapper.dynamicSql("update hr_epm_main set cname='"+empModel.cname+"',sexno='"+empModel.sexno+"',cboo='"+deptOrgPhid+"',dept='"+deptPhid+"',cardno='"+empModel.cardno+"',empstatus='"+empModel.empstatus+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where cno='"+empModel.cno+"'");
+                UpdateWrapper<HrEpmMain> updateEmpWrapper = new UpdateWrapper<>();
+                updateEmpWrapper.set("cname",empModel.cname).set("ng_update_dt",now);
+                updateEmpWrapper.set("sexno",empModel.sexno).
+                        set("cboo",deptOrgPhid).set("dept",deptPhid).
+                        set("cardno",empModel.cardno).set("empstatus",empModel.empstatus).
+                        eq("cno",empModel.cno);
+                hrEpmMainMapper.update(null,updateEmpWrapper);
+                //uipCommonMapper.dynamicSql("update hr_epm_main set cname='"+empModel.cname+"',sexno='"+empModel.sexno+"',cboo='"+deptOrgPhid+"',dept='"+deptPhid+"',cardno='"+empModel.cardno+"',empstatus='"+empModel.empstatus+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where cno='"+empModel.cno+"'");
                 //更新联系人表
-                //UpdateWrapper<HrEpmLink> updateLinkWrapper = new UpdateWrapper<>();
-                //updateLinkWrapper.set("mobile1",empModel.mobile).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
-                //updateLinkWrapper.set("email",empModel.email).
-                        //eq("must_phid",hrEpmMain.getPhid());
-                //hrEpmLinkMapper.update(null,updateLinkWrapper);
-                uipCommonMapper.dynamicSql("update hr_epm_link set mobile1='"+empModel.mobile+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where must_phid='"+hrEpmMain.getPhid()+"'");
+                UpdateWrapper<HrEpmLink> updateLinkWrapper = new UpdateWrapper<>();
+                updateLinkWrapper.set("mobile1",empModel.mobile).set("ng_update_dt",now);
+                updateLinkWrapper.set("email",empModel.email).
+                        eq("must_phid",hrEpmMain.getPhid());
+                hrEpmLinkMapper.update(null,updateLinkWrapper);
+                //uipCommonMapper.dynamicSql("update hr_epm_link set mobile1='"+empModel.mobile+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where must_phid='"+hrEpmMain.getPhid()+"'");
                 //更新操作员表
-                //UpdateWrapper<Fg3User> updateUserWrapper = new UpdateWrapper<>();
-                //updateUserWrapper.set("username",empModel.cname).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
-                //updateUserWrapper.set("email",empModel.email).set("mobileno",empModel.mobile).
-                        //set("deptid",deptPhid).
-                        //eq("userno",empModel.cno);
-                //fg3UserMapper.update(null,updateUserWrapper);
-                uipCommonMapper.dynamicSql("update fg3_user set username='"+empModel.cname+"',mobileno='"+empModel.mobile+"',deptid='"+deptPhid+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')  where userno='"+empModel.cno+"'");
+                UpdateWrapper<Fg3User> updateUserWrapper = new UpdateWrapper<>();
+                updateUserWrapper.set("username",empModel.cname).set("ng_update_dt",now);
+                updateUserWrapper.set("email",empModel.email).set("mobileno",empModel.mobile).
+                        set("deptid",deptPhid).
+                        eq("userno",empModel.cno);
+                fg3UserMapper.update(null,updateUserWrapper);
+                //uipCommonMapper.dynamicSql("update fg3_user set username='"+empModel.cname+"',mobileno='"+empModel.mobile+"',deptid='"+deptPhid+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')  where userno='"+empModel.cno+"'");
                 //更新基础表
-                //UpdateWrapper<HrEpmBase> updateBaseWrapper = new UpdateWrapper<>();
-                //updateBaseWrapper.setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
-                //updateBaseWrapper.eq("must_phid",hrEpmMain.getPhid());
-                //hrEpmBaseMapper.update(null,updateBaseWrapper);
+                UpdateWrapper<HrEpmBase> updateBaseWrapper = new UpdateWrapper<>();
+                updateBaseWrapper.set("ng_update_dt",now);
+                updateBaseWrapper.eq("must_phid",hrEpmMain.getPhid());
+                hrEpmBaseMapper.update(null,updateBaseWrapper);
 
 
                 i8ReturnModel.setMessage("更新成功.");

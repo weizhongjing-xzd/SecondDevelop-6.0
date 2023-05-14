@@ -58,4 +58,7 @@ public class FgOrglist implements Serializable {
 
     @TableField("user_fwtype")
     private String userFwtype;
+
+    @TableField("user_i6pbm")
+    private String userI6pbm;
 }
