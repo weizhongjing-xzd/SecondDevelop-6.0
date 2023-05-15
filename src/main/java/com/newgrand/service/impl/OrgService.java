@@ -116,11 +116,12 @@ public class OrgService {
                             user_i6pbm = StringUtils.isEmpty(user_i6pbm)?"":user_i6pbm;
                             String fwid = subJO.getString("id");
                             orgInfo.oname = subJO.getString("subcompanydesc");
+                            if(orgInfo.oname.contains("合作方"))continue;//合作方下面的数据都不同步
                             orgInfo.ifcorp = "N";
                             orgInfo.isactive = "1";
                             orgInfo.orgtype = "N";
                             orgInfo.ocode = supsubcomid+"."+fwid;
-                            if(orgInfo.oname.contains("公司")||orgInfo.oname.contains("合作方")){
+                            if(orgInfo.oname.contains("公司")){
                                 orgInfo.ifcorp = "Y";
                                 orgInfo.isactive = "1";
                                 orgInfo.orgtype = "Y";
