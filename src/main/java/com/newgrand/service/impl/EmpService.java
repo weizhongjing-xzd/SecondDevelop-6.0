@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
+import com.newgrand.utils.ChangeChinesePinyin;
 import com.newgrand.utils.DateUtil;
 import com.newgrand.utils.i8util.EntityConverter;
 import com.newgrand.utils.i8util.HttpHelper;
@@ -79,6 +80,7 @@ public class EmpService{
             queryParams.put("modified","2000-01-01 00:00:00");
             queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
+            queryParams.put("base_custom_data","field34");//i6p的员工编码
             queryJO.put("params",queryParams);
             StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
             entity.setContentType("application/json");
@@ -99,9 +101,12 @@ public class EmpService{
                             JSONObject subJO = dataListJA.getJSONObject(i);
                             EmpModel empModel = new EmpModel();
                             String workcode = subJO.getString("workcode");
+                            String loginid = subJO.getString("loginid");
+                            String id = subJO.getString("id");
                             String sex = subJO.getString("sex");
                             String departmentid = subJO.getString("departmentid");
-
+                            String accounttype = subJO.getString("accounttype");//主次账号标志0
+                            if(!"0".equals(accounttype)) continue; //非主账号不同步
                             QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
                             queryDeptWrapper.eq("user_fwid",departmentid)
                                     .eq("user_fwtype","1");
@@ -113,16 +118,109 @@ public class EmpService{
                             String deptPhid = deptFO.getPhid();
                             String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
                             String mobilecall = subJO.getString("mobile");
-                            empModel.cno = workcode;
-                            empModel.cname = subJO.getString("lastname");
+                            String cname = subJO.getString("lastname");
+                            String cardno = subJO.getString("certificatenum");
+                            if(StringUtils.isEmpty(cardno)){
+                                empModel.cardno = id;
+                                empModel.cardtype = "113";
+                            }else{
+                                empModel.cardno = cardno;
+                                empModel.cardtype = "101";
+                            }
+                            if(StringUtils.isEmpty(mobilecall)) continue;
+
+                            String cno = "";
+                            if(subJO.containsKey("base_custom_data")){
+                                JSONObject custJO = subJO.getJSONObject("base_custom_data");
+                                cno = custJO.getString("field34");//i6p的员工编码
+                                if(StringUtils.isEmpty(cno)){
+                                    //根据汉字生成拼音作为登录账号
+                                    String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+                                    QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
+                                    hrEpmMainQueryWrapper.eq("cno",pinyin);
+                                    List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
+                                    if(hrEpmMainList==null||hrEpmMainList.size()==0)
+                                    {
+                                        cno = pinyin;
+                                    }
+                                    else
+                                    {
+                                        //已经存在该编码的员工
+                                        HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                                        if(cardno.equals(hrEpmMain.getCardno())){
+                                            //同一个人
+                                            cno = pinyin;
+                                        }else{
+                                            //非同一个人
+                                            QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper1 = new QueryWrapper<>();
+                                            hrEpmMainQueryWrapper1.likeRight("cno",pinyin).orderByDesc("cno");
+                                            List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper1);
+                                            if(hrEpmMainList1!=null&&hrEpmMainList1.size()>0){
+                                                HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
+                                                //取最大的一个
+                                                String maxCno = hrEpmMain1.getCno();
+                                                String lastChar = maxCno.replace(maxCno,pinyin);
+                                                Integer maxId = StringUtils.isEmpty(lastChar)?0:Integer.parseInt(lastChar);
+                                                cno = pinyin+(maxId+1);
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                //OA没有维护i6p编码 那就直接生成
+                                String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+                                QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
+                                hrEpmMainQueryWrapper.eq("cno",pinyin);
+                                List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
+                                if(hrEpmMainList==null||hrEpmMainList.size()==0)
+                                {
+                                    cno = pinyin;
+                                }
+                                else
+                                {
+                                    //已经存在该编码的员工
+                                    HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                                    if(cardno.equals(hrEpmMain.getCardno())){
+                                        //同一个人
+                                        cno = pinyin;
+                                    }else{
+                                        //非同一个人
+                                        QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper1 = new QueryWrapper<>();
+                                        hrEpmMainQueryWrapper1.likeRight("cno",pinyin).orderByDesc("cno");
+                                        List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper1);
+                                        if(hrEpmMainList1!=null&&hrEpmMainList1.size()>0){
+                                            HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
+                                            //取最大的一个
+                                            String maxCno = hrEpmMain1.getCno();
+                                            String lastChar = maxCno.replace(maxCno,pinyin);
+                                            Integer maxId = StringUtils.isEmpty(lastChar)?0:Integer.parseInt(lastChar);
+                                            cno = pinyin+(maxId+1);
+                                        }
+                                    }
+                                }
+                            }
+
+
+
+
+                            empModel.cno = cno;
+                            empModel.cname = cname;
                             empModel.mobile = mobilecall;
                             empModel.dept = deptFO.getOcode();
-                            empModel.cardno = subJO.getString("certificatenum");
-                            empModel.cardtype = "101";
+
                             empModel.sexno = "男".equals(sex)?"1":"2";
                             empModel.empstatus = "32";
 
                             I8ReturnModel codeMsg = saveEmp(empModel);
+                            if("S".equals(codeMsg.getErrorCode())){
+
+                                UpdateWrapper updateWrapper = new UpdateWrapper();
+                                updateWrapper.eq("cno", cno);
+                                updateWrapper.set("user_fwworkcode",workcode);
+                                updateWrapper.set("user_fwlogid",loginid);
+                                updateWrapper.set("user_fwid",id);
+                                hrEpmMainMapper.update(null,updateWrapper);
+                            }
                             uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",同步返回:"+JSON.toJSONString(codeMsg));
                         }
                     }
