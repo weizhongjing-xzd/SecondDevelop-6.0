@@ -130,7 +130,8 @@ public class EmpService{
                             if(StringUtils.isEmpty(mobilecall)) continue;
 
                             String cno = "";
-                            if(subJO.containsKey("base_custom_data")){
+                            if(subJO.containsKey("base_custom_data"))
+                            {
                                 JSONObject custJO = subJO.getJSONObject("base_custom_data");
                                 cno = custJO.getString("field34");//i6p的员工编码
                                 if(StringUtils.isEmpty(cno)){
@@ -166,7 +167,9 @@ public class EmpService{
                                         }
                                     }
                                 }
-                            }else{
+                            }
+                            else
+                            {
                                 //OA没有维护i6p编码 那就直接生成
                                 String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
                                 QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
@@ -200,17 +203,17 @@ public class EmpService{
                                 }
                             }
 
-
-
-
                             empModel.cno = cno;
                             empModel.cname = cname;
                             empModel.mobile = mobilecall;
                             empModel.dept = deptFO.getOcode();
 
                             empModel.sexno = "男".equals(sex)?"1":"2";
-                            empModel.empstatus = "32";
-
+                            if("5".equals(status)){
+                                empModel.empstatus = "35";
+                            }else{
+                                empModel.empstatus = "32";
+                            }
                             I8ReturnModel codeMsg = saveEmp(empModel);
                             if("S".equals(codeMsg.getErrorCode())){
 
@@ -275,6 +278,13 @@ public class EmpService{
             if (hrEpmMainList.size() > 0)
             {//更新
                 HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                String status = "1";
+                if("35".equals(empModel.empstatus)){
+                    //离职人员将身份证号、手机号字段清空 状态更新
+                    empModel.cardno = "";
+                    empModel.mobile = "";
+                    status = "2";
+                }
                 //更新员工表
                 UpdateWrapper<HrEpmMain> updateEmpWrapper = new UpdateWrapper<>();
                 updateEmpWrapper.set("cname",empModel.cname).set("ng_update_dt",now);
@@ -294,7 +304,7 @@ public class EmpService{
                 //更新操作员表
                 UpdateWrapper<Fg3User> updateUserWrapper = new UpdateWrapper<>();
                 updateUserWrapper.set("username",empModel.cname).set("ng_update_dt",now);
-                updateUserWrapper.set("email",empModel.email).set("mobileno",empModel.mobile).
+                updateUserWrapper.set("email",empModel.email).set("mobileno",empModel.mobile).set("status",status).
                         set("deptid",deptPhid).
                         eq("userno",empModel.cno);
                 fg3UserMapper.update(null,updateUserWrapper);
