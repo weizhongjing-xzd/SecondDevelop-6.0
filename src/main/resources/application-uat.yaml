@@ -48,6 +48,7 @@ i8:
   #单点登录串
   ssoUrl: http://localhost
   ocode: "001"
+  CuOrOrgId:
   databaseName: NG0003
   appurl: http://appserver.netcall.cc/EnterpriseInfoService/dingding/pages/zt5.2/seeyon.html?platform=seeyon&NGCorpId=760432&ucode=0003
   RelatLgPhid:

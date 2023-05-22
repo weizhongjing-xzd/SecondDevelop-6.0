@@ -4,6 +4,7 @@ import com.alibaba.druid.pool.DruidDataSource;
 import com.alibaba.fastjson.JSONObject;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.service.impl.UipLog;
+import com.newgrand.utils.ChangeChinesePinyin;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,10 +51,13 @@ public class TestController {
         try{
             JSONObject jo = new JSONObject();
             jo.put("data","你好");
+            String cname = "郑金宝（网管）";
+            String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+
             return jo;
         }catch (Exception ex){
+            return ex.getMessage();
         }
-        return null;
     }
 
     @RequestMapping(value = "/getHRtest", method = RequestMethod.GET)

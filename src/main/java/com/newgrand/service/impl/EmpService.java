@@ -114,21 +114,28 @@ public class EmpService{
                             if(deptList==null||deptList.size()==0){
                                 continue;
                             }
+                            String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
+                            if("5".equals(status)){
+                                empModel.empstatus = "35";
+                            }else{
+                                empModel.empstatus = "32";
+                            }
                             FgOrglist deptFO = deptList.get(0);
                             String deptPhid = deptFO.getPhid();
-                            String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
                             String mobilecall = subJO.getString("mobile");
                             String cname = subJO.getString("lastname");
+                            cname = cname.replace("（","(").replace("）",")");
                             String cardno = subJO.getString("certificatenum");
                             if(StringUtils.isEmpty(cardno)){
                                 empModel.cardno = id;
+                                cardno = id;
                                 empModel.cardtype = "113";
                             }else{
                                 empModel.cardno = cardno;
                                 empModel.cardtype = "101";
                             }
                             if(StringUtils.isEmpty(mobilecall)) continue;
-
+                            empModel.cname = cname;
                             String cno = "";
                             if(subJO.containsKey("base_custom_data"))
                             {
@@ -137,6 +144,7 @@ public class EmpService{
                                 if(StringUtils.isEmpty(cno)){
                                     //根据汉字生成拼音作为登录账号
                                     String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+                                    uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",pinyin:"+pinyin);
                                     QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
                                     hrEpmMainQueryWrapper.eq("cno",pinyin);
                                     List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
@@ -148,10 +156,11 @@ public class EmpService{
                                     {
                                         //已经存在该编码的员工
                                         HrEpmMain hrEpmMain = hrEpmMainList.get(0);
-                                        if(cardno.equals(hrEpmMain.getCardno())){
+                                        if(cardno.equals(hrEpmMain.getCardno())||StringUtils.isEmpty(hrEpmMain.getCardno())){
                                             //同一个人
                                             cno = pinyin;
                                         }else{
+                                            uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",非同一个人:"+pinyin);
                                             //非同一个人
                                             QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper1 = new QueryWrapper<>();
                                             hrEpmMainQueryWrapper1.likeRight("cno",pinyin).orderByDesc("cno");
@@ -161,8 +170,10 @@ public class EmpService{
                                                 //取最大的一个
                                                 String maxCno = hrEpmMain1.getCno();
                                                 String lastChar = maxCno.replace(maxCno,pinyin);
+                                                uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",maxCno:"+maxCno+";lastChar:"+lastChar);
                                                 Integer maxId = StringUtils.isEmpty(lastChar)?0:Integer.parseInt(lastChar);
                                                 cno = pinyin+(maxId+1);
+                                                uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",重新生成cno:"+cno);
                                             }
                                         }
                                     }
@@ -183,7 +194,7 @@ public class EmpService{
                                 {
                                     //已经存在该编码的员工
                                     HrEpmMain hrEpmMain = hrEpmMainList.get(0);
-                                    if(cardno.equals(hrEpmMain.getCardno())){
+                                    if(cardno.equals(hrEpmMain.getCardno())||StringUtils.isEmpty(hrEpmMain.getCardno())){
                                         //同一个人
                                         cno = pinyin;
                                     }else{
@@ -204,16 +215,12 @@ public class EmpService{
                             }
 
                             empModel.cno = cno;
-                            empModel.cname = cname;
+
                             empModel.mobile = mobilecall;
                             empModel.dept = deptFO.getOcode();
 
                             empModel.sexno = "男".equals(sex)?"1":"2";
-                            if("5".equals(status)){
-                                empModel.empstatus = "35";
-                            }else{
-                                empModel.empstatus = "32";
-                            }
+
                             I8ReturnModel codeMsg = saveEmp(empModel);
                             if("S".equals(codeMsg.getErrorCode())){
 
