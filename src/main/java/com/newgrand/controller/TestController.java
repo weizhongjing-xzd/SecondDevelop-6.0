@@ -51,7 +51,7 @@ public class TestController {
         try{
             JSONObject jo = new JSONObject();
             jo.put("data","你好");
-            String cname = "郑金宝（网管）";
+            String cname = "陈丽";
             String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
 
             return jo;

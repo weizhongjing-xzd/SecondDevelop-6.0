@@ -163,13 +163,13 @@ public class EmpService{
                                             uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",非同一个人:"+pinyin);
                                             //非同一个人
                                             QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper1 = new QueryWrapper<>();
-                                            hrEpmMainQueryWrapper1.likeRight("cno",pinyin).orderByDesc("cno");
+                                            hrEpmMainQueryWrapper1.likeRight("cno",pinyin+"[0-9]").or().eq("cno",pinyin).orderByDesc("cno");
                                             List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper1);
                                             if(hrEpmMainList1!=null&&hrEpmMainList1.size()>0){
                                                 HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
                                                 //取最大的一个
                                                 String maxCno = hrEpmMain1.getCno();
-                                                String lastChar = maxCno.replace(maxCno,pinyin);
+                                                String lastChar = maxCno.replace(pinyin,"");
                                                 uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",maxCno:"+maxCno+";lastChar:"+lastChar);
                                                 Integer maxId = StringUtils.isEmpty(lastChar)?0:Integer.parseInt(lastChar);
                                                 cno = pinyin+(maxId+1);
@@ -183,6 +183,7 @@ public class EmpService{
                             {
                                 //OA没有维护i6p编码 那就直接生成
                                 String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+                                uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",pinyin:"+pinyin);
                                 QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
                                 hrEpmMainQueryWrapper.eq("cno",pinyin);
                                 List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
@@ -199,16 +200,19 @@ public class EmpService{
                                         cno = pinyin;
                                     }else{
                                         //非同一个人
+                                        uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",非同一个人:"+pinyin);
                                         QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper1 = new QueryWrapper<>();
-                                        hrEpmMainQueryWrapper1.likeRight("cno",pinyin).orderByDesc("cno");
+                                        hrEpmMainQueryWrapper1.likeRight("cno",pinyin+"[0-9]").or().eq("cno",pinyin).orderByDesc("cno");
                                         List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper1);
                                         if(hrEpmMainList1!=null&&hrEpmMainList1.size()>0){
                                             HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
                                             //取最大的一个
                                             String maxCno = hrEpmMain1.getCno();
-                                            String lastChar = maxCno.replace(maxCno,pinyin);
+                                            String lastChar = maxCno.replace(pinyin,"");
+                                            uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",maxCno:"+maxCno+";lastChar:"+lastChar);
                                             Integer maxId = StringUtils.isEmpty(lastChar)?0:Integer.parseInt(lastChar);
                                             cno = pinyin+(maxId+1);
+                                            uipLog.info("empsync", "同步人员","cno:"+workcode+",名称:"+empModel.cname+",重新生成cno:"+cno);
                                         }
                                     }
                                 }
