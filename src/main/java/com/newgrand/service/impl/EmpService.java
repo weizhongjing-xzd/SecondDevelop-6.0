@@ -106,7 +106,6 @@ public class EmpService{
                             String sex = subJO.getString("sex");
                             String departmentid = subJO.getString("departmentid");
                             String accounttype = subJO.getString("accounttype");//主次账号标志0
-                            if(!"0".equals(accounttype)) continue; //非主账号不同步
                             QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
                             queryDeptWrapper.eq("user_fwid",departmentid)
                                     .eq("user_fwtype","1");
@@ -115,6 +114,38 @@ public class EmpService{
                                 continue;
                             }
                             String status = subJO.getString("status");// 状态: 0 试用 1 正式 2 临时 3 试用延期 4 解聘 5 离职 6 退休 7 无效
+                            if("5".equals(status)){
+                                //处理下之前同步的数据问题
+                                if(StringUtils.isEmpty(accounttype)){
+                                    //清空手机号和身份证号
+                                    QueryWrapper<HrEpmMain> queryEmpWrapper = new QueryWrapper<>();
+                                    queryEmpWrapper.eq("user_fwid",id);
+                                    List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(queryEmpWrapper);
+                                    if(hrEpmMainList==null||hrEpmMainList.size()==0){
+                                        continue;
+                                    }
+                                    HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                                    UpdateWrapper updateWrapper = new UpdateWrapper();
+                                    updateWrapper.set("cardno","");
+                                    updateWrapper.set("empstatus","35");
+                                    updateWrapper.eq("phid",hrEpmMain.getPhid());
+                                    hrEpmMainMapper.update(null,updateWrapper);
+
+                                    UpdateWrapper updateUserWrapper = new UpdateWrapper();
+                                    updateUserWrapper.set("mobileno","");
+                                    updateUserWrapper.set("status","2");
+                                    updateUserWrapper.eq("hrid",hrEpmMain.getPhid());
+                                    fg3UserMapper.update(null,updateUserWrapper);
+
+                                    UpdateWrapper updateLinkWrapper = new UpdateWrapper();
+                                    updateLinkWrapper.set("mobile1","");
+                                    updateLinkWrapper.eq("must_phid",hrEpmMain.getPhid());
+                                    hrEpmLinkMapper.update(null,updateLinkWrapper);
+
+                                    continue;
+                                }
+                            }
+                            if(!"0".equals(accounttype)) continue; //非主账号不同步
                             if("5".equals(status)){
                                 empModel.empstatus = "35";
                             }else{
