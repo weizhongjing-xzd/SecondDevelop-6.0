@@ -22,9 +22,11 @@ import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.Charset;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 /**
@@ -71,13 +73,20 @@ public class EmpService{
     /**
      * 用于同步数据用
      */
-    //@Scheduled(cron = "0 0 */12 * * ?")
-    public void SyncData(){
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void SyncData(String modified){
         try {
-
+            if(StringUtils.isEmpty(modified)){
+                Date now = new Date();
+                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(now);
+                cal.add(Calendar.DATE,-3);
+                modified = bartDateFormat.format(cal.getTime());
+            }
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("modified",modified);
             queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryParams.put("base_custom_data","field34");//i6p的员工编码

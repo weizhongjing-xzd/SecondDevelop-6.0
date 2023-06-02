@@ -25,9 +25,9 @@ public class OrgController {
     private OrgService orgService;
     @RequestMapping(value = "/syncOrg", method = RequestMethod.GET)
     public @ResponseBody
-    Object SyncOrg() throws Exception {
+    Object SyncOrg(String modified) throws Exception {
         try{
-            orgService.SyncData();
+            orgService.SyncData(modified);
             return null;
         }catch (Exception ex){
         }
@@ -36,9 +36,9 @@ public class OrgController {
 
     @RequestMapping(value = "/syncDept", method = RequestMethod.GET)
     public @ResponseBody
-    Object SyncDept() throws Exception {
+    Object SyncDept(String modified) throws Exception {
         try{
-            orgService.syncDept();
+            orgService.syncDept(modified);
             return null;
         }catch (Exception ex){
         }

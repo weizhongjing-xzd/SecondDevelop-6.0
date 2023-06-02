@@ -24,9 +24,9 @@ public class EmpController {
     private EmpService empService;
     @RequestMapping(value = "/syncEmp", method = RequestMethod.GET)
     public @ResponseBody
-    Object SyncEmp() throws Exception {
+    Object SyncEmp(String modified) throws Exception {
         try{
-            empService.SyncData();
+            empService.SyncData(modified);
             return null;
         }catch (Exception ex){
         }

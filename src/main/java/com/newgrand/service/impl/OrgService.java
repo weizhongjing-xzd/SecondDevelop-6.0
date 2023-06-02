@@ -19,6 +19,7 @@ import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.Charset;
@@ -83,12 +84,20 @@ public class OrgService {
      * 定时同步分部信息
      */
 
-    //@Scheduled(cron = "0 */5 * * * ?")
-    public void SyncData(){
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void SyncData(String modified){
         try {
+            if(StringUtils.isEmpty(modified)){
+                Date now = new Date();
+                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(now);
+                cal.add(Calendar.DATE,-3);
+                modified = bartDateFormat.format(cal.getTime());
+            }
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("modified",modified);
             queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryJO.put("params",queryParams);
@@ -135,7 +144,8 @@ public class OrgService {
                                 updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
                                 updateFgOrglistWrapper.set("user_fwid",fwid);
                                 updateFgOrglistWrapper.set("user_fwtype","0");
-                                updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
+                                //初始化同步下 后续不进行同步
+                                //updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
                                 fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
@@ -151,11 +161,20 @@ public class OrgService {
 
     }
 
-    public void syncDept() {
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void syncDept(String modified) {
         try {
+            if(StringUtils.isEmpty(modified)){
+                Date now = new Date();
+                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(now);
+                cal.add(Calendar.DATE,-3);
+                modified = bartDateFormat.format(cal.getTime());
+            }
             JSONObject queryJO = new JSONObject();
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified","2000-01-01 00:00:00");
+            queryParams.put("modified",modified);
             queryParams.put("pagesize",9999);
             queryParams.put("curpage",1);
             queryJO.put("params",queryParams);
@@ -223,7 +242,8 @@ public class OrgService {
                                 updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
                                 updateFgOrglistWrapper.set("user_fwid",fwid);
                                 updateFgOrglistWrapper.set("user_fwtype","1");
-                                updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
+                                //初始化同步下 后续不进行同步
+                                //updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
                                 fgOrglistMapper.update(null,updateFgOrglistWrapper);
                             }
                             uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
