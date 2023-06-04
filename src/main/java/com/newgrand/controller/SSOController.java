@@ -1,10 +1,13 @@
 package com.newgrand.controller;
 
 import com.alibaba.druid.util.StringUtils;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.domain.model.Fg3User;
+import com.newgrand.domain.model.Secuser;
 import com.newgrand.mapper.Fg3UserMapper;
+import com.newgrand.mapper.SecuserMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.service.impl.UipLog;
 import io.swagger.annotations.Api;
@@ -25,6 +28,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.util.Base64;
 
 /**
  * @Author: zhanglixin
@@ -45,8 +49,18 @@ public class SSOController {
 
     @Value("${oa.url}")
     private String oaUrl;
+
+    @Value("${i6p.url}")
+    private String i6pUrl;
+
+    @Value("${i6p.esn}")
+    private String i6pEsn;
+
     @Autowired
     private Fg3UserMapper fg3UserMapper;
+
+    @Autowired
+    private SecuserMapper secuserMapper;
 
     @Autowired
     private UIPCommonMapper uipCommonMapper;
@@ -172,6 +186,46 @@ public class SSOController {
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }
+    }
+
+    @RequestMapping("/logini6p")
+    public void Logini6p(HttpServletRequest request, HttpServletResponse response) throws IOException {
+
+        try {
+            String logid = request.getParameter("logid");
+            QueryWrapper<Secuser> queryWrapper = new QueryWrapper<>();
+            queryWrapper.eq("logid",logid);
+            Secuser fg3User = secuserMapper.selectOne(queryWrapper);
+
+            if (fg3User == null) {
+                response.setContentType("text/html;charset=utf-8");
+                PrintWriter out = response.getWriter();
+                out.println("用户不存在");
+                return;
+            } else {
+                String ocode = fg3User.getLastloginorg();
+                String pwd = fg3User.getPwd();
+                String loginfo = "dbserver=$@$accout=0001$@$ocode="+ ocode + "$@$logid=" + logid + "$@$pwd=$@$language=zh-cn$@$hidmainform=0$@$funtionurl=$@$epwd=" + pwd;
+
+                JSONObject ssoJO = new JSONObject();
+                ssoJO.put("ssoUrl",i6pUrl);
+                ssoJO.put("LogInInfo",loginfo);
+                ssoJO.put("DeptInfo",i6pEsn);
+                ssoJO.put("Production","i6P");
+                String ssoStr = ssoJO.toJSONString();
+                String base64 = Base64.getEncoder().encodeToString(ssoStr.getBytes());
+                String redirectUrl = "NGIE://" +base64;
+                response.sendRedirect(redirectUrl);
+            }
+        } catch (Exception ex) {
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("接口异常:"+ex.getMessage());
+            return;
+        }
+
+
+
     }
 
 }
