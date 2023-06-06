@@ -19,6 +19,7 @@ import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -80,11 +81,17 @@ public class OrgService {
     @Value("${oa.url}")
     private String oaUrl;
 
+    @Async("asyncServiceExecutor")
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void SyncDataScheduled(){
+        SyncData("");
+    }
+
     /**
      * 定时同步分部信息
      */
 
-    @Scheduled(cron = "0 0 12,23 * * ?")
+
     public void SyncData(String modified){
         try {
             if(StringUtils.isEmpty(modified)){
@@ -161,7 +168,13 @@ public class OrgService {
 
     }
 
+    @Async("asyncServiceExecutor")
     @Scheduled(cron = "0 0 12,23 * * ?")
+    public void syncDeptScheduled(){
+        syncDept("");
+    }
+
+
     public void syncDept(String modified) {
         try {
             if(StringUtils.isEmpty(modified)){
