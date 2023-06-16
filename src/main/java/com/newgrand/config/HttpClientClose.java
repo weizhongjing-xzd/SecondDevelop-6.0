@@ -33,7 +33,7 @@ public class HttpClientClose extends Thread {
                     int pend = stats.getPending();    //获取阻塞的线程数量
                     int lea = stats.getLeased();    //获取当前正在使用的链接数量
                     int max = stats.getMax();
-                    System.out.println("max/"+max+":    av/"+av+":  pend/"+pend+":   lea/"+lea);
+                    System.out.println("max/" + max + ":    av/" + av + ":  pend/" + pend + ":   lea/" + lea);
                     manage.closeExpiredConnections();
                 }
             }

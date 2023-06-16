@@ -35,7 +35,7 @@ public class UipLog {
         try {
             InsertLog("info", u_tabname, u_jkms, message);
         } catch (Exception ex) {
-            System.out.println("日志异常:"+ex.getMessage());
+            System.out.println("日志异常:" + ex.getMessage());
         }
     }
 
@@ -61,7 +61,7 @@ public class UipLog {
         try {
             InsertLog("error", u_tabname, u_jkms, message);
         } catch (Exception ex) {
-            System.out.println("日志异常:"+ex.getMessage());
+            System.out.println("日志异常:" + ex.getMessage());
         }
     }
 

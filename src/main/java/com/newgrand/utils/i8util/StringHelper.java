@@ -6,13 +6,10 @@ package com.newgrand.utils.i8util;
  * @Description: TODO
  */
 public class StringHelper {
-    public static String nullToEmpty(Object obj)
-    {
-        if(obj==null)
-        {
+    public static String nullToEmpty(Object obj) {
+        if (obj == null) {
             return "";
-        }else
-        {
+        } else {
             return obj.toString();
         }
     }

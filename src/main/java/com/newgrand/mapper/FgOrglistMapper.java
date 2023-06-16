@@ -20,5 +20,5 @@ import java.util.Map;
 public interface FgOrglistMapper extends BaseMapper<FgOrglist> {
 
     @Select(" ${querysql} ")
-    List<Map<String,Object>> dynamicSql(@Param("querysql") String querysql);
+    List<Map<String, Object>> dynamicSql(@Param("querysql") String querysql);
 }

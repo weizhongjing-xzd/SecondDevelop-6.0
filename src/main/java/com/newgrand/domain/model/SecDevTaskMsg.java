@@ -15,7 +15,7 @@ import java.io.Serializable;
 @Data
 @TableName("sec_dev_task_msg")
 @Builder
-public class SecDevTaskMsg  implements Serializable {
+public class SecDevTaskMsg implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @TableField("phid")

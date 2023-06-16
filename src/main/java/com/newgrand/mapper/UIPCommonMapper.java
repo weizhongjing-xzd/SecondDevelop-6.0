@@ -18,6 +18,6 @@ import java.util.Map;
 public interface UIPCommonMapper extends BaseMapper<UIPCommon> {
 
     @Select(" ${querysql} ")
-    List<Map<String,Object>> dynamicSql(@Param("querysql") String querysql);
+    List<Map<String, Object>> dynamicSql(@Param("querysql") String querysql);
 
 }

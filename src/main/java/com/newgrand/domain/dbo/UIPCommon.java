@@ -19,7 +19,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("uip_common")
-public class UIPCommon  implements Serializable {
+public class UIPCommon implements Serializable {
 
     @TableId
     private String phid;

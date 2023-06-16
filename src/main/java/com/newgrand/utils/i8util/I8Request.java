@@ -23,13 +23,16 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
 import java.io.*;
 import java.nio.charset.Charset;
 import java.util.*;
+
 import org.dom4j.Document;
 import org.dom4j.Element;
 import org.dom4j.Node;
 import org.dom4j.io.SAXReader;
+
 /**
  * 模拟 i8 前端参数，封装并请求推送数据到后端接口
  */

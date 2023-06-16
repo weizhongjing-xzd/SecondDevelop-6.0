@@ -23,7 +23,7 @@ import java.io.UnsupportedEncodingException;
  */
 @Service
 public class HttpHelper {
-    private static Logger logger = (Logger) LoggerFactory.getLogger(HttpHelper.class);
+    private static final Logger logger = (Logger) LoggerFactory.getLogger(HttpHelper.class);
 
     public static String Post(String action, HttpEntity parameter, Header[] headers) {
         CloseableHttpClient httpClient = null;
@@ -45,10 +45,6 @@ public class HttpHelper {
                     return EntityUtils.toString(entity);
                 }
             }
-        } catch (UnsupportedEncodingException e) {
-            logger.error(e.getMessage());
-        } catch (ClientProtocolException e) {
-            logger.error(e.getMessage());
         } catch (IOException e) {
             logger.error(e.getMessage());
         } finally {
@@ -86,10 +82,6 @@ public class HttpHelper {
                     return EntityUtils.toString(entity, "utf-8");
                 }
             }
-        } catch (UnsupportedEncodingException e) {
-            logger.error(e.getMessage());
-        } catch (ClientProtocolException e) {
-            logger.error(e.getMessage());
         } catch (IOException e) {
             logger.error(e.getMessage());
         } finally {

@@ -79,7 +79,7 @@ public class SSOController {
         openUrl = URLEncoder.encode(openUrl, "UTF-8");
 
         QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("userno",logid);
+        queryWrapper.eq("userno", logid);
         Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
 
         if (fg3User == null) {
@@ -93,7 +93,7 @@ public class SSOController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid="+orgid+"&openUrl="+openUrl+"&urlTitle="+urlTitle+"&openAlone="+openAlone;
+            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid=" + orgid + "&openUrl=" + openUrl + "&urlTitle=" + urlTitle + "&openAlone=" + openAlone;
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }
@@ -102,15 +102,15 @@ public class SSOController {
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String ticket = request.getParameter("ticket");
-        uipLog.info("login", "获取到的ticket:",ticket);
-        if(StringUtils.isEmpty(ticket)){
+        uipLog.info("login", "获取到的ticket:", ticket);
+        if (StringUtils.isEmpty(ticket)) {
             response.sendRedirect(oaUrl);
             return;
         }
-        String logid="";
+        String logid = "";
         CloseableHttpClient httpClient = HttpClientBuilder.create().build();
         //创建 Get 请求
-        HttpGet httpGet = new HttpGet(oaUrl+"/seeyon/thirdpartyController.do?ticket="+ticket);
+        HttpGet httpGet = new HttpGet(oaUrl + "/seeyon/thirdpartyController.do?ticket=" + ticket);
         //响应
         CloseableHttpResponse resp = null;
         try {
@@ -126,16 +126,16 @@ public class SSOController {
             //连接，获取网页
             resp = httpClient.execute(httpGet);
             logid = resp.getFirstHeader("LoginName").getValue();
-            uipLog.info("login", "获取到的logid1:",logid);
+            uipLog.info("login", "获取到的logid1:", logid);
 
             Header[] allHeaders = resp.getAllHeaders();
             for (int i = 0; i < allHeaders.length; i++) {
                 String name = allHeaders[i].getName();
                 String value = allHeaders[i].getValue();
-                uipLog.info("login", "获取到的请求头信息:",name + ":" + value);
-                if("LoginName".equals(name)){
+                uipLog.info("login", "获取到的请求头信息:", name + ":" + value);
+                if ("LoginName".equals(name)) {
                     logid = value;
-                    uipLog.info("login", "获取到的请求头信息:","找到请求头");
+                    uipLog.info("login", "获取到的请求头信息:", "找到请求头");
                 }
             }
 
@@ -162,7 +162,7 @@ public class SSOController {
 
 
         QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("userno",logid);
+        queryWrapper.eq("userno", logid);
         Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
 
         if (fg3User == null) {
@@ -170,11 +170,11 @@ public class SSOController {
             PrintWriter out = response.getWriter();
             out.println("用户不存在");
         } else {
-            if("1".equals(fg3User.getMucpwd())){
+            if ("1".equals(fg3User.getMucpwd())) {
                 UpdateWrapper updateWrapper = new UpdateWrapper();
                 updateWrapper.eq("phid", fg3User.getPhid());
-                updateWrapper.set("mucpwd",  0);
-                fg3UserMapper.update(null,updateWrapper);
+                updateWrapper.set("mucpwd", 0);
+                fg3UserMapper.update(null, updateWrapper);
             }
             String userPwdStr = fg3User.getPwd();
             if (userPwdStr == null) {
@@ -182,7 +182,7 @@ public class SSOController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone="+false;
+            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone=" + false;
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }
@@ -194,7 +194,7 @@ public class SSOController {
         try {
             String logid = request.getParameter("logid");
             QueryWrapper<Secuser> queryWrapper = new QueryWrapper<>();
-            queryWrapper.eq("logid",logid);
+            queryWrapper.eq("logid", logid);
             Secuser fg3User = secuserMapper.selectOne(queryWrapper);
 
             if (fg3User == null) {
@@ -205,25 +205,24 @@ public class SSOController {
             } else {
                 String ocode = fg3User.getLastloginorg();
                 String pwd = fg3User.getPwd();
-                String loginfo = "dbserver=$@$accout=0001$@$ocode="+ ocode + "$@$logid=" + logid + "$@$pwd=$@$language=zh-cn$@$hidmainform=0$@$funtionurl=$@$epwd=" + pwd;
+                String loginfo = "dbserver=$@$accout=0001$@$ocode=" + ocode + "$@$logid=" + logid + "$@$pwd=$@$language=zh-cn$@$hidmainform=0$@$funtionurl=$@$epwd=" + pwd;
 
                 JSONObject ssoJO = new JSONObject();
-                ssoJO.put("ssoUrl",i6pUrl);
-                ssoJO.put("LogInInfo",loginfo);
-                ssoJO.put("DeptInfo",i6pEsn);
-                ssoJO.put("Production","i6P");
+                ssoJO.put("ssoUrl", i6pUrl);
+                ssoJO.put("LogInInfo", loginfo);
+                ssoJO.put("DeptInfo", i6pEsn);
+                ssoJO.put("Production", "i6P");
                 String ssoStr = ssoJO.toJSONString();
                 String base64 = Base64.getEncoder().encodeToString(ssoStr.getBytes());
-                String redirectUrl = "NGIE://" +base64;
+                String redirectUrl = "NGIE://" + base64;
                 response.sendRedirect(redirectUrl);
             }
         } catch (Exception ex) {
             response.setContentType("text/html;charset=utf-8");
             PrintWriter out = response.getWriter();
-            out.println("接口异常:"+ex.getMessage());
+            out.println("接口异常:" + ex.getMessage());
             return;
         }
-
 
 
     }

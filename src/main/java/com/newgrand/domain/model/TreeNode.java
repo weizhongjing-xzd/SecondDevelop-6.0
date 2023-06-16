@@ -12,19 +12,19 @@ public class TreeNode {
     /// <summary>
     /// 组织phid
     /// </summary>
-    public String OrgId ;
+    public String OrgId;
     /// <summary>
     /// 上级编码
     /// </summary>
-    public String ParentOrg ;
+    public String ParentOrg;
     /// <summary>
     /// fg_orgrelat 表attrcode
     /// </summary>
-    public String AttrCode ;
+    public String AttrCode;
     /// <summary>
     /// 组织类型
     /// </summary>
-    public String OrgType ;
+    public String OrgType;
     public String OrderType;
     /// <summary>
     /// fg_orgrelat 表relatid
@@ -33,6 +33,6 @@ public class TreeNode {
     /// <summary>
     /// fg_orgrelat 表的phid
     /// </summary>
-    public String PhId ;
+    public String PhId;
     public String curPhId;
 }

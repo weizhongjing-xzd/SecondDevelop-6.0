@@ -19,7 +19,7 @@ import java.util.Map;
  */
 @Resource
 @Mapper
-public interface HrEpmMainMapper  extends BaseMapper<HrEpmMain> {
+public interface HrEpmMainMapper extends BaseMapper<HrEpmMain> {
 
     @Select("SELECT * FROM (select hem.phid,fu.mobileno,hem.cno,hem.cname,hem.user_kd_openid \n" +
             "from hr_epm_main hem\n" +
@@ -29,5 +29,5 @@ public interface HrEpmMainMapper  extends BaseMapper<HrEpmMain> {
     List<HrEpmMain> selectByMyWrapper(@Param(Constants.WRAPPER) Wrapper<HrEpmMain> userWrapper);
 
     @Select(" ${querysql} ")
-    List<Map<String,Object>> dynamicSql(@Param("querysql") String querysql);
+    List<Map<String, Object>> dynamicSql(@Param("querysql") String querysql);
 }

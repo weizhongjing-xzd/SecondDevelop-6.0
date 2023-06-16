@@ -75,34 +75,34 @@ public class WorkFlowWeaverService {
 
     public I8ReturnModel Send(String jsonStr) throws Exception {
         I8ReturnModel rv = new I8ReturnModel();
-        try{
+        try {
             dbLog.info("taskmsg", "产品推送", jsonStr);
             //先将接收到的数据插入中间表 AddNew 状态的数据
             JSONArray workflowJA = JSON.parseArray(jsonStr);
             int wfCount = workflowJA.size();
-            for(int i=0;i<wfCount;i++){
+            for (int i = 0; i < wfCount; i++) {
                 JSONObject wf = workflowJA.getJSONObject(i);
                 String taskid = wf.getString("taskid");
                 String title = wf.getString("title");
                 String url = wf.getString("url");
                 String dbName = wf.getString("dbName");
-                if(!i8DbName.equals(dbName)) continue; //非当前启用账套
+                if (!i8DbName.equals(dbName)) continue; //非当前启用账套
                 String currentUser = wf.getString("currentUser");
                 String status = wf.getString("status");
-                if(!"addNew".equals(status)) continue; //只记录AddNew数据
+                if (!"addNew".equals(status)) continue; //只记录AddNew数据
                 JSONArray usersJA = wf.getJSONArray("users");
                 int userCount = usersJA.size();
-                for(int m=0;m<userCount;m++){
+                for (int m = 0; m < userCount; m++) {
                     String userid = usersJA.getString(m);
                     String phid = GetNewPhidUtils.getPhid();
                     secDevTaskMsgMapper.delete(
                             new QueryWrapper<SecDevTaskMsg>()
                                     .lambda().
-                                    eq(SecDevTaskMsg::getTaskid,taskid)
-                                    .eq(SecDevTaskMsg::getUserid,userid)
-                                    .eq(SecDevTaskMsg::getPushadd,'0')
-                                    .eq(SecDevTaskMsg::getPushdone,'0')
-                                    .eq(SecDevTaskMsg::getPushdel,'0'));
+                                    eq(SecDevTaskMsg::getTaskid, taskid)
+                                    .eq(SecDevTaskMsg::getUserid, userid)
+                                    .eq(SecDevTaskMsg::getPushadd, '0')
+                                    .eq(SecDevTaskMsg::getPushdone, '0')
+                                    .eq(SecDevTaskMsg::getPushdel, '0'));
                     //记录数据库
                     SecDevTaskMsg secDevTaskMsg = SecDevTaskMsg.builder()
                             .phid(phid).taskid(taskid).userid(userid).url(url).dbname(dbName).status("addNew")
@@ -111,20 +111,19 @@ public class WorkFlowWeaverService {
                 }
             }
 
-            for(int i=0;i<wfCount;i++){
+            for (int i = 0; i < wfCount; i++) {
                 JSONObject wf = workflowJA.getJSONObject(i);
                 String taskid = wf.getString("taskid");
                 String title = wf.getString("title");
                 String url = wf.getString("url");
                 String dbName = wf.getString("dbName");
-                if(!i8DbName.equals(dbName)) continue; //非当前启用账套
+                if (!i8DbName.equals(dbName)) continue; //非当前启用账套
                 String currentUser = wf.getString("currentUser");
                 String status = wf.getString("status");
                 JSONArray usersJA = wf.getJSONArray("users");
                 int userCount = usersJA.size();
                 SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                if("addNew".equals(status))
-                {
+                if ("addNew".equals(status)) {
                     //新增待办
                     List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
                             "SELECT p.id_ insid,t.NAME_ as nodename,t.START_TIME_ receivedatetime,p.START_TIME_ createdatetime,\n" +
@@ -135,7 +134,7 @@ public class WorkFlowWeaverService {
                                     "JOIN ACT_RE_PROCDEF pd ON pd.ID_ =p.PROC_DEF_ID_\n" +
                                     "Join ACT_NG_BIZCOMPONENT anbcp on anbcp.componentid=t.form_resource_key_\n" +
                                     "Join act_ng_bizinfo anbi on anbi.Bizid=anbcp.bizid\n" +
-                                    "WHERE t.ID_=?",taskid);
+                                    "WHERE t.ID_=?", taskid);
                     if (wfInfo != null && wfInfo.size() > 0) {
                         Map<String, Object> workFlow = wfInfo.get(0);
                         String insid = StringHelper.nullToEmpty(workFlow.get("insid"));//流程id
@@ -144,7 +143,7 @@ public class WorkFlowWeaverService {
                         String creatorphid = StringHelper.nullToEmpty(workFlow.get("creatorphid"));//创建人phid
                         String createdatetime = bartDateFormat.format(wfInfo.get(0).get("createdatetime"));
                         String receivedatetime = bartDateFormat.format(wfInfo.get(0).get("receivedatetime"));
-                        for(int m=0;m<userCount;m++){
+                        for (int m = 0; m < userCount; m++) {
                             String userid = usersJA.getString(m);//接收人phid
                             JSONObject root_push = new JSONObject();
                             Fg3User receiverInfo = fg3UserMapper.selectById(userid);
@@ -152,18 +151,18 @@ public class WorkFlowWeaverService {
                             String receiver = receiverInfo.getUserno();
                             String creator = creatorInfo.getUserno();
 
-                            root_push.put("syscode",registerCode);//注册系统编码
-                            root_push.put("flowid",taskid);//
-                            root_push.put("requestname",title);//待办标题
-                            root_push.put("workflowname",workflowname);//
-                            root_push.put("nodename",nodename);//
-                            root_push.put("isremark","0");//流程处理状态 0：待办 2：已办 4：办结
-                            root_push.put("viewtype","0");//流程查看状态 0：未读 1：已读;
-                            root_push.put("creator",creator);//
-                            root_push.put("createdatetime",createdatetime);//
-                            root_push.put("receiver",receiver);//
-                            root_push.put("receivedatetime",receivedatetime);//
-                            root_push.put("receivets",System.currentTimeMillis() + "");//
+                            root_push.put("syscode", registerCode);//注册系统编码
+                            root_push.put("flowid", taskid);//
+                            root_push.put("requestname", title);//待办标题
+                            root_push.put("workflowname", workflowname);//
+                            root_push.put("nodename", nodename);//
+                            root_push.put("isremark", "0");//流程处理状态 0：待办 2：已办 4：办结
+                            root_push.put("viewtype", "0");//流程查看状态 0：未读 1：已读;
+                            root_push.put("creator", creator);//
+                            root_push.put("createdatetime", createdatetime);//
+                            root_push.put("receiver", receiver);//
+                            root_push.put("receivedatetime", receivedatetime);//
+                            root_push.put("receivets", System.currentTimeMillis() + "");//
                             //组装PCurl链接地址
                             String pwd = StringHelper.nullToEmpty(receiverInfo.getPwd());
                             String org = receiverInfo.getLastloginorg();
@@ -172,9 +171,9 @@ public class WorkFlowWeaverService {
                             }//统一去掉第一个斜杠
                             String base64openUrl = URLEncoder.encode(url, "UTF-8");
                             //Sup/NG3WebLogin/SignLogin
-                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
+                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver + "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
 
-                            root_push.put("pcurl",pcurl);//PC穿透地址
+                            root_push.put("pcurl", pcurl);//PC穿透地址
                             //组装app链接地址
                             JSONObject pushdata = new JSONObject();
                             JSONObject pushdatadata = new JSONObject();
@@ -182,17 +181,17 @@ public class WorkFlowWeaverService {
                             pushdatadata.put("taskinstid", taskid);
                             pushdata.put("data", pushdatadata);
                             String pushdd = URLEncoder.encode(pushdata.toJSONString(), "UTF-8");
-                            String appurl = i8App + "&requestType=MEA&userid=" + receiver + "_" + i8DbName.replace("NG","") + "&pushdata=" + pushdd;
-                            root_push.put("appurl",appurl);//H5穿透地址
+                            String appurl = i8App + "&requestType=MEA&userid=" + receiver + "_" + i8DbName.replace("NG", "") + "&pushdata=" + pushdd;
+                            root_push.put("appurl", appurl);//H5穿透地址
 
                             StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
                             entity.setContentType("application/json");
                             Header[] headers = new Header[1];
-                            Header header = new BasicHeader("Content-Type","application/json");
+                            Header header = new BasicHeader("Content-Type", "application/json");
                             headers[0] = header;
-                            String addNewUrl = env.Get("oa.url")+"/rest/ofs/ReceiveRequestInfoByJson";
-                            String rtnMsg = httpHelper.Post(addNewUrl,entity,headers);
-                            dbLog.info("addNew", "推送新增待办", addNewUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
+                            String addNewUrl = env.Get("oa.url") + "/rest/ofs/ReceiveRequestInfoByJson";
+                            String rtnMsg = httpHelper.Post(addNewUrl, entity, headers);
+                            dbLog.info("addNew", "推送新增待办", addNewUrl + "推送:" + root_push.toJSONString() + "接口返回:" + rtnMsg);
                             //更新新增待办推送标识和时间
                             JSONObject joRtn = JSONObject.parseObject(rtnMsg);
                             if ("1".equals(joRtn.getString("operResult"))) {
@@ -216,8 +215,7 @@ public class WorkFlowWeaverService {
                             }
                         }
                     }
-                }else if("done".equals(status))
-                {
+                } else if ("done".equals(status)) {
                     //已办
                     List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
                             "SELECT p.id_ insid,t.NAME_ as nodename,t.START_TIME_ receivedatetime,p.START_TIME_ createdatetime,\n" +
@@ -228,7 +226,7 @@ public class WorkFlowWeaverService {
                                     "JOIN ACT_RE_PROCDEF pd ON pd.ID_ =p.PROC_DEF_ID_\n" +
                                     "Join ACT_NG_BIZCOMPONENT anbcp on anbcp.componentid=t.form_resource_key_\n" +
                                     "Join act_ng_bizinfo anbi on anbi.Bizid=anbcp.bizid\n" +
-                                    "WHERE t.ID_=?",taskid);
+                                    "WHERE t.ID_=?", taskid);
                     if (wfInfo != null && wfInfo.size() > 0) {
                         Map<String, Object> workFlow = wfInfo.get(0);
                         String insid = StringHelper.nullToEmpty(workFlow.get("insid"));//流程id
@@ -237,7 +235,7 @@ public class WorkFlowWeaverService {
                         String creatorphid = StringHelper.nullToEmpty(workFlow.get("creatorphid"));//创建人phid
                         String createdatetime = bartDateFormat.format(wfInfo.get(0).get("createdatetime"));
                         String receivedatetime = bartDateFormat.format(wfInfo.get(0).get("receivedatetime"));
-                        for(int m=0;m<userCount;m++){
+                        for (int m = 0; m < userCount; m++) {
                             String userid = usersJA.getString(m);//接收人phid
                             JSONObject root_push = new JSONObject();
                             Fg3User receiverInfo = fg3UserMapper.selectById(userid);
@@ -245,18 +243,18 @@ public class WorkFlowWeaverService {
                             String receiver = receiverInfo.getUserno();
                             String creator = creatorInfo.getUserno();
 
-                            root_push.put("syscode",registerCode);//注册系统编码
-                            root_push.put("flowid",taskid);//
-                            root_push.put("requestname",title);//待办标题
-                            root_push.put("workflowname",workflowname);//
-                            root_push.put("nodename",nodename);//
-                            root_push.put("isremark","2");//流程处理状态 0：待办 2：已办 4：办结
-                            root_push.put("viewtype","1");//流程查看状态 0：未读 1：已读;
-                            root_push.put("creator",creator);//
-                            root_push.put("createdatetime",createdatetime);//
-                            root_push.put("receiver",receiver);//
-                            root_push.put("receivedatetime",receivedatetime);//
-                            root_push.put("receivets",System.currentTimeMillis() + "");//
+                            root_push.put("syscode", registerCode);//注册系统编码
+                            root_push.put("flowid", taskid);//
+                            root_push.put("requestname", title);//待办标题
+                            root_push.put("workflowname", workflowname);//
+                            root_push.put("nodename", nodename);//
+                            root_push.put("isremark", "2");//流程处理状态 0：待办 2：已办 4：办结
+                            root_push.put("viewtype", "1");//流程查看状态 0：未读 1：已读;
+                            root_push.put("creator", creator);//
+                            root_push.put("createdatetime", createdatetime);//
+                            root_push.put("receiver", receiver);//
+                            root_push.put("receivedatetime", receivedatetime);//
+                            root_push.put("receivets", System.currentTimeMillis() + "");//
                             //组装PCurl链接地址
                             String pwd = StringHelper.nullToEmpty(receiverInfo.getPwd());
                             String org = receiverInfo.getLastloginorg();
@@ -265,9 +263,9 @@ public class WorkFlowWeaverService {
                             }//统一去掉第一个斜杠
                             String base64openUrl = URLEncoder.encode(url, "UTF-8");
                             //Sup/NG3WebLogin/SignLogin
-                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
+                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver + "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
 
-                            root_push.put("pcurl",pcurl);//PC穿透地址
+                            root_push.put("pcurl", pcurl);//PC穿透地址
                             //组装app链接地址
                             JSONObject pushdata = new JSONObject();
                             JSONObject pushdatadata = new JSONObject();
@@ -275,17 +273,17 @@ public class WorkFlowWeaverService {
                             pushdatadata.put("taskinstid", taskid);
                             pushdata.put("data", pushdatadata);
                             String pushdd = URLEncoder.encode(pushdata.toJSONString(), "UTF-8");
-                            String appurl = i8App + "&requestType=MEA&userid=" + receiver + "_" + i8DbName.replace("NG","") + "&pushdata=" + pushdd;
-                            root_push.put("appurl",appurl);//H5穿透地址
+                            String appurl = i8App + "&requestType=MEA&userid=" + receiver + "_" + i8DbName.replace("NG", "") + "&pushdata=" + pushdd;
+                            root_push.put("appurl", appurl);//H5穿透地址
 
                             StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
                             entity.setContentType("application/json");
                             Header[] headers = new Header[1];
-                            Header header = new BasicHeader("Content-Type","application/json");
+                            Header header = new BasicHeader("Content-Type", "application/json");
                             headers[0] = header;
-                            String addNewUrl = env.Get("oa.url")+"/rest/ofs/ReceiveRequestInfoByJson";
-                            String rtnMsg = httpHelper.Post(addNewUrl,entity,headers);
-                            dbLog.info("done", "推送待办已办", addNewUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
+                            String addNewUrl = env.Get("oa.url") + "/rest/ofs/ReceiveRequestInfoByJson";
+                            String rtnMsg = httpHelper.Post(addNewUrl, entity, headers);
+                            dbLog.info("done", "推送待办已办", addNewUrl + "推送:" + root_push.toJSONString() + "接口返回:" + rtnMsg);
                             //更新新增待办推送标识和时间
                             JSONObject joRtn = JSONObject.parseObject(rtnMsg);
                             if ("1".equals(joRtn.getString("operResult"))) {
@@ -310,26 +308,25 @@ public class WorkFlowWeaverService {
                         }
                     }
 
-                }else if("delete".equals(status))
-                {
+                } else if ("delete".equals(status)) {
                     //删除待办
-                    for(int m=0;m<userCount;m++){
+                    for (int m = 0; m < userCount; m++) {
                         String userid = usersJA.getString(m);//接收人phid
                         Fg3User receiverInfo = fg3UserMapper.selectById(userid);
                         String receiver = receiverInfo.getUserno();
                         JSONObject root_push = new JSONObject();
-                        root_push.put("syscode",registerCode);//注册系统编码
-                        root_push.put("flowid",taskid);//
-                        root_push.put("userid",receiver);//
+                        root_push.put("syscode", registerCode);//注册系统编码
+                        root_push.put("flowid", taskid);//
+                        root_push.put("userid", receiver);//
 
                         StringEntity entity = new StringEntity(root_push.toJSONString(), Charset.forName("UTF-8"));
                         entity.setContentType("application/json");
                         Header[] headers = new Header[1];
-                        Header header = new BasicHeader("Content-Type","application/json");
+                        Header header = new BasicHeader("Content-Type", "application/json");
                         headers[0] = header;
-                        String delUrl = env.Get("oa.url")+"/rest/ofs/deleteUserRequestInfoByJson";
-                        String rtnMsg = httpHelper.Post(delUrl,entity,headers);
-                        dbLog.info("delete", "推送删除待办", delUrl+"推送:"+root_push.toJSONString()+"接口返回:"+rtnMsg);
+                        String delUrl = env.Get("oa.url") + "/rest/ofs/deleteUserRequestInfoByJson";
+                        String rtnMsg = httpHelper.Post(delUrl, entity, headers);
+                        dbLog.info("delete", "推送删除待办", delUrl + "推送:" + root_push.toJSONString() + "接口返回:" + rtnMsg);
                         //更新新增待办推送标识和时间
                         JSONObject joRtn = JSONObject.parseObject(rtnMsg);
                         if ("1".equals(joRtn.getString("operResult"))) {
@@ -356,8 +353,8 @@ public class WorkFlowWeaverService {
 
             }
 
-        }catch (Exception ex){
-            rv.setMessage("接口出现异常:"+ex.getMessage());
+        } catch (Exception ex) {
+            rv.setMessage("接口出现异常:" + ex.getMessage());
         }
         return rv;
     }
@@ -375,12 +372,13 @@ public class WorkFlowWeaverService {
         }
         return map;
     }
+
     /**
      * 定时推送新增待办接口
      */
     //@Scheduled(cron = "0 0/5 * * * ?")
-    public void pushAddNew(){
-        try{
+    public void pushAddNew() {
+        try {
             List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
                     "SELECT i8task.taskid,i8task.userid,i8task.title,i8task.compurl,\n" +
                             "                                            i8task.bizurl,i8task.COMPONENTID,i8task.instcode,i8task.billid FROM (\n" +
@@ -399,8 +397,8 @@ public class WorkFlowWeaverService {
                             "                            )");
             if (wfInfo != null && wfInfo.size() > 0) {
                 int count = wfInfo.size();
-                dbLog.info("pushAddNew", "推送新增待办异常", "满足条件条数:"+count);
-                for(int i=0;i<count;i++){
+                dbLog.info("pushAddNew", "推送新增待办异常", "满足条件条数:" + count);
+                for (int i = 0; i < count; i++) {
                     Map<String, Object> workFlow = wfInfo.get(i);
 
                     JSONObject jo = new JSONObject();
@@ -415,14 +413,11 @@ public class WorkFlowWeaverService {
                     if (StringUtils.isEmpty(billid)) continue;
                     String funUrl = "";
                     String url = StringUtils.isEmpty(compurl) ? bizurl : compurl;
-                    url = url.startsWith("/")?url.substring(1) : url;
-                    String templateUrl = "wfpiid="+instcode+"&wftaskid="+taskid+"&wfotype=taskhandle&id="+billid+"&otype=edit";
-                    if (url.contains("?"))
-                    {
+                    url = url.startsWith("/") ? url.substring(1) : url;
+                    String templateUrl = "wfpiid=" + instcode + "&wftaskid=" + taskid + "&wfotype=taskhandle&id=" + billid + "&otype=edit";
+                    if (url.contains("?")) {
                         funUrl = url + "&";
-                    }
-                    else
-                    {
+                    } else {
                         funUrl = url + "?";
                     }
                     funUrl = funUrl + templateUrl;
@@ -440,7 +435,7 @@ public class WorkFlowWeaverService {
                     Send(pushJA.toString());
                 }
             }
-        }catch (Exception ex){
+        } catch (Exception ex) {
             dbLog.info("pushAddNew", "推送新增待办异常", ex.getMessage());
         }
     }
@@ -450,8 +445,8 @@ public class WorkFlowWeaverService {
      * 定时推送已办或删除待办接口
      */
     //@Scheduled(cron = "0 0/5 * * * ?")
-    public void pushDoneDel(){
-        try{
+    public void pushDoneDel() {
+        try {
             List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
                     "SELECT sdtm.taskid,sdtm.userid,sdtm.url,ahp.ID_ as instcode,aht.ID_ AS i8taskid,\n" +
                             "                            aht.ASSIGNEE_ AS i8userid,\n" +
@@ -467,8 +462,8 @@ public class WorkFlowWeaverService {
                             "                            AND aht.DELETE_REASON_ IN ('completed','process terminated','deleted')");
             if (wfInfo != null && wfInfo.size() > 0) {
                 int count = wfInfo.size();
-                dbLog.info("pushDoneDel", "推送已办删除待办异常", "满足条件条数:"+count);
-                for(int i=0;i<count;i++){
+                dbLog.info("pushDoneDel", "推送已办删除待办异常", "满足条件条数:" + count);
+                for (int i = 0; i < count; i++) {
                     Map<String, Object> workFlow = wfInfo.get(i);
 
                     JSONObject jo = new JSONObject();
@@ -483,14 +478,11 @@ public class WorkFlowWeaverService {
                     if (StringUtils.isEmpty(billid)) continue;
                     String funUrl = "";
                     String url = StringUtils.isEmpty(compurl) ? bizurl : compurl;
-                    url = url.startsWith("/")?url.substring(1) : url;
-                    String templateUrl = "wfpiid="+instcode+"&wftaskid="+taskid+"&wfotype=taskhandle&id="+billid+"&otype=view";
-                    if (url.contains("?"))
-                    {
+                    url = url.startsWith("/") ? url.substring(1) : url;
+                    String templateUrl = "wfpiid=" + instcode + "&wftaskid=" + taskid + "&wfotype=taskhandle&id=" + billid + "&otype=view";
+                    if (url.contains("?")) {
                         funUrl = url + "&";
-                    }
-                    else
-                    {
+                    } else {
                         funUrl = url + "?";
                     }
                     funUrl = funUrl + templateUrl;
@@ -506,7 +498,7 @@ public class WorkFlowWeaverService {
                     String i8userid = StringHelper.nullToEmpty(workFlow.get("i8userid"));
                     String i8status = StringHelper.nullToEmpty(workFlow.get("i8status"));
                     String status = "delete";
-                    if (i8userid==userid && i8status== "completed") {
+                    if (i8userid == userid && i8status == "completed") {
                         status = "done";
                     }
 
@@ -516,7 +508,7 @@ public class WorkFlowWeaverService {
                     Send(pushJA.toString());
                 }
             }
-        }catch (Exception ex){
+        } catch (Exception ex) {
             dbLog.info("pushDoneDel", "推送已办删除待办异常", ex.getMessage());
         }
     }

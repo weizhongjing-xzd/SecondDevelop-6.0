@@ -129,19 +129,17 @@ public class OrgService {
 
     }
     */
-
-    public CodeMsg SaveOrg(OrgInfo orgInfo){
+    public CodeMsg SaveOrg(OrgInfo orgInfo) {
         CodeMsg codeMsg = new CodeMsg();
-        try
-        {
-            List<Map<String, Object>> listParent =uipCommonMapper.dynamicSql("select phid as \"phid\",parent_orgid as \"parent_orgid\" from fg_orglist where ocode='"+orgInfo.parentocode+"'");
+        try {
+            List<Map<String, Object>> listParent = uipCommonMapper.dynamicSql("select phid as \"phid\",parent_orgid as \"parent_orgid\" from fg_orglist where ocode='" + orgInfo.parentocode + "'");
             String parentOrg = "";
             if (listParent.size() > 0) {
                 //判断上级是部门还是组织
                 //上级如果是部门  那上级的parent_orgid就是归属组织phid  上级如果是组织  那上级的phid就是归属组织phid
                 parentOrg = listParent.get(0).get("phid").toString();
                 String parent_orgid = listParent.get(0).get("parent_orgid").toString();
-                if(!StringUtils.isEmpty(parent_orgid)&&!"0".equals(parent_orgid)){
+                if (!StringUtils.isEmpty(parent_orgid) && !"0".equals(parent_orgid)) {
                     parentOrg = parent_orgid;
                 }
             } else {
@@ -160,13 +158,13 @@ public class OrgService {
             }
             //所属单元
             String BeloCuid = "";
-            List<Map<String, Object>> listBelo =uipCommonMapper.dynamicSql("select belongto_cuid as \"belongto_cuid\" from fg_orgrelatitem where org_id='"+parentOrg+"'");
+            List<Map<String, Object>> listBelo = uipCommonMapper.dynamicSql("select belongto_cuid as \"belongto_cuid\" from fg_orgrelatitem where org_id='" + parentOrg + "'");
             if (listBelo.size() > 0) {
                 BeloCuid = StringHelper.nullToEmpty(listBelo.get(0).get("belongto_cuid"));
             }
-            List<Map<String, Object>> listOcode =uipCommonMapper.dynamicSql("select phid as \"phid\" from fg_orglist where ocode='"+orgInfo.ocode+"'");
+            List<Map<String, Object>> listOcode = uipCommonMapper.dynamicSql("select phid as \"phid\" from fg_orglist where ocode='" + orgInfo.ocode + "'");
 
-            if (listOcode.size()==0) {//新增
+            if (listOcode.size() == 0) {//新增
                 List<NameValuePair> urlParameters = new ArrayList<>();
                 HashMap<String, Object> mapInfo = new HashMap<>();
                 mapInfo.put("OCode", orgInfo.ocode);
@@ -175,7 +173,7 @@ public class OrgService {
                 mapInfo.put("OrgType", orgType);
                 mapInfo.put("UnisocialCredit", orgInfo.unisocialcredit);
 
-                if(!StringUtils.isEmpty(orgInfo.orgnatura)){
+                if (!StringUtils.isEmpty(orgInfo.orgnatura)) {
                     //添加组织性质  主要用于区分 法人单位 利润中心 成本中心
                     mapInfo.put("OrgNatura", orgInfo.orgnatura);
                 }
@@ -198,7 +196,7 @@ public class OrgService {
                 }
                 urlParameters.add(new BasicNameValuePair("attachGuid", ""));
                 String i8rv = i8Request.PostFormSync("/DMC/Org/Organization/save", urlParameters);
-                uipLog.info("orgsync", "同步组织","i8返回:"+i8rv);
+                uipLog.info("orgsync", "同步组织", "i8返回:" + i8rv);
                 if (StringUtils.isEmpty(i8rv)) {
                     codeMsg.code = "E";
                     codeMsg.msg = "调用i8的保存组织信息接口返回为空";
@@ -228,13 +226,13 @@ public class OrgService {
                     return codeMsg;
                 } else {
                     codeMsg.code = "E";
-                    codeMsg.msg = "保存组织信息失败:"+i8rv;
+                    codeMsg.msg = "保存组织信息失败:" + i8rv;
                     return codeMsg;
                 }
             } else {//更新
                 //如果是组织数据  需要更新往来单位名称
                 if ("ORG".equals(systemOrgType)) {
-                    uipCommonMapper.dynamicSql("update FG3_ENTERPRISE set COMPNAME='"+orgInfo.oname+"' where COMPNO='"+orgInfo.ocode+"'");
+                    uipCommonMapper.dynamicSql("update FG3_ENTERPRISE set COMPNAME='" + orgInfo.oname + "' where COMPNO='" + orgInfo.ocode + "'");
                 }
                 String parent_orgid = "0";
                 if ("N".equals(orgInfo.orgtype)) {
@@ -243,7 +241,7 @@ public class OrgService {
                 Date now = new Date();
                 SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 String nowTime = bartDateFormat.format(now);
-                uipCommonMapper.dynamicSql("update fg_orglist set oname='"+orgInfo.oname+"',ng_update_dt=to_date('"+nowTime+"','yyyy-MM-dd hh24:mi:ss'),system_orgType ='"+systemOrgType+"',parent_orgid='"+parent_orgid+"',isActive='"+orgInfo.isactive+"' where ocode='"+orgInfo.ocode+"'");
+                uipCommonMapper.dynamicSql("update fg_orglist set oname='" + orgInfo.oname + "',ng_update_dt=to_date('" + nowTime + "','yyyy-MM-dd hh24:mi:ss'),system_orgType ='" + systemOrgType + "',parent_orgid='" + parent_orgid + "',isActive='" + orgInfo.isactive + "' where ocode='" + orgInfo.ocode + "'");
 
                 //添加树节点
                 OrgModel orgModel = new OrgModel();
@@ -263,10 +261,9 @@ public class OrgService {
                 codeMsg.code = "S";
                 codeMsg.msg = "修改成功";
             }
-        }catch (Exception ex)
-        {
+        } catch (Exception ex) {
             codeMsg.code = "E";
-            codeMsg.msg = "接口异常:"+ex.getMessage();
+            codeMsg.msg = "接口异常:" + ex.getMessage();
         }
         return codeMsg;
     }
@@ -295,18 +292,18 @@ public class OrgService {
             treeNode.PhId = relatPhid;
             treeNode.curPhId = model.curPhId;
             //先判断上级是否已经同步到组织表里面了
-            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select count(*) from fg_orglist where ocode='"+model.parentocode+"'");
+            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select count(*) from fg_orglist where ocode='" + model.parentocode + "'");
             if (list.size() > 0) {
                 //判断上级组织是否已经在组织关系树上
-                List<Map<String, Object>> list1 = uipCommonMapper.dynamicSql("select count(1) from fg_orgrelatitem where ocode ='"+model.parentocode+"' and relatid='"+treeNode.RelatId+"'");
+                List<Map<String, Object>> list1 = uipCommonMapper.dynamicSql("select count(1) from fg_orgrelatitem where ocode ='" + model.parentocode + "' and relatid='" + treeNode.RelatId + "'");
                 if (list1.size() > 0) {
                     //判断当前节点是否在关系树上
-                    List<Map<String, Object>> list2 = uipCommonMapper.dynamicSql("select * from fg_orgrelatitem where relatid ='"+treeNode.RelatId+"' and ocode='"+treeNode.OCode+"'");
+                    List<Map<String, Object>> list2 = uipCommonMapper.dynamicSql("select * from fg_orgrelatitem where relatid ='" + treeNode.RelatId + "' and ocode='" + treeNode.OCode + "'");
                     if (list2.size() == 0) {
                         addTreeMsg = AddTreeNode(treeNode);
                     } else if (list2.size() == 1) {
                         //判断上级是否发生变化
-                        List<Map<String, Object>> list3 = uipCommonMapper.dynamicSql("select count(fo.phid) from (select phid from fg_orglist where ocode='"+treeNode.ParentOrg+"') fo where fo.phid=(select parent_orgid from fg_orgrelatitem where ocode='"+treeNode.OCode+"' and relatid='"+treeNode.RelatId+"')");
+                        List<Map<String, Object>> list3 = uipCommonMapper.dynamicSql("select count(fo.phid) from (select phid from fg_orglist where ocode='" + treeNode.ParentOrg + "') fo where fo.phid=(select parent_orgid from fg_orgrelatitem where ocode='" + treeNode.OCode + "' and relatid='" + treeNode.RelatId + "')");
                         if (list3.size() > 0) {
                             addTreeMsg.code = "success";
                             addTreeMsg.msg = "无需修改树结构";
@@ -348,7 +345,7 @@ public class OrgService {
         try {
             //查上级关系树的相关数据
             //System.err.println(treeNode.ParentOrg + "/" + treeNode.RelatId);
-            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as \"orgId\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='"+treeNode.ParentOrg+"' and relatid ='"+treeNode.RelatId+"'");
+            List<Map<String, Object>> list = uipCommonMapper.dynamicSql("select relatindex as \"relatindex\",org_id as \"orgId\",ocode as \"ocode\" from fg_orgrelatitem where ocode ='" + treeNode.ParentOrg + "' and relatid ='" + treeNode.RelatId + "'");
             if (list.size() > 0) {
                 String relatindex = list.get(0).get("relatindex").toString().trim();//层级
                 String parentPhid = list.get(0).get("orgId").toString().trim();//父级phid

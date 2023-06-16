@@ -29,10 +29,10 @@ public class TestController {
     @RequestMapping(value = "/getData", method = RequestMethod.GET)
     public @ResponseBody
     Object GetData() throws Exception {
-        try{
+        try {
 
             return "接口返回成功";
-        }catch (Exception ex){
+        } catch (Exception ex) {
         }
         return null;
     }
@@ -40,10 +40,10 @@ public class TestController {
     @RequestMapping(value = "/getData2", method = RequestMethod.GET)
     public @ResponseBody
     Object GetData2() throws Exception {
-        try{
-            List<Map<String, Object>> listParent =uipCommonMapper.dynamicSql("select * from fg_orglist");
+        try {
+            List<Map<String, Object>> listParent = uipCommonMapper.dynamicSql("select * from fg_orglist");
             return listParent;
-        }catch (Exception ex){
+        } catch (Exception ex) {
         }
         return null;
     }

@@ -35,6 +35,7 @@ public class WorkFlowController {
     private WorkFlowService workFlowService;
     @Autowired
     private Fg3UserMapper fg3UserMapper;
+
     @RequestMapping(value = "/Send", method = RequestMethod.POST)
     public @ResponseBody
     I8ReturnModel Send(@RequestBody String jsonStr) throws Exception {
@@ -57,6 +58,7 @@ public class WorkFlowController {
 
     /**
      * 用于统一待办点击进去中转
+     *
      * @param request
      * @param response
      * @throws IOException
@@ -72,7 +74,7 @@ public class WorkFlowController {
         openUrl = URLEncoder.encode(openUrl, "UTF-8");
 
         QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("userno",logid);
+        queryWrapper.eq("userno", logid);
         Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
 
         if (fg3User == null) {
@@ -86,7 +88,7 @@ public class WorkFlowController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid="+orgid+"&openUrl="+openUrl+"&urlTitle="+urlTitle+"&openAlone="+openAlone;
+            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid=" + orgid + "&openUrl=" + openUrl + "&urlTitle=" + urlTitle + "&openAlone=" + openAlone;
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }

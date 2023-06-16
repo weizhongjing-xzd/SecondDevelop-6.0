@@ -14,5 +14,5 @@ import javax.annotation.Resource;
 @Resource
 @Mapper
 public interface Fg3UserMapper extends BaseMapper<Fg3User> {
-    
+
 }

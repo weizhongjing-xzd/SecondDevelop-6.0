@@ -13,5 +13,5 @@ import javax.annotation.Resource;
  */
 @Resource
 @Mapper
-public interface HrEpmBaseMapper  extends BaseMapper<HrEpmBase> {
+public interface HrEpmBaseMapper extends BaseMapper<HrEpmBase> {
 }

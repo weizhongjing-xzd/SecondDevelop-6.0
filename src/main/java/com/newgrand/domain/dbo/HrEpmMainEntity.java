@@ -5,39 +5,39 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.io.Serializable;
 import java.util.Date;
+
 import lombok.Data;
 
 /**
- * 
  * @author zbs
  * @date 2022-11-20 12:20:13
  */
 @Data
 @TableName("HR_EPM_MAIN")
 public class HrEpmMainEntity implements Serializable {
-	private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1L;
 
-	@TableId
-	private Long phid;
+    @TableId
+    private Long phid;
 
-	private String ccode;
+    private String ccode;
 
-	private String cno;
+    private String cno;
 
-	private String cname;
+    private String cname;
 
-	private String sexno;
+    private String sexno;
 
-	private Long cboo;
+    private Long cboo;
 
-	private Long dept;
+    private Long dept;
 
-	private Long emptype;
+    private Long emptype;
 
-	private String cardno;
+    private String cardno;
 
-	private Long cardtype;
+    private Long cardtype;
 
-	private String cdt;
+    private String cdt;
 
 }

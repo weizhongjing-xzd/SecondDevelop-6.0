@@ -23,13 +23,14 @@ public class OrgController {
 
     @Autowired
     private OrgService orgService;
+
     @RequestMapping(value = "/syncOrg", method = RequestMethod.GET)
     public @ResponseBody
     Object SyncOrg() throws Exception {
-        try{
+        try {
             //orgService.SyncData();
             return null;
-        }catch (Exception ex){
+        } catch (Exception ex) {
         }
         return null;
     }

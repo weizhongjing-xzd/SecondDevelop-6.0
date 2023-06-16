@@ -22,13 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class EmpController {
     @Autowired
     private EmpService empService;
+
     @RequestMapping(value = "/syncEmp", method = RequestMethod.GET)
     public @ResponseBody
     Object SyncEmp() throws Exception {
-        try{
+        try {
             //empService.SyncData();
             return null;
-        }catch (Exception ex){
+        } catch (Exception ex) {
         }
         return null;
     }

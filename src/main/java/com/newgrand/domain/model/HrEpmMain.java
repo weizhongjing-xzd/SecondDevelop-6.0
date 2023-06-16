@@ -58,6 +58,6 @@ public class HrEpmMain implements Serializable {
     private String userKdOpenid;
 
 
-    @TableField(value = "mobileno",exist = false)
+    @TableField(value = "mobileno", exist = false)
     private String mobileno;
 }

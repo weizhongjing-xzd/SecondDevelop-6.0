@@ -6,11 +6,11 @@ import org.apache.ibatis.annotations.Mapper;
 
 /**
  * ${comments}
- * 
+ *
  * @author zbs
  * @date 2022-11-18 21:13:03
  */
 @Mapper
 public interface NationMapper extends BaseMapper<NationEntity> {
-	
+
 }

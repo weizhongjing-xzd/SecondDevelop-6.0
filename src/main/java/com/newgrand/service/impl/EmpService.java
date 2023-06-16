@@ -26,7 +26,7 @@ import java.util.*;
  */
 @Service
 @Slf4j
-public class EmpService{
+public class EmpService {
 
     @Autowired
     private FgOrglistMapper fgOrglistMapper;
@@ -55,7 +55,7 @@ public class EmpService{
     @Autowired
     private EntityConverter entityConverter;
 
-    private static final String epmMstformData ="{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CNo\":\"\",\"CName\":\"\",\"PetName\":\"\",\"ShortName\":\"\",\"SexNo\":\"1\",\"CardType\":\"101\",\"CardNo\":\"\",\"Birthday\":\"\",\"Dept\":\"\",\"CBoo\":\"\",\"Station\":\"\",\"Position\":\"\",\"Pgrand\":\"\",\"Plevel\":\"\",\"CDt\":\"\",\"EmpType\":\"1022\",\"EmpStatus\":\"32\",\"LawTest\":\"\",\"Lawno\":\"\",\"Mobile1\":\"\",\"HomeTell\":\"\",\"Tell2\":\"\",\"Email\":\"\",\"LinkMan\":\"\",\"LinkManMobile\":\"\",\"ProjRolesPhid\":\"\",\"Seq\":\"\",\"DimissDt\":\"\",\"Issecuser\":\"1\",\"SyNetCall\":\"1\",\"IsWeChat\":\"0\",\"FreeShow\":\"1\",\"IsBuyOperator\":\"0\",\"IsOperator\":\"0\",\"Projectmanager\":\"0\",\"BoPoMoFo\":\"\",\"PhId\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"NgInsertDt\":\"\",\"NgUpdateDt\":\"\",\"NgRecordVer\":\"\",\"Py\":\"\",\"CompanyMobile\":\"\",\"BasePhId\":\"\",\"LinkPhId\":\"\",\"StationPhId\":\"\",\"BaseNgRecordVer\":\"\",\"LinkNgRecordVer\":\"\",\"StationNgRecordVer\":\"\",\"StationBdt\":\"\",\"PositionGrade\":\"\",\"ImageType\":\"\",\"EmpId\":\"\",\"IsCur\":\"\",\"BillType\":\"\",\"CheckInPhId\":\"\",\"key\":\"\"}}}";
+    private static final String epmMstformData = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CNo\":\"\",\"CName\":\"\",\"PetName\":\"\",\"ShortName\":\"\",\"SexNo\":\"1\",\"CardType\":\"101\",\"CardNo\":\"\",\"Birthday\":\"\",\"Dept\":\"\",\"CBoo\":\"\",\"Station\":\"\",\"Position\":\"\",\"Pgrand\":\"\",\"Plevel\":\"\",\"CDt\":\"\",\"EmpType\":\"1022\",\"EmpStatus\":\"32\",\"LawTest\":\"\",\"Lawno\":\"\",\"Mobile1\":\"\",\"HomeTell\":\"\",\"Tell2\":\"\",\"Email\":\"\",\"LinkMan\":\"\",\"LinkManMobile\":\"\",\"ProjRolesPhid\":\"\",\"Seq\":\"\",\"DimissDt\":\"\",\"Issecuser\":\"1\",\"SyNetCall\":\"1\",\"IsWeChat\":\"0\",\"FreeShow\":\"1\",\"IsBuyOperator\":\"0\",\"IsOperator\":\"0\",\"Projectmanager\":\"0\",\"BoPoMoFo\":\"\",\"PhId\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"NgInsertDt\":\"\",\"NgUpdateDt\":\"\",\"NgRecordVer\":\"\",\"Py\":\"\",\"CompanyMobile\":\"\",\"BasePhId\":\"\",\"LinkPhId\":\"\",\"StationPhId\":\"\",\"BaseNgRecordVer\":\"\",\"LinkNgRecordVer\":\"\",\"StationNgRecordVer\":\"\",\"StationBdt\":\"\",\"PositionGrade\":\"\",\"ImageType\":\"\",\"EmpId\":\"\",\"IsCur\":\"\",\"BillType\":\"\",\"CheckInPhId\":\"\",\"key\":\"\"}}}";
 
 
     /**
@@ -123,12 +123,12 @@ public class EmpService{
         try {
             //检测是否启用单据编码规则设置  启用了不进行数据同步
             QueryWrapper<CPfcBillnoRuleM> queryCodeRuleWrapper = new QueryWrapper<>();
-            queryCodeRuleWrapper.eq("c_btype","EPMMAIN")
-                    .eq("codemode","1")
-                    .eq("user_mod_flg","1")
-                    .eq("sysflg","1");
+            queryCodeRuleWrapper.eq("c_btype", "EPMMAIN")
+                    .eq("codemode", "1")
+                    .eq("user_mod_flg", "1")
+                    .eq("sysflg", "1");
             Long codeRule = cPfcBillnoRuleMMapper.selectCount(queryCodeRuleWrapper);
-            if(codeRule>0){
+            if (codeRule > 0) {
                 i8ReturnModel.setMessage("人员启用了单据编码规则生成,接口不进行同步数据.");
                 i8ReturnModel.setIsOk(false);
                 i8ReturnModel.setCode("1");
@@ -140,7 +140,7 @@ public class EmpService{
             String dept = empModel.dept;
             if (!StringUtils.isEmpty(dept)) {
                 QueryWrapper<FgOrglist> queryDeptIsExistWrapper = new QueryWrapper<>();
-                queryDeptIsExistWrapper.eq("ocode",dept);
+                queryDeptIsExistWrapper.eq("ocode", dept);
                 List<FgOrglist> rowData = fgOrglistMapper.selectList(queryDeptIsExistWrapper);
                 if (rowData.size() == 0) {
                     //部门归属组织未找到
@@ -156,36 +156,35 @@ public class EmpService{
             }
 
             QueryWrapper<HrEpmMain> queryIsExistWrapper = new QueryWrapper<>();
-            queryIsExistWrapper.eq("cno",empModel.cno);
+            queryIsExistWrapper.eq("cno", empModel.cno);
             List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(queryIsExistWrapper);
             Date now = new Date();
-            if (hrEpmMainList.size() > 0)
-            {//更新
+            if (hrEpmMainList.size() > 0) {//更新
                 HrEpmMain hrEpmMain = hrEpmMainList.get(0);
                 //更新员工表
                 //UpdateWrapper<HrEpmMain> updateEmpWrapper = new UpdateWrapper<>();
                 //updateEmpWrapper.set("cname",empModel.cname).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
                 //updateEmpWrapper.set("sexno",empModel.sexno).
-                        //set("cboo",deptOrgPhid).set("dept",deptPhid).
-                        //set("cardno",empModel.cardno).set("empstatus",empModel.empstatus).
-                        //eq("cno",empModel.cno);
+                //set("cboo",deptOrgPhid).set("dept",deptPhid).
+                //set("cardno",empModel.cardno).set("empstatus",empModel.empstatus).
+                //eq("cno",empModel.cno);
                 //hrEpmMainMapper.update(null,updateEmpWrapper);
-                uipCommonMapper.dynamicSql("update hr_epm_main set cname='"+empModel.cname+"',sexno='"+empModel.sexno+"',cboo='"+deptOrgPhid+"',dept='"+deptPhid+"',cardno='"+empModel.cardno+"',empstatus='"+empModel.empstatus+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where cno='"+empModel.cno+"'");
+                uipCommonMapper.dynamicSql("update hr_epm_main set cname='" + empModel.cname + "',sexno='" + empModel.sexno + "',cboo='" + deptOrgPhid + "',dept='" + deptPhid + "',cardno='" + empModel.cardno + "',empstatus='" + empModel.empstatus + "',ng_update_dt=to_date('" + DateUtil.dateToString(now, "yyyy-MM-dd HH:mm:ss") + "','yyyy-MM-dd hh24:mi:ss') where cno='" + empModel.cno + "'");
                 //更新联系人表
                 //UpdateWrapper<HrEpmLink> updateLinkWrapper = new UpdateWrapper<>();
                 //updateLinkWrapper.set("mobile1",empModel.mobile).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
                 //updateLinkWrapper.set("email",empModel.email).
-                        //eq("must_phid",hrEpmMain.getPhid());
+                //eq("must_phid",hrEpmMain.getPhid());
                 //hrEpmLinkMapper.update(null,updateLinkWrapper);
-                uipCommonMapper.dynamicSql("update hr_epm_link set mobile1='"+empModel.mobile+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss') where must_phid='"+hrEpmMain.getPhid()+"'");
+                uipCommonMapper.dynamicSql("update hr_epm_link set mobile1='" + empModel.mobile + "',ng_update_dt=to_date('" + DateUtil.dateToString(now, "yyyy-MM-dd HH:mm:ss") + "','yyyy-MM-dd hh24:mi:ss') where must_phid='" + hrEpmMain.getPhid() + "'");
                 //更新操作员表
                 //UpdateWrapper<Fg3User> updateUserWrapper = new UpdateWrapper<>();
                 //updateUserWrapper.set("username",empModel.cname).setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
                 //updateUserWrapper.set("email",empModel.email).set("mobileno",empModel.mobile).
-                        //set("deptid",deptPhid).
-                        //eq("userno",empModel.cno);
+                //set("deptid",deptPhid).
+                //eq("userno",empModel.cno);
                 //fg3UserMapper.update(null,updateUserWrapper);
-                uipCommonMapper.dynamicSql("update fg3_user set username='"+empModel.cname+"',mobileno='"+empModel.mobile+"',deptid='"+deptPhid+"',ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')  where userno='"+empModel.cno+"'");
+                uipCommonMapper.dynamicSql("update fg3_user set username='" + empModel.cname + "',mobileno='" + empModel.mobile + "',deptid='" + deptPhid + "',ng_update_dt=to_date('" + DateUtil.dateToString(now, "yyyy-MM-dd HH:mm:ss") + "','yyyy-MM-dd hh24:mi:ss')  where userno='" + empModel.cno + "'");
                 //更新基础表
                 //UpdateWrapper<HrEpmBase> updateBaseWrapper = new UpdateWrapper<>();
                 //updateBaseWrapper.setSql("ng_update_dt=to_date('"+DateUtil.dateToString(now,"yyyy-MM-dd HH:mm:ss")+"','yyyy-MM-dd hh24:mi:ss')");
@@ -224,14 +223,14 @@ public class EmpService{
                 urlParameters.add(new BasicNameValuePair("ng3_logid", "0"));
                 String i8rv = i8Request.PostFormSync("/HR/Emp/HrEpmMain/save", urlParameters);
                 JSONObject i8rvJson = JSON.parseObject(i8rv);
-                System.out.println("人员i8返回："+i8rvJson.toString());
+                System.out.println("人员i8返回：" + i8rvJson.toString());
                 if (i8rvJson != null && i8rvJson.getJSONObject("mainbase").getString("Status").toLowerCase().equals("success")) {
 
                     //更新操作员表
                     UpdateWrapper<Fg3User> updateUserWrapper = new UpdateWrapper<>();
-                    updateUserWrapper.set("mucpwd","0").
-                            eq("userno",empModel.cno);
-                    fg3UserMapper.update(null,updateUserWrapper);
+                    updateUserWrapper.set("mucpwd", "0").
+                            eq("userno", empModel.cno);
+                    fg3UserMapper.update(null, updateUserWrapper);
 
                     i8ReturnModel.setMessage("新增成功.");
                     i8ReturnModel.setIsOk(true);
@@ -239,15 +238,15 @@ public class EmpService{
                     i8ReturnModel.setErrorCode("S");
                     return i8ReturnModel;
                 } else {
-                    i8ReturnModel.setMessage("新增失败:"+i8rv);
+                    i8ReturnModel.setMessage("新增失败:" + i8rv);
                     i8ReturnModel.setIsOk(false);
                     i8ReturnModel.setCode("1");
                     i8ReturnModel.setErrorCode("E");
                     return i8ReturnModel;
                 }
             }
-        }catch (Exception ex){
-            i8ReturnModel.setMessage("新增异常:"+ex.getMessage());
+        } catch (Exception ex) {
+            i8ReturnModel.setMessage("新增异常:" + ex.getMessage());
             i8ReturnModel.setIsOk(false);
             i8ReturnModel.setCode("1");
             i8ReturnModel.setErrorCode("E");

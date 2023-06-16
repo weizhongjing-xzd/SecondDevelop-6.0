@@ -18,7 +18,7 @@ public class PropHelper {
 
     public String Get(String key) throws IOException {
         String v = env.getProperty(key);
-        if(StringUtils.isEmpty(v)){
+        if (StringUtils.isEmpty(v)) {
             Resource resource = new ClassPathResource("application.yaml");
             Properties props = PropertiesLoaderUtils.loadProperties(resource);
             v = props.getProperty(key);

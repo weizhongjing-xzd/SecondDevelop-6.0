@@ -13,6 +13,6 @@ import javax.annotation.Resource;
  */
 @Resource
 @Mapper
-public interface FgOrgrelatitemMapper  extends BaseMapper<FgOrgrelatitem> {
+public interface FgOrgrelatitemMapper extends BaseMapper<FgOrgrelatitem> {
 
 }
