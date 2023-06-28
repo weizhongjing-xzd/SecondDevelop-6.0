@@ -1,5 +1,6 @@
 package com.newgrand.controller;
 
+import cn.hutool.http.webservice.SoapClient;
 import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -27,6 +28,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.util.Base64;
 
@@ -93,7 +95,9 @@ public class SSOController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid=" + orgid + "&openUrl=" + openUrl + "&urlTitle=" + urlTitle + "&openAlone=" + openAlone;
+//            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid=" + orgid + "&openUrl=" + openUrl + "&urlTitle=" + urlTitle + "&openAlone=" + openAlone;
+            String loginfo = "logid=" + logid + "$@$pwd=" + userPwdStr + "$@$database=" + database.replace("NG", "") + "$@$orgid=" + orgid + "$@$openUrl=" + openUrl + "$@$urlTitle=" + urlTitle + "$@$openAlone=" + openAlone;
+            String url = i8Url + "/sup/NG3WebLogin/SSOLogin?loginfo=" + URLDecoder.decode(useWebservice(loginfo)).replace("$urlcompress$", "");
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }
@@ -182,8 +186,9 @@ public class SSOController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone=" + false;
-            //dbLog.info("wfmsg", "单点返回url：" + url);
+//            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone=" + false;
+            String loginfo = "logid=" + logid + "$@$pwd=" + userPwdStr + "$@$database=" + databaseName.replace("NG", "") + "$@$orgid=" + "$@$openUrl=" + "$@$urlTitle=" + "$@$openAlone=false";
+            String url = i8Url + "/sup/NG3WebLogin/SSOLogin?loginfo=" + URLDecoder.decode(useWebservice(loginfo)).replace("$urlcompress$", "");
             response.sendRedirect(url);
         }
     }
@@ -227,4 +232,28 @@ public class SSOController {
 
     }
 
+    /**
+     * 5.1登录串编码
+     * @param info
+     * @return
+     */
+    public String useWebservice(String info) {
+        //创建soap客户端
+        SoapClient soapclient = SoapClient.create(i8Url + "/i6Service/NGExternalService.asmx")
+                // 设置请求头
+                .header("SOAPAction", "http://tempuri.org/INGExternalService/SSOUrlCompress")
+                //设置调用方法名称以及命名空间
+                .setMethod("SSOUrlCompress", "http://tempuri.org/")
+                .setParam("input", info, false);
+        String result = soapclient.send(false);
+        System.out.println(result);
+        //截取返回
+        int start = result.indexOf("<SSOUrlCompressResult>");
+        int end = result.indexOf("</SSOUrlCompressResult>");
+        if (start == -1 || end == -1) {
+            throw new RuntimeException("请求WS文件没有返回文件");
+        } else {
+            return result.substring(start + ("<SSOUrlCompressResult>").length(), end);
+        }
+    }
 }
