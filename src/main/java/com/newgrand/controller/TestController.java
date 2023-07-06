@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.service.impl.UipLog;
 import com.newgrand.utils.ChangeChinesePinyin;
+import com.newgrand.utils.i8util.EASTokenHelper;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,15 +45,16 @@ public class TestController {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private EASTokenHelper easTokenHelper;
+
 
     @RequestMapping(value = "/getdatatest", method = RequestMethod.GET)
     public @ResponseBody
     Object GetDataTest() throws Exception {
         try{
             JSONObject jo = new JSONObject();
-            jo.put("data","你好");
-            String cname = "陈丽";
-            String pinyin = ChangeChinesePinyin.toPinyin(cname).toUpperCase();
+            jo.put("data",easTokenHelper.GetToken());
 
             return jo;
         }catch (Exception ex){

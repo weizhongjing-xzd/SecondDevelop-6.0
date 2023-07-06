@@ -8,10 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
-import com.newgrand.utils.i8util.EntityConverter;
-import com.newgrand.utils.i8util.HttpHelper;
-import com.newgrand.utils.i8util.I8Request;
-import com.newgrand.utils.i8util.StringHelper;
+import com.newgrand.utils.i8util.*;
 import org.apache.http.Header;
 import org.apache.http.NameValuePair;
 import org.apache.http.entity.StringEntity;
@@ -81,8 +78,14 @@ public class OrgService {
     @Value("${oa.url}")
     private String oaUrl;
 
+    @Value("${eas.url}")
+    private String easUrl;
+
+    @Autowired
+    private EASTokenHelper easTokenHelper;
+
     @Async("asyncServiceExecutor")
-    @Scheduled(cron = "0 0 12,23 * * ?")
+    //@Scheduled(cron = "0 0 12,23 * * ?")
     public void SyncDataScheduled(){
         SyncData("");
     }
@@ -102,63 +105,24 @@ public class OrgService {
                 cal.add(Calendar.DATE,-3);
                 modified = bartDateFormat.format(cal.getTime());
             }
-            JSONObject queryJO = new JSONObject();
+
             JSONObject queryParams = new JSONObject();
-            queryParams.put("modified",modified);
-            queryParams.put("pagesize",9999);
-            queryParams.put("curpage",1);
-            queryJO.put("params",queryParams);
-            StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
+            JSONArray dataJA = new JSONArray();
+            queryParams.put("api","OrgFacade-getBaseUnit");
+            queryParams.put("data",dataJA);
+            StringEntity entity = new StringEntity(queryParams.toJSONString(), Charset.forName("UTF-8"));
             entity.setContentType("application/json");
             Header[] headers = new Header[]{
                     new BasicHeader("Content-Type","application/json")
             };
-            String subcompanyUrl = oaUrl+"/api/hrm/resful/getHrmsubcompanyWithPage";
+            String token = easTokenHelper.GetToken();
+            String subcompanyUrl = easUrl+"/easportal/openapi/api?token="+token;
             String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
+            uipLog.info("orgsync", "同步组织","token:"+token+",返回:"+subcompanyMsg);
             if(!StringUtils.isEmpty(subcompanyMsg)){
                 JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
                 if("1".equals(subcompanyJO.getString("code"))){
-                    JSONObject joData = subcompanyJO.getJSONObject("data");
-                    int totalSize = joData.getIntValue("totalSize");
-                    if(totalSize>0){
-                        JSONArray dataListJA = joData.getJSONArray("dataList");
-                        int count = dataListJA.size();
-                        for(int i=0;i<count;i++){
-                            JSONObject subJO = dataListJA.getJSONObject(i);
-                            OrgInfo orgInfo = new OrgInfo();
-                            String supsubcomid = subJO.getString("supsubcomid");
-                            supsubcomid = StringUtils.isEmpty(supsubcomid)?"0":supsubcomid;
-                            String user_i6pbm = subJO.getString("subcompanycode");
-                            user_i6pbm = StringUtils.isEmpty(user_i6pbm)?"":user_i6pbm;
-                            String fwid = subJO.getString("id");
-                            orgInfo.oname = subJO.getString("subcompanydesc");
-                            if(orgInfo.oname.contains("合作方"))continue;//合作方下面的数据都不同步
-                            orgInfo.ifcorp = "N";
-                            orgInfo.isactive = "1";
-                            orgInfo.orgtype = "N";
-                            orgInfo.ocode = supsubcomid+"."+fwid;
-                            if(orgInfo.oname.contains("公司")){
-                                orgInfo.ifcorp = "Y";
-                                orgInfo.isactive = "1";
-                                orgInfo.orgtype = "Y";
-                                orgInfo.ocode = fwid;
-                            }
-                            orgInfo.parentocode = supsubcomid;
-                            CodeMsg codeMsg = SaveOrg(orgInfo);
-                            if("S".equals(codeMsg.code)){
-                                //更新编码
-                                UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
-                                updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
-                                updateFgOrglistWrapper.set("user_fwid",fwid);
-                                updateFgOrglistWrapper.set("user_fwtype","0");
-                                //初始化同步下 后续不进行同步
-                                //updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
-                                fgOrglistMapper.update(null,updateFgOrglistWrapper);
-                            }
-                            uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
 
-                        }
-                    }
                 }
             }
 
@@ -167,110 +131,6 @@ public class OrgService {
         }
 
     }
-
-    @Async("asyncServiceExecutor")
-    @Scheduled(cron = "0 0 12,23 * * ?")
-    public void syncDeptScheduled(){
-        syncDept("");
-    }
-
-
-    public void syncDept(String modified) {
-        try {
-            if(StringUtils.isEmpty(modified)){
-                Date now = new Date();
-                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                Calendar cal = Calendar.getInstance();
-                cal.setTime(now);
-                cal.add(Calendar.DATE,-3);
-                modified = bartDateFormat.format(cal.getTime());
-            }
-            JSONObject queryJO = new JSONObject();
-            JSONObject queryParams = new JSONObject();
-            queryParams.put("modified",modified);
-            queryParams.put("pagesize",9999);
-            queryParams.put("curpage",1);
-            queryJO.put("params",queryParams);
-            StringEntity entity = new StringEntity(queryJO.toJSONString(), Charset.forName("UTF-8"));
-            entity.setContentType("application/json");
-            Header[] headers = new Header[]{
-                    new BasicHeader("Content-Type","application/json")
-            };
-            String subcompanyUrl = oaUrl+"/api/hrm/resful/getHrmdepartmentWithPage";
-            String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
-            if(!StringUtils.isEmpty(subcompanyMsg)){
-                JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
-                if("1".equals(subcompanyJO.getString("code"))){
-                    JSONObject joData = subcompanyJO.getJSONObject("data");
-                    int totalSize = joData.getIntValue("totalSize");
-                    if(totalSize>0){
-                        JSONArray dataListJA = joData.getJSONArray("dataList");
-                        int count = dataListJA.size();
-                        for(int i=0;i<count;i++){
-                            JSONObject subJO = dataListJA.getJSONObject(i);
-                            OrgInfo orgInfo = new OrgInfo();
-                            String fwid = subJO.getString("id");
-                            orgInfo.oname = subJO.getString("departmentname");
-                            String user_i6pbm = subJO.getString("departmentcode");
-                            user_i6pbm = StringUtils.isEmpty(user_i6pbm)?"":user_i6pbm;
-                            orgInfo.ifcorp = "N";
-                            orgInfo.isactive = "1";
-                            orgInfo.orgtype = "N";
-                            String supdepid = subJO.getString("supdepid");// 上级部门id
-                            String subcompanyid1 = subJO.getString("subcompanyid1");//分部id
-                            if("0".equals(supdepid)||StringUtils.isEmpty(supdepid)){
-                                //查询分部对应i8的数据
-                                QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
-                                queryParentWrapper.eq("user_fwid",subcompanyid1)
-                                        .eq("user_fwtype","0");
-                                List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryParentWrapper);
-                                if(parentFoList==null||parentFoList.size()==0){
-                                    continue;
-                                }
-                                FgOrglist parentFO = parentFoList.get(0);
-                                String parentPhid = parentFO.getPhid();
-                                String parentOrgId = parentFO.getParentOrgid();
-                                orgInfo.parentocode = parentFO.getOcode();
-                                orgInfo.ocode = parentFO.getOcode()+"."+fwid;
-                            }else{
-                                //查询上级部门对应i8的数据
-                                QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
-                                queryParentWrapper.eq("user_fwid",supdepid)
-                                        .eq("user_fwtype","1");
-                                List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryParentWrapper);
-                                if(parentFoList==null||parentFoList.size()==0){
-                                    continue;
-                                }
-                                FgOrglist parentFO = parentFoList.get(0);
-                                String parentPhid = parentFO.getPhid();
-                                String parentOrgId = parentFO.getParentOrgid();
-                                orgInfo.parentocode = parentFO.getOcode();
-                                orgInfo.ocode = parentFO.getOcode()+"."+fwid;
-                            }
-
-                            CodeMsg codeMsg = SaveOrg(orgInfo);
-                            if("S".equals(codeMsg.code)){
-                                //更新编码
-                                UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
-                                updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
-                                updateFgOrglistWrapper.set("user_fwid",fwid);
-                                updateFgOrglistWrapper.set("user_fwtype","1");
-                                //初始化同步下 后续不进行同步
-                                //updateFgOrglistWrapper.set("user_i6pbm",user_i6pbm);
-                                fgOrglistMapper.update(null,updateFgOrglistWrapper);
-                            }
-                            uipLog.info("orgsync", "同步组织","code:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
-
-                        }
-                    }
-                }
-            }
-
-        }catch (Exception ex){
-            uipLog.error("orgsync", "同步组织","同步异常:"+ex.getMessage());
-        }
-    }
-
 
     public CodeMsg SaveOrg(OrgInfo orgInfo){
         CodeMsg codeMsg = new CodeMsg();

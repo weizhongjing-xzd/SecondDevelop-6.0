@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /Huangma
+    context-path: /Sdra
     # 端口号
   port: 18080
 

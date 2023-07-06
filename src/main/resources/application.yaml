@@ -58,7 +58,7 @@ server:
   port: 18080
   servlet:
     # 应用的访问路径
-    context-path: /Huangma
+    context-path: /Sdra
   #tomcat
   tomcat:
     # Maximum number of connections that the server accepts and processes at any given time.\
