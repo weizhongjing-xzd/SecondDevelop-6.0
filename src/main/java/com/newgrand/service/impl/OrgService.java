@@ -115,7 +115,8 @@ public class OrgService {
             Header[] headers = new Header[]{
                     new BasicHeader("Content-Type","application/json")
             };
-            String token = easTokenHelper.GetToken();
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info("orgsync", "同步组织","token:"+token);
             String subcompanyUrl = easUrl+"/easportal/openapi/api?token="+token;
             String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
             uipLog.info("orgsync", "同步组织","token:"+token+",返回:"+subcompanyMsg);
