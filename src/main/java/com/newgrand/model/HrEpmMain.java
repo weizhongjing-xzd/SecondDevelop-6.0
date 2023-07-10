@@ -58,12 +58,4 @@ public class HrEpmMain implements Serializable {
     @TableField(value = "mobileno",exist = false)
     private String mobileno;
 
-    @TableField("user_fwworkcode")
-    private String userFwworkcode;
-
-    @TableField("user_fwlogid")
-    private String userFwlogid;
-
-    @TableField("user_fwid")
-    private String userFwid;
 }

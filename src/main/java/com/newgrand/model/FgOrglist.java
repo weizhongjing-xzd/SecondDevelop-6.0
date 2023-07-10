@@ -53,12 +53,6 @@ public class FgOrglist implements Serializable {
     @TableField("ng_update_dt")
     private String ngUpdateDt;
 
-    @TableField("user_fwid")
-    private String userFwid;
-
-    @TableField("user_fwtype")
-    private String userFwtype;
-
-    @TableField("user_i6pbm")
-    private String userI6pbm;
+    @TableField("user_easid")
+    private String userEasid;
 }

@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
+import com.newgrand.service.HROrgDeptSerice;
 import com.newgrand.utils.i8util.*;
 import org.apache.http.Header;
 import org.apache.http.NameValuePair;
@@ -84,6 +85,13 @@ public class OrgService {
     @Autowired
     private EASTokenHelper easTokenHelper;
 
+    @Autowired
+    private HROrgDeptSerice hrOrgDeptSerice;
+
+    @Autowired
+    private HROrgDeptMapper hrOrgDeptMapper;
+
+
     @Async("asyncServiceExecutor")
     //@Scheduled(cron = "0 0 12,23 * * ?")
     public void SyncDataScheduled(){
@@ -106,6 +114,9 @@ public class OrgService {
                 modified = bartDateFormat.format(cal.getTime());
             }
 
+            //查询金蝶的组织部门信息 金蝶返回的数据不是按上下级排序返回的
+            uipCommonMapper.dynamicSql("TRUNCATE TABLE hrorgdept");//先清空中间表数据
+
             JSONObject queryParams = new JSONObject();
             JSONArray dataJA = new JSONArray();
             queryParams.put("api","OrgFacade-getBaseUnit");
@@ -120,13 +131,75 @@ public class OrgService {
             String subcompanyUrl = easUrl+"/easportal/openapi/api?token="+token;
             String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
             uipLog.info("orgsync", "同步组织","token:"+token+",返回:"+subcompanyMsg);
+            List<HROrgDept> hrOrgDepts = new ArrayList<>();
             if(!StringUtils.isEmpty(subcompanyMsg)){
                 JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
-                if("1".equals(subcompanyJO.getString("code"))){
+                if("0".equals(subcompanyJO.getString("errCode"))){
+                    String data = subcompanyJO.getString("data");
+                    data = data.replace("\\","");
+                    JSONObject dataJO = JSONObject.parseObject(data);
+                    JSONArray resultJA = dataJO.getJSONArray("result");
+                    int count = resultJA.size();
 
+                    for(int i=0;i<count;i++){
+                        JSONObject item = resultJA.getJSONObject(i);
+                        boolean isadminorgunit = item.getBooleanValue("isadminorgunit");//行政组织
+                        if(!isadminorgunit) continue;
+                        String laytype = item.getString("laytype");
+                        String orgtype = "Y";
+
+                        if("集团".equals(laytype)||"公司".equals(laytype)){
+                            orgtype = "Y";
+                        }else{
+                            orgtype = "N";
+                        }
+                        String isactive = "1";
+                        HROrgDept nccOrgDept = HROrgDept.builder()
+                                .pk(item.getString("id"))
+                                .code(item.getString("number"))
+                                .name(item.getString("name"))
+                                .pkfather(item.getString("parentadminid"))
+                                .isactive(isactive)
+                                .orgtype(orgtype)
+                                .build();
+                        hrOrgDepts.add(nccOrgDept);
+                    }
+                    //批量保存方法  存入中间表
+                    hrOrgDeptSerice.saveBatch(hrOrgDepts);
                 }
             }
-
+            List<HROrgDept> hrOrgDeptList = hrOrgDeptMapper.getData("select * from hrorgdepttree");
+            if(hrOrgDeptList!=null&&hrOrgDeptList.size()>0){
+                int count = hrOrgDeptList.size();
+                for(int i=0;i<count;i++){
+                    HROrgDept hrOrgDept = hrOrgDeptList.get(i);
+                    OrgInfo orgInfo = new OrgInfo();
+                    orgInfo.ocode = hrOrgDept.getCode();
+                    orgInfo.oname = hrOrgDept.getName();
+                    orgInfo.ifcorp = hrOrgDept.getOrgtype();
+                    orgInfo.orgtype = hrOrgDept.getOrgtype();
+                    String pkfather = hrOrgDept.getPkfather();
+                    //查询上级编码
+                    QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
+                    queryParentWrapper.eq("user_easid",pkfather);
+                    List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryParentWrapper);
+                    if(parentFoList==null||parentFoList.size()==0){
+                        uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+pkfather+"未同步");
+                        continue;
+                    }
+                    FgOrglist parentFo = parentFoList.get(0);
+                    orgInfo.parentocode = parentFo.getOcode();
+                    CodeMsg codeMsg = SaveOrg(orgInfo);
+                    if("S".equals(codeMsg.code)){
+                        //更新编码
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("ocode", orgInfo.ocode);
+                        updateWrapper.set("user_easid",hrOrgDept.getPk());
+                        fgOrglistMapper.update(null,updateWrapper);
+                    }
+                    uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
+                }
+            }
         }catch (Exception ex){
             uipLog.error("orgsync", "同步组织","同步异常:"+ex.getMessage());
         }
