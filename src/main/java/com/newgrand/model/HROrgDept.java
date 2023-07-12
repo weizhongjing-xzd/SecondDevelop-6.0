@@ -19,10 +19,13 @@ import java.io.Serializable;
 public class HROrgDept implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    @TableId("uuid")
+    private String uuid;
+
     /**
      * 主键  可以是第三方主键 或者是编码
      */
-    @TableId("pk")
+    @TableField("pk")
     private String pk;
     /**
      * 编码
@@ -68,4 +71,8 @@ public class HROrgDept implements Serializable {
      */
     @TableField("showorder")
     private String showorder;
+
+    @TableField("user_br_id")
+    private String userBrId;
+
 }

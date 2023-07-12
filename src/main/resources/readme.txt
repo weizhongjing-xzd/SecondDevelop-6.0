@@ -1,14 +1,19 @@
+
 CREATE TABLE hrorgdept
 (
-	pk varchar2(100) PRIMARY key,
-	code varchar2(20),
-	name varchar2(300),
-	codevalue varchar2(300),
-	pkfather varchar2(100),
-	codefather varchar2(100),
-	isactive varchar2(2),
-	orgtype varchar2(2)
+    uuid varchar(100) PRIMARY key,
+	pk varchar(100),
+	code varchar(100),
+	name varchar(300),
+	codevalue varchar(300),
+	pkfather varchar(100),
+	codefather varchar(100),
+	isactive varchar(2),
+	orgtype varchar(2),
+	showorder varchar(2),
+	user_br_id varchar(100)
 )
+
 
 drop view hrorgdepttree;
 create view hrorgdepttree

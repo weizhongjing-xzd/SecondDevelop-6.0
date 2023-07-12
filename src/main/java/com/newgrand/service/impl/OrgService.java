@@ -104,6 +104,7 @@ public class OrgService {
 
 
     public void SyncData(String modified){
+        String oname = "";
         try {
             if(StringUtils.isEmpty(modified)){
                 Date now = new Date();
@@ -132,11 +133,12 @@ public class OrgService {
             String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
             uipLog.info("orgsync", "同步组织","token:"+token+",返回:"+subcompanyMsg);
             List<HROrgDept> hrOrgDepts = new ArrayList<>();
+
             if(!StringUtils.isEmpty(subcompanyMsg)){
                 JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
                 if("0".equals(subcompanyJO.getString("errCode"))){
                     String data = subcompanyJO.getString("data");
-                    data = data.replace("\\","");
+                    //data = data.replace("\\","");
                     JSONObject dataJO = JSONObject.parseObject(data);
                     JSONArray resultJA = dataJO.getJSONArray("result");
                     int count = resultJA.size();
@@ -145,6 +147,12 @@ public class OrgService {
                         JSONObject item = resultJA.getJSONObject(i);
                         boolean isadminorgunit = item.getBooleanValue("isadminorgunit");//行政组织
                         if(!isadminorgunit) continue;
+                        String isactive = "1";
+                        if(item.containsKey("isousealup")){
+                            boolean isousealup = item.getBooleanValue("isousealup");// 是否封存 false否、true是
+                            if(isousealup) isactive = "0";
+                        }
+
                         String laytype = item.getString("laytype");
                         String orgtype = "Y";
 
@@ -153,16 +161,18 @@ public class OrgService {
                         }else{
                             orgtype = "N";
                         }
-                        String isactive = "1";
-                        HROrgDept nccOrgDept = HROrgDept.builder()
+                        oname = item.getString("name");
+                        HROrgDept hrOrgDept = HROrgDept.builder()
+                                .uuid(UUID.randomUUID().toString())
                                 .pk(item.getString("id"))
                                 .code(item.getString("number"))
-                                .name(item.getString("name"))
+                                .name(oname)
                                 .pkfather(item.getString("parentadminid"))
                                 .isactive(isactive)
-                                .orgtype(orgtype)
+                                .orgtype(orgtype).userBrId(item.getString("bgorgnumber"))
                                 .build();
-                        hrOrgDepts.add(nccOrgDept);
+                        //hrOrgDeptMapper.insert(hrOrgDept);
+                        hrOrgDepts.add(hrOrgDept);
                     }
                     //批量保存方法  存入中间表
                     hrOrgDeptSerice.saveBatch(hrOrgDepts);
@@ -179,6 +189,7 @@ public class OrgService {
                     orgInfo.ifcorp = hrOrgDept.getOrgtype();
                     orgInfo.orgtype = hrOrgDept.getOrgtype();
                     String pkfather = hrOrgDept.getPkfather();
+                    orgInfo.isactive = hrOrgDept.getIsactive();
                     //查询上级编码
                     QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
                     queryParentWrapper.eq("user_easid",pkfather);
@@ -190,18 +201,22 @@ public class OrgService {
                     FgOrglist parentFo = parentFoList.get(0);
                     orgInfo.parentocode = parentFo.getOcode();
                     CodeMsg codeMsg = SaveOrg(orgInfo);
+
                     if("S".equals(codeMsg.code)){
                         //更新编码
+                        String user_br_id = hrOrgDept.getUserBrId();
+                        user_br_id = StringUtils.isEmpty(user_br_id)?"":user_br_id;
                         UpdateWrapper updateWrapper = new UpdateWrapper();
                         updateWrapper.eq("ocode", orgInfo.ocode);
                         updateWrapper.set("user_easid",hrOrgDept.getPk());
+                        updateWrapper.set("user_br_id",user_br_id);
                         fgOrglistMapper.update(null,updateWrapper);
                     }
                     uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
                 }
             }
         }catch (Exception ex){
-            uipLog.error("orgsync", "同步组织","同步异常:"+ex.getMessage());
+            uipLog.error("orgsync", "同步组织","同步组织："+oname+"异常:"+ex.getMessage());
         }
 
     }
@@ -298,13 +313,21 @@ public class OrgService {
                     orgModel.orgtype = systemOrgType;
                     orgModel.curPhId = BeloCuid;
                     orgModel.parentPhId = parentOrg;
+                    if("1".equals(orgInfo.isactive)){
+                        AddTreeMsg addTreeMsg = AddTree(orgModel, newphId, "lg", RelatLgPhid);
+                        uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                        addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
+                        uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                        addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
+                        uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                    }else{
+                        UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                        updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                        updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
+                        fgOrglistMapper.update(null,updateFgOrglistWrapper);
 
-                    AddTreeMsg addTreeMsg = AddTree(orgModel, newphId, "lg", RelatLgPhid);
-                    uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
-                    uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
-                    uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+
+                    }
 
                     codeMsg.code = "S";
                     codeMsg.msg = "保存成功";
@@ -357,14 +380,14 @@ public class OrgService {
                     String orgPhid1 = foList.get(0).getPhid();
                     AddTreeMsg addTreeMsg = AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
                     uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    AddTree(orgModel, orgPhid1, "18", Relat18Phid);
+                    addTreeMsg = AddTree(orgModel, orgPhid1, "18", Relat18Phid);
                     uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                    addTreeMsg = AddTree(orgModel, orgPhid1, "23", Relat23Phid);
                     uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                 }else{
                     //移除组织树上的节点
                     QueryWrapper<FgOrgrelatitem> queryOcodeWrapper = new QueryWrapper<>();
-                    queryOcodeWrapper.eq("ocode",orgInfo.parentocode);
+                    queryOcodeWrapper.eq("ocode",orgInfo.ocode);
                     fgOrgrelatitemMapper.delete(queryOcodeWrapper);
                 }
 
@@ -497,13 +520,13 @@ public class OrgService {
                     nodedataDict.put("depth", "");
                     nodedataDict.put("BelongCuid", treeNode.curPhId);//所属单元
                     if (treeNode.OrgType.equals("DEPT")) {
-                        nodedataDict.put("SystemOrgType", "DEPT");//组织ORG,部门DEPT
+                        nodedataDict.put("SystemOrgtype", "DEPT");//组织ORG,部门DEPT
                     } else {
-                        nodedataDict.put("SystemOrgType", "ORG");//组织ORG,部门DEPT
+                        nodedataDict.put("SystemOrgtype", "ORG");//组织ORG,部门DEPT
                     }
                     nodedataDictList.add(nodedataDict);
                     String orgrelatfromStr = "{\"form\":{\"key\":\"PhId\",\"modifiedRow\":{\"RelatId\":\"\",\"RelatName\":\"\",\"EbDt\":\"\",\"EeDt\":\"\",\"Descript\":\"\",\"AttrCode\":\"\",\"ShowModel\":\"Y\",\"PhId\":\"\",\"key\":\"\"}}}";
-                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgType\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
+                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgtype\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
 
                     List<NameValuePair> urlParameters = new ArrayList<>();
                     urlParameters.add(new BasicNameValuePair("orgrelatfromData", entityConverter.SetFieldForm(orgrelatfromStr, orgrelatfromDataDict)));

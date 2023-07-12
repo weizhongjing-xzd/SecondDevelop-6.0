@@ -32,4 +32,14 @@ public class EmpController {
         }
         return null;
     }
+    @RequestMapping(value = "/syncEmpStation", method = RequestMethod.GET)
+    public @ResponseBody
+    Object SyncEmpStation(String modified) throws Exception {
+        try{
+            empService.SyncStation(modified);
+            return null;
+        }catch (Exception ex){
+        }
+        return null;
+    }
 }

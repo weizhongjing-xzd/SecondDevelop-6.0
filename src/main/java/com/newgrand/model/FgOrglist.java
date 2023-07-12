@@ -55,4 +55,7 @@ public class FgOrglist implements Serializable {
 
     @TableField("user_easid")
     private String userEasid;
+
+    @TableField("user_br_id")
+    private String userBrId;
 }

@@ -70,6 +70,11 @@ public class EmpService{
     private String oaUrl;
     @Value("${eas.url}")
     private String easUrl;
+    @Autowired
+    private FgOgmStationMapper fgOgmStationMapper;
+
+    @Autowired
+    private HrEpmStationMapper hrEpmStationMapper;
 
     @Async("asyncServiceExecutor")
     @Scheduled(cron = "0 0 12,23 * * ?")
@@ -110,7 +115,7 @@ public class EmpService{
                 JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
                 if("0".equals(subcompanyJO.getString("errCode"))){
                     String data = subcompanyJO.getString("data");
-                    data = data.replace("\\","");
+                    //data = data.replace("\\","");
                     JSONObject dataJO = JSONObject.parseObject(data);
                     JSONArray resultJA = dataJO.getJSONArray("result");
                     int count = resultJA.size();
@@ -120,6 +125,10 @@ public class EmpService{
                         EmpModel empModel = new EmpModel();
                         String sex = item.getString("sex");
                         empModel.cno = item.getString("loginid");
+                        String cdt = item.getString("enterDate");
+                        if(!StringUtils.isEmpty(cdt)&&cdt.length()>10){
+                            empModel.cdt = cdt.substring(0,10);
+                        }
                         String departmentid = item.getString("dept_id");
                         QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
                         queryDeptWrapper.eq("user_easid",departmentid);
@@ -184,15 +193,11 @@ public class EmpService{
 
                         I8ReturnModel codeMsg = saveEmp(empModel);
                         if("S".equals(codeMsg.getErrorCode())){
-                            /*
+                            String easuser_id = item.getString("easuser_id");
                             UpdateWrapper updateWrapper = new UpdateWrapper();
-                            updateWrapper.eq("cno", cno);
-                            updateWrapper.set("user_fwworkcode",workcode);
-                            updateWrapper.set("user_fwlogid",loginid);
-                            updateWrapper.set("user_fwid",id);
+                            updateWrapper.eq("cno", empModel.cno);
+                            updateWrapper.set("user_easid",easuser_id);
                             hrEpmMainMapper.update(null,updateWrapper);
-
-                             */
                         }
                         uipLog.info("empsync", "同步人员","cno:"+empModel.cno+",名称:"+empModel.cname+",同步返回:"+JSON.toJSONString(codeMsg));
 
@@ -258,7 +263,7 @@ public class EmpService{
                 //更新员工表
                 UpdateWrapper<HrEpmMain> updateEmpWrapper = new UpdateWrapper<>();
                 updateEmpWrapper.set("cname",empModel.cname).set("ng_update_dt",now);
-                updateEmpWrapper.set("sexno",empModel.sexno).
+                updateEmpWrapper.set("sexno",empModel.sexno).set("cdt",empModel.cdt).
                         set("cboo",deptOrgPhid).set("dept",deptPhid).
                         set("cardno",empModel.cardno).set("empstatus",empModel.empstatus).
                         eq("cno",empModel.cno);
@@ -306,6 +311,7 @@ public class EmpService{
                 mapInfo.put("CBoo", deptOrgPhid);
                 mapInfo.put("Mobile1", empModel.mobile);
                 mapInfo.put("Email", empModel.email);
+                mapInfo.put("CDt",empModel.cdt);
 
                 urlParameters.add(new BasicNameValuePair("mstformData", entityConverter.SetFieldForm(epmMstformData, mapInfo)));
 
@@ -345,6 +351,108 @@ public class EmpService{
             i8ReturnModel.setCode("1");
             i8ReturnModel.setErrorCode("E");
             return i8ReturnModel;
+        }
+    }
+
+    public void SyncStation(String modified) {
+        try {
+            if(StringUtils.isEmpty(modified)){
+                Date now = new Date();
+                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(now);
+                cal.add(Calendar.DATE,-3);
+                modified = bartDateFormat.format(cal.getTime());
+            }
+            JSONObject queryParams = new JSONObject();
+            JSONArray dataJA = new JSONArray();
+            queryParams.put("api","OrgFacade-getPersonPosition");
+            queryParams.put("data",dataJA);
+            StringEntity entity = new StringEntity(queryParams.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info("empstationsync", "同步人员","token:"+token);
+            String subcompanyUrl = easUrl+"/easportal/openapi/api?token="+token;
+            String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
+            uipLog.info("empstationsync", "同步人员","token:"+token+",返回:"+subcompanyMsg);
+            if(!StringUtils.isEmpty(subcompanyMsg)){
+                JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
+                if("0".equals(subcompanyJO.getString("errCode"))){
+                    String data = subcompanyJO.getString("data");
+                    //data = data.replace("\\","");
+                    JSONObject dataJO = JSONObject.parseObject(data);
+                    JSONArray resultJA = dataJO.getJSONArray("result");
+                    int count = resultJA.size();
+                    for(int i=0;i<count;i++){
+                        JSONObject item = resultJA.getJSONObject(i);
+                        String isprimary = item.getString("isprimary");//0：兼职，1：主要任职，3：无
+                        if(!"1".equals(isprimary)) continue;
+                        String position_id = item.getString("position_id");
+                        String user_id = item.getString("user_id");
+
+                        QueryWrapper<FgOgmStation> queryWrapper = new QueryWrapper<>();
+                        queryWrapper.eq("user_easid", position_id);
+                        List<FgOgmStation> fgOgmStations = fgOgmStationMapper.selectList(queryWrapper);
+                        if (fgOgmStations == null || fgOgmStations.size() == 0) {
+                            uipLog.info("empstationsync", "同步人员","position_id:"+position_id+",岗位不存在");
+                            continue;
+                        }
+                        FgOgmStation fgOgmStation = fgOgmStations.get(0);
+                        String stationPhid = fgOgmStation.getPhid();
+
+                        QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
+                        hrEpmMainQueryWrapper.eq("user_easid",user_id);
+                        List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
+                        if(hrEpmMainList==null||hrEpmMainList.size()==0){
+                            uipLog.info("empstationsync", "同步人员","user_id:"+user_id+",人员不存在");
+                            continue;
+                        }
+                        HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+
+                        QueryWrapper<HrEpmStation> hrEpmStationQueryWrapper = new QueryWrapper<>();
+                        hrEpmStationQueryWrapper.eq("assigntype","0")
+                                .eq("must_phid",hrEpmMain.getPhid())
+                                .eq("station",stationPhid);
+                        List<HrEpmStation> hrEpmStationList = hrEpmStationMapper.selectList(hrEpmStationQueryWrapper);
+                        if(hrEpmStationList==null||hrEpmStationList.size()==0){
+                            JSONArray phidMstJA = i8Request.GetPhids("phid","hr_epm_station","1");
+                            if(phidMstJA==null){
+                                //未获取到主键信息
+                                uipLog.info("empstationsync", "同步人员","user_id:"+user_id+",未获取到主表主键信息");
+                                continue;
+                            }
+                            String phidMst = phidMstJA.getString(0);
+                            HrEpmStation hrEpmStation = HrEpmStation.builder()
+                                    .phid(phidMst).ccode(hrEpmMain.getPhid()).must_phid(hrEpmMain.getPhid())
+                                    .systype("0").assigntype("0").station(stationPhid).lineid("1").bdt(hrEpmMain.getCdt()).position(fgOgmStation.getPhid())
+                                    .dept(hrEpmMain.getDept()).cur_orgid(hrEpmMain.getCboo()).creator("0").editor("0").ng_insert_dt(new Date()).ng_update_dt(new Date())
+                                    .ng_record_ver("1").cboo(hrEpmMain.getCboo())
+                                    .build();
+                            hrEpmStationMapper.insert(hrEpmStation);
+                        }else {
+                            HrEpmStation hrEpmStation = hrEpmStationList.get(0);
+
+                            UpdateWrapper<HrEpmStation> updateEmpWrapper = new UpdateWrapper<>();
+                            updateEmpWrapper.set("station",stationPhid)
+                                    .set("position",fgOgmStation.getPhid())
+                                    .set("dept",hrEpmMain.getDept()).set("cboo",hrEpmMain.getCboo()).
+                                    eq("phid",hrEpmStation.getPhid());
+                            hrEpmStationMapper.update(null,updateEmpWrapper);
+                        }
+
+                        UpdateWrapper<HrEpmBase> updateBaseWrapper = new UpdateWrapper<>();
+                        updateBaseWrapper.set("station",stationPhid)
+                                .set("position",fgOgmStation.getPhid())
+                                 .eq("must_phid",hrEpmMain.getPhid());
+                        hrEpmBaseMapper.update(null,updateBaseWrapper);
+                    }
+                }
+            }
+        }catch (Exception ex){
+            uipLog.error("empstationsync", "同步人员","同步异常:"+ex.getMessage());
         }
     }
 }

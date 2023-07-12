@@ -1,0 +1,263 @@
+package com.newgrand.service.impl;
+
+import com.alibaba.druid.util.StringUtils;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.newgrand.domain.dbo.StationInfo;
+import com.newgrand.mapper.*;
+import com.newgrand.model.*;
+import com.newgrand.service.HROrgDeptSerice;
+import com.newgrand.service.HRStationSerice;
+import com.newgrand.utils.i8util.EASTokenHelper;
+import com.newgrand.utils.i8util.EntityConverter;
+import com.newgrand.utils.i8util.HttpHelper;
+import com.newgrand.utils.i8util.I8Request;
+import org.apache.http.Header;
+import org.apache.http.NameValuePair;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.message.BasicHeader;
+import org.apache.http.message.BasicNameValuePair;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.Charset;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+/**
+ * @Author: zhanglixin
+ * @Data: 2023/7/12 13:37
+ * @Description: TODO
+ */
+@Service
+public class StationService {
+    @Autowired
+    private UIPCommonMapper uipCommonMapper;
+    @Autowired
+    private I8Request i8Request;
+
+    @Autowired
+    private EntityConverter entityConverter;
+
+
+    @Autowired
+    private UipLog uipLog;
+
+    @Autowired
+    private FgOrglistMapper fgOrglistMapper;
+
+    @Autowired
+    private FgOgmStationMapper fgOgmStationMapper;
+
+    @Autowired
+    private Fg3EnterpriseMapper fg3EnterpriseMapper;
+
+    private static  String stationMstFormStr = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"CNo\":\"\",\"CName\":\"\",\"OtherCName\":\"\",\"StationKind\":\"\",\"PositionCode\":\"\",\"Cboo\":\"\",\"StationLevel\":\"\",\"Actor\":\"\",\"StationEmp\":\"\",\"PCode\":\"\",\"ChildPhId\":\"\",\"JobClass\":\"0\",\"Profession\":\"0\",\"CDescript\":\"\",\"PositionGrade_Name\":\"\",\"PositionLevel_Name\":\"\",\"StationLevelForPos_Name\":\"\",\"PhId\":\"\",\"EnableFlg\":\"1\",\"Usesta\":\"0\",\"CStatus\":\"\",\"CUser\":\"\",\"OldActor\":\"\",\"Attachment\":\"\",\"key\":\"\"}}}";
+
+
+    @Value("${oa.url}")
+    private String oaUrl;
+
+    @Value("${eas.url}")
+    private String easUrl;
+    @Value("${i8.PositionCode}")
+    private String PositionCode;
+
+    @Autowired
+    private HRStationSerice hrStationSerice;
+
+    @Autowired
+    private HRStationMapper hrStationMapper;
+    @Autowired
+    private EASTokenHelper easTokenHelper;
+
+    public void SyncData(String modified) {
+        String oname = "";
+        try {
+            if(StringUtils.isEmpty(modified)){
+                Date now = new Date();
+                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(now);
+                cal.add(Calendar.DATE,-3);
+                modified = bartDateFormat.format(cal.getTime());
+            }
+
+            JSONObject queryParams = new JSONObject();
+            JSONArray dataJA = new JSONArray();
+            queryParams.put("api","OrgFacade-getPosition");
+            queryParams.put("data",dataJA);
+            StringEntity entity = new StringEntity(queryParams.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info("stationsync", "同步岗位","token:"+token);
+            String subcompanyUrl = easUrl+"/easportal/openapi/api?token="+token;
+            String subcompanyMsg = HttpHelper.Post(subcompanyUrl,entity,headers);
+            uipLog.info("stationsync", "同步岗位","token:"+token+",返回:"+subcompanyMsg);
+            if(!StringUtils.isEmpty(subcompanyMsg)){
+                JSONObject subcompanyJO = JSONObject.parseObject(subcompanyMsg);
+                if("0".equals(subcompanyJO.getString("errCode"))){
+                    String data = subcompanyJO.getString("data");
+                    //data = data.replace("\\","");
+                    JSONObject dataJO = JSONObject.parseObject(data);
+                    JSONArray resultJA = dataJO.getJSONArray("result");
+                    int count = resultJA.size();
+                    List<HRStation> hrStationList = new ArrayList<>();
+                    for(int i=0;i<count;i++){
+                        JSONObject item = resultJA.getJSONObject(i);
+                        String parent_id = item.getString("parent_id");
+                        String eas_id = item.getString("eas_id");
+                        if(StringUtils.isEmpty(parent_id)||parent_id.equals(eas_id)){
+                            parent_id = "";
+                        }
+                        HRStation hrStation = HRStation.builder()
+                                .uuid(UUID.randomUUID().toString())
+                                .pk(item.getString("eas_id"))
+                                .code(item.getString("fnumber"))
+                                .name(item.getString("Name"))
+                                .deptid(item.getString("dept_id"))
+                                .pkfather(parent_id)
+                                .build();
+
+                        hrStationList.add(hrStation);
+
+
+                        StationInfo stationInfo = new StationInfo();
+                        stationInfo.cname = item.getString("Name");
+                        stationInfo.cno = item.getString("fnumber");
+                        String dept_id = item.getString("dept_id");
+                        QueryWrapper<FgOrglist> queryIsExistWrapper = new QueryWrapper<>();
+                        queryIsExistWrapper.eq("user_easid",dept_id);
+                        List<FgOrglist> foList = fgOrglistMapper.selectList(queryIsExistWrapper);
+                        if(foList==null||foList.size()==0) {
+                            uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",部门未找到.");
+                            continue;
+                        }
+                        FgOrglist fgOrglist = foList.get(0);
+                        stationInfo.deptcode =fgOrglist.getOcode();
+
+
+
+                        if(StringUtils.isEmpty(parent_id)||parent_id.equals(eas_id)){
+                            stationInfo.parentCode = "";
+                        }else{
+                            QueryWrapper<FgOgmStation> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("user_easid", parent_id);
+                            List<FgOgmStation> parentFo = fgOgmStationMapper.selectList(queryWrapper);
+                            if (parentFo == null || parentFo.size() == 0) {
+                                uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",上级岗位:"+parent_id+"未找到.");
+                                continue;
+                            }
+                            FgOgmStation fgOgmStation = parentFo.get(0);
+                            stationInfo.parentCode = fgOgmStation.getCno();
+                        }
+                        CodeMsg codeMsg = SaveStation(stationInfo);
+
+                        if("S".equals(codeMsg.code)){
+                            //更新编码
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("cno", stationInfo.cno);
+                            updateWrapper.set("user_easid",eas_id);
+                            fgOgmStationMapper.update(null,updateWrapper);
+                        }
+                        uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",同步返回:"+ JSON.toJSONString(codeMsg));
+
+
+                    }
+                    hrStationSerice.saveBatch(hrStationList);
+                }
+            }
+
+
+        }catch (Exception ex){
+            uipLog.error("stationsync", "同步岗位","同步组织："+oname+"异常:"+ex.getMessage());
+        }
+    }
+
+    public CodeMsg SaveStation(StationInfo stationInfo) {
+        CodeMsg codeMsg = new CodeMsg();
+        try {
+            QueryWrapper<FgOrglist> queryOcodeWrapper = new QueryWrapper<>();
+            queryOcodeWrapper.eq("ocode", stationInfo.deptcode);
+            List<FgOrglist> parentFoList = fgOrglistMapper.selectList(queryOcodeWrapper);
+            if (parentFoList == null || parentFoList.size() == 0) {
+                codeMsg.code = "E";
+                codeMsg.msg = "部门不存在";
+                return codeMsg;
+            }
+            //String parentOrg = "";
+            FgOrglist dept = parentFoList.get(0);
+            String PCode = "";
+            if(!StringUtils.isEmpty(stationInfo.getParentCode())){
+                QueryWrapper<FgOgmStation> queryWrapper = new QueryWrapper<>();
+                queryWrapper.eq("cno", stationInfo.getParentCode());
+                List<FgOgmStation> parentFo = fgOgmStationMapper.selectList(queryWrapper);
+                if (parentFo == null || parentFo.size() == 0) {
+                    codeMsg.code = "E";
+                    codeMsg.msg = "上级岗位不存在";
+                    return codeMsg;
+                }
+                FgOgmStation fgOgmStation = parentFo.get(0);
+                PCode = fgOgmStation.getPhid();
+            }
+
+
+            QueryWrapper<FgOgmStation> queryIsExistWrapper = new QueryWrapper<>();
+            queryIsExistWrapper.eq("cno", stationInfo.cno);
+            List<FgOgmStation> foList = fgOgmStationMapper.selectList(queryIsExistWrapper);
+            if (foList == null || foList.size() == 0) {
+                //新增
+                List<NameValuePair> urlParameters = new ArrayList<>();
+                HashMap<String, Object> mapInfo = new HashMap<>();
+                mapInfo.put("CNo", stationInfo.cno);
+                mapInfo.put("CName", stationInfo.cname);
+                mapInfo.put("PositionCode", PositionCode);
+                mapInfo.put("Cboo", dept.getPhid());
+                mapInfo.put("CStatus", "2");
+                mapInfo.put("PCode",PCode);
+                urlParameters.add(new BasicNameValuePair("mstformData", entityConverter.SetFieldForm(stationMstFormStr, mapInfo)));
+                urlParameters.add(new BasicNameValuePair("attachGuid", ""));
+                String i8rv = i8Request.PostFormSync("/HR/Affairs/HrAffairsStation/save", urlParameters);
+                //uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+i8rv);
+                if (org.apache.commons.lang3.StringUtils.isEmpty(i8rv)) {
+                    codeMsg.code = "E";
+                    codeMsg.msg = "调用i8的岗位信息接口返回为空";
+                    return codeMsg;
+                }
+                JSONObject i8rvJson = JSONObject.parseObject(i8rv);
+                if (i8rvJson.getString("Status").equals("success")) {
+                    String newphId = i8rvJson.getJSONArray("KeyCodes").getString(0);
+                    codeMsg.code = "S";
+                    codeMsg.msg = "保存成功";
+                }else{
+                    codeMsg.code = "E";
+                    codeMsg.msg = "保存岗位信息失败:" + i8rv;
+                }
+
+            } else {
+                //更新
+                UpdateWrapper<FgOgmStation> ogmStationUpdateWrapper = new UpdateWrapper<>();
+                ogmStationUpdateWrapper.eq("cno", stationInfo.cno);
+                ogmStationUpdateWrapper.set("ng_update_dt", new Date());
+                ogmStationUpdateWrapper.set("cname", stationInfo.cname);
+                ogmStationUpdateWrapper.set("pcode",PCode);
+                fgOgmStationMapper.update(null, ogmStationUpdateWrapper);
+
+                codeMsg.code = "S";
+                codeMsg.msg = "修改成功";
+            }
+        } catch (Exception ex) {
+            codeMsg.code = "E";
+            codeMsg.msg = "接口异常:" + ex.getMessage();
+        }
+        return codeMsg;
+    }
+
+}
