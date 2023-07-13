@@ -86,7 +86,8 @@ public class StationService {
                 cal.add(Calendar.DATE,-3);
                 modified = bartDateFormat.format(cal.getTime());
             }
-
+            //查询金蝶的岗位信息 金蝶返回的数据不是按上下级排序返回的
+            uipCommonMapper.dynamicSql("TRUNCATE TABLE hrstation");//先清空中间表数据
             JSONObject queryParams = new JSONObject();
             JSONArray dataJA = new JSONArray();
             queryParams.put("api","OrgFacade-getPosition");
@@ -117,63 +118,75 @@ public class StationService {
                         if(StringUtils.isEmpty(parent_id)||parent_id.equals(eas_id)){
                             parent_id = "";
                         }
+                        String deletedstatus = item.getString("deletedstatus");
+                        String isactive = "1".equals(deletedstatus)?"1":"0";
                         HRStation hrStation = HRStation.builder()
                                 .uuid(UUID.randomUUID().toString())
                                 .pk(item.getString("eas_id"))
                                 .code(item.getString("fnumber"))
                                 .name(item.getString("Name"))
                                 .deptid(item.getString("dept_id"))
-                                .pkfather(parent_id)
+                                .pkfather(parent_id).isactive(isactive)
                                 .build();
 
                         hrStationList.add(hrStation);
-
-
-                        StationInfo stationInfo = new StationInfo();
-                        stationInfo.cname = item.getString("Name");
-                        stationInfo.cno = item.getString("fnumber");
-                        String dept_id = item.getString("dept_id");
-                        QueryWrapper<FgOrglist> queryIsExistWrapper = new QueryWrapper<>();
-                        queryIsExistWrapper.eq("user_easid",dept_id);
-                        List<FgOrglist> foList = fgOrglistMapper.selectList(queryIsExistWrapper);
-                        if(foList==null||foList.size()==0) {
-                            uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",部门未找到.");
-                            continue;
-                        }
-                        FgOrglist fgOrglist = foList.get(0);
-                        stationInfo.deptcode =fgOrglist.getOcode();
-
-
-
-                        if(StringUtils.isEmpty(parent_id)||parent_id.equals(eas_id)){
-                            stationInfo.parentCode = "";
-                        }else{
-                            QueryWrapper<FgOgmStation> queryWrapper = new QueryWrapper<>();
-                            queryWrapper.eq("user_easid", parent_id);
-                            List<FgOgmStation> parentFo = fgOgmStationMapper.selectList(queryWrapper);
-                            if (parentFo == null || parentFo.size() == 0) {
-                                uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",上级岗位:"+parent_id+"未找到.");
-                                continue;
-                            }
-                            FgOgmStation fgOgmStation = parentFo.get(0);
-                            stationInfo.parentCode = fgOgmStation.getCno();
-                        }
-                        CodeMsg codeMsg = SaveStation(stationInfo);
-
-                        if("S".equals(codeMsg.code)){
-                            //更新编码
-                            UpdateWrapper updateWrapper = new UpdateWrapper();
-                            updateWrapper.eq("cno", stationInfo.cno);
-                            updateWrapper.set("user_easid",eas_id);
-                            fgOgmStationMapper.update(null,updateWrapper);
-                        }
-                        uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",同步返回:"+ JSON.toJSONString(codeMsg));
-
-
                     }
                     hrStationSerice.saveBatch(hrStationList);
                 }
             }
+
+            List<HRStation> hrStationList = hrStationMapper.getData("select * from hrstationtree");
+            if(hrStationList!=null&&hrStationList.size()>0){
+                int count = hrStationList.size();
+                for(int i=0;i<count;i++){
+                    HRStation hrStation = hrStationList.get(i);
+                    StationInfo stationInfo = new StationInfo();
+                    if("1".equals(hrStation.getIsactive())){
+                        stationInfo.cname = hrStation.getName();
+                    }else{
+                        stationInfo.cname = hrStation.getName()+"[封存"+hrStation.getCode()+"]";
+                        //解决同步问题： 同一部门、职位下已经存在这个岗位名称
+                    }
+
+                    stationInfo.cno = hrStation.getCode();
+                    String dept_id = hrStation.getDeptid();
+                    QueryWrapper<FgOrglist> queryIsExistWrapper = new QueryWrapper<>();
+                    queryIsExistWrapper.eq("user_easid",dept_id);
+                    List<FgOrglist> foList = fgOrglistMapper.selectList(queryIsExistWrapper);
+                    if(foList==null||foList.size()==0) {
+                        uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",部门:"+dept_id+"未找到.");
+                        continue;
+                    }
+                    FgOrglist fgOrglist = foList.get(0);
+                    stationInfo.deptcode =fgOrglist.getOcode();
+
+                    if(StringUtils.isEmpty(hrStation.getPkfather())){
+                        stationInfo.parentCode = "";
+                    }else{
+                        QueryWrapper<FgOgmStation> queryWrapper = new QueryWrapper<>();
+                        queryWrapper.eq("user_easid", hrStation.getPkfather());
+                        List<FgOgmStation> parentFo = fgOgmStationMapper.selectList(queryWrapper);
+                        if (parentFo == null || parentFo.size() == 0) {
+                            uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",上级岗位:"+hrStation.getPkfather()+"未找到.");
+                            continue;
+                        }
+                        FgOgmStation fgOgmStation = parentFo.get(0);
+                        stationInfo.parentCode = fgOgmStation.getCno();
+                    }
+                    CodeMsg codeMsg = SaveStation(stationInfo);
+
+                    if("S".equals(codeMsg.code)){
+                        //更新编码
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("cno", stationInfo.cno);
+                        updateWrapper.set("user_easid",hrStation.getPk());
+                        fgOgmStationMapper.update(null,updateWrapper);
+                    }
+                    uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",同步返回:"+ JSON.toJSONString(codeMsg));
+
+                }
+            }
+
 
 
         }catch (Exception ex){
@@ -225,7 +238,7 @@ public class StationService {
                 urlParameters.add(new BasicNameValuePair("mstformData", entityConverter.SetFieldForm(stationMstFormStr, mapInfo)));
                 urlParameters.add(new BasicNameValuePair("attachGuid", ""));
                 String i8rv = i8Request.PostFormSync("/HR/Affairs/HrAffairsStation/save", urlParameters);
-                //uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+i8rv);
+                //uipLog.info("stationsync", "同步岗位","请求参数:"+entityConverter.SetFieldForm(stationMstFormStr, mapInfo)+"i8返回:"+i8rv);
                 if (org.apache.commons.lang3.StringUtils.isEmpty(i8rv)) {
                     codeMsg.code = "E";
                     codeMsg.msg = "调用i8的岗位信息接口返回为空";

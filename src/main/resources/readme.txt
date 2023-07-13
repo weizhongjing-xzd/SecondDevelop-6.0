@@ -26,3 +26,27 @@ SELECT hrorgdept.* FROM hrorgdept,TREE
 WHERE TREE.pk = hrorgdept.pkfather
 )
 SELECT * FROM TREE;
+
+CREATE TABLE hrstation
+(
+    uuid varchar(100) PRIMARY key,
+	pk varchar(100),
+	code varchar(100),
+	name varchar(300),
+	pkfather varchar(100),
+	codefather varchar(100),
+	isactive varchar(2),
+	deptid varchar(100)
+)
+
+drop view hrstationtree;
+create view hrstationtree
+as
+WITH TREE AS( --创建一个虚拟表
+SELECT * FROM hrstation --指定需要查询的表
+WHERE pk = '8N+yJuP8QjyTKme9RrpIDXSuYS4=' -- 指定父节点条件
+UNION ALL --联合查询
+SELECT hrstation.* FROM hrstation,TREE
+WHERE TREE.pk = hrstation.pkfather
+)
+SELECT * FROM TREE;
