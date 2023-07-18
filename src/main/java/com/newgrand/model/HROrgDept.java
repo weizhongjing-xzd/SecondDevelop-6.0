@@ -75,4 +75,41 @@ public class HROrgDept implements Serializable {
     @TableField("user_br_id")
     private String userBrId;
 
+    /**
+     * 是否行政组织  false 否  true 是
+     */
+    @TableField("isadminorgunit")
+    private String isadminorgunit;
+    /**
+     * 是否封存行政组织 false 否  true 是
+     */
+    @TableField("issealupadmin")
+    private String issealupadmin;
+    /**
+     *是否财务组织  false 否  true 是
+     */
+    @TableField("iscompanyorgunit")
+    private String iscompanyorgunit;
+    /**
+     *是否封存财务组织  false 否  true 是
+     */
+    @TableField("issealupcompany")
+    private String issealupcompany;
+    /**
+     *是否成本中心组织  false 否  true 是
+     */
+    @TableField("iscostcenterorgunit")
+    private String iscostcenterorgunit;
+    /**
+     *是否封存成本中心组织  false 否  true 是
+     */
+    @TableField("issealupcost")
+    private String issealupcost;
+    /**
+     *是否封存  false 否  true 是
+     */
+    @TableField("isousealup")
+    private String isousealup;
+
+
 }

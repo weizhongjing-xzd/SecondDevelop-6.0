@@ -318,8 +318,8 @@ public class OrgService {
                         uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                         addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
                         uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                        addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
-                        uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                        //addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
+                        //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                     }else{
                         UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
                         updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
@@ -382,8 +382,9 @@ public class OrgService {
                     uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                     addTreeMsg = AddTree(orgModel, orgPhid1, "18", Relat18Phid);
                     uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    addTreeMsg = AddTree(orgModel, orgPhid1, "23", Relat23Phid);
-                    uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                    //20230717沟通不用同步项目管理树
+                    //addTreeMsg = AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                    //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
                 }else{
                     //移除组织树上的节点
                     QueryWrapper<FgOrgrelatitem> queryOcodeWrapper = new QueryWrapper<>();
