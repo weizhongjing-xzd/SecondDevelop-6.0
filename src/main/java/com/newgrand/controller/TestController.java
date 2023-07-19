@@ -1,10 +1,9 @@
 package com.newgrand.controller;
 
-import com.alibaba.druid.pool.DruidDataSource;
 import com.alibaba.fastjson.JSONObject;
+import com.google.common.net.UrlEscapers;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.service.impl.UipLog;
-import com.newgrand.utils.ChangeChinesePinyin;
 import com.newgrand.utils.i8util.EASTokenHelper;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.yaml.snakeyaml.util.UriEncoder;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -54,8 +54,10 @@ public class TestController {
     Object GetDataTest() throws Exception {
         try{
             JSONObject jo = new JSONObject();
-            jo.put("data",easTokenHelper.GetToken());
-
+            //jo.put("data",easTokenHelper.GetToken());
+            String str = "尊敬的wujw:您有一份项目信息:[XM-0005-wujwtest]的申请去审消息;发送人:wujw,请及时办理!发文流转中，当下一步为会签时不能撤回，"
+;            //String data = UrlEscapers.urlFragmentEscaper().escape();
+            String data = UriEncoder.encode(str);
             return jo;
         }catch (Exception ex){
             return ex.getMessage();

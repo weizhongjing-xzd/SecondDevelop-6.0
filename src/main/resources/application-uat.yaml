@@ -55,6 +55,7 @@ i8:
   Relat23Phid:
   Relat18Phid:
   Relat14Phid:
+  PositionCode:
 
 #http 请求相关
 http:
@@ -87,6 +88,11 @@ oa:
   ssoi8Secret: oasso_i8newgrand
 
 
-
+eas:
+  url: http://192.168.3.208:8080
+  dcName: A01
+  appid: NewGrand
+  username: user
+  password: user01
 
 
