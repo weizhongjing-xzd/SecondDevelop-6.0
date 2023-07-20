@@ -92,23 +92,21 @@ public class OrgService {
     private HROrgDeptMapper hrOrgDeptMapper;
 
 
+    @Autowired
+    private FgOrgtoattrMapper fgOrgtoattrMapper;
+
     @Async("asyncServiceExecutor")
-    //@Scheduled(cron = "0 0 12,23 * * ?")
+    @Scheduled(cron = "0 0 12,23 * * ?")
     public void SyncDataScheduled(){
         SyncData("");
     }
 
-    /**
-     * 定时同步分部信息
-     */
-
-
     public void SyncData(String modified){
         String oname = "";
         try {
+            SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             if(StringUtils.isEmpty(modified)){
                 Date now = new Date();
-                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(now);
                 cal.add(Calendar.DATE,-3);
@@ -145,13 +143,22 @@ public class OrgService {
 
                     for(int i=0;i<count;i++){
                         JSONObject item = resultJA.getJSONObject(i);
-                        boolean isadminorgunit = item.getBooleanValue("isadminorgunit");//行政组织
-                        if(!isadminorgunit) continue;
+                        boolean isadminorgunit = item.getBooleanValue("isadminorgunit");//是否行政组织
+                        boolean issealupadmin = item.getBooleanValue("issealupadmin");//是否封存行政组织
+                        boolean iscompanyorgunit = item.getBooleanValue("iscompanyorgunit");//是否财务组织
+                        boolean issealupcompany = item.getBooleanValue("issealupcompany");//是否封存财务组织
+                        boolean iscostcenterorgunit = item.getBooleanValue("iscostcenterorgunit");//是否成本中心组织
+                        boolean issealupcost = item.getBooleanValue("issealupcost");//是否封存成本中心组织
+                        boolean isousealup = item.getBooleanValue("isousealup");//是否封存
+                        //if(!isadminorgunit) continue;
                         String isactive = "1";
+                        /*
                         if(item.containsKey("isousealup")){
                             boolean isousealup = item.getBooleanValue("isousealup");// 是否封存 false否、true是
                             if(isousealup) isactive = "0";
                         }
+
+                         */
 
                         String laytype = item.getString("laytype");
                         String orgtype = "Y";
@@ -162,6 +169,7 @@ public class OrgService {
                             orgtype = "N";
                         }
                         oname = item.getString("name");
+                        String lastupdatetime = item.getString("lastupdatetime");
                         HROrgDept hrOrgDept = HROrgDept.builder()
                                 .uuid(UUID.randomUUID().toString())
                                 .pk(item.getString("id"))
@@ -170,6 +178,13 @@ public class OrgService {
                                 .pkfather(item.getString("parentadminid"))
                                 .isactive(isactive)
                                 .orgtype(orgtype).userBrId(item.getString("bgorgnumber"))
+                                .isadminorgunit(isadminorgunit==true?"1":"0")
+                                .issealupadmin(issealupadmin==true?"1":"0")
+                                .iscompanyorgunit(iscompanyorgunit==true?"1":"0")
+                                .iscostcenterorgunit(iscostcenterorgunit==true?"1":"0")
+                                .issealupcompany(issealupcompany==true?"1":"0")
+                                .issealupcost(issealupcost==true?"1":"0")
+                                .isousealup(isousealup==true?"1":"0").lastupdatetime(lastupdatetime)
                                 .build();
                         //hrOrgDeptMapper.insert(hrOrgDept);
                         hrOrgDepts.add(hrOrgDept);
@@ -183,6 +198,14 @@ public class OrgService {
                 int count = hrOrgDeptList.size();
                 for(int i=0;i<count;i++){
                     HROrgDept hrOrgDept = hrOrgDeptList.get(i);
+                    String flastUpdateTime = hrOrgDept.getLastupdatetime();
+                    //只同步对应更新日期之后的数据
+                    Date modifiedDate = bartDateFormat.parse(modified);
+                    Date flastUpdateDate = bartDateFormat.parse(flastUpdateTime);
+                    if(flastUpdateDate.before(modifiedDate)){
+                        continue;
+                    }
+
                     OrgInfo orgInfo = new OrgInfo();
                     orgInfo.ocode = hrOrgDept.getCode();
                     orgInfo.oname = hrOrgDept.getName();
@@ -190,6 +213,15 @@ public class OrgService {
                     orgInfo.orgtype = hrOrgDept.getOrgtype();
                     String pkfather = hrOrgDept.getPkfather();
                     orgInfo.isactive = hrOrgDept.getIsactive();
+
+                    orgInfo.isadminorgunit = hrOrgDept.getIsadminorgunit();
+                    orgInfo.issealupadmin = hrOrgDept.getIssealupadmin();
+                    orgInfo.iscompanyorgunit = hrOrgDept.getIscompanyorgunit();
+                    orgInfo.iscostcenterorgunit = hrOrgDept.getIscostcenterorgunit();
+                    orgInfo.issealupcompany = hrOrgDept.getIssealupcompany();
+                    orgInfo.issealupcost = hrOrgDept.getIssealupcost();
+                    orgInfo.isousealup = hrOrgDept.getIsousealup();
+
                     //查询上级编码
                     QueryWrapper<FgOrglist> queryParentWrapper = new QueryWrapper<>();
                     queryParentWrapper.eq("user_easid",pkfather);
@@ -289,7 +321,7 @@ public class OrgService {
                     urlParameters.add(new BasicNameValuePair("enterpriseformData", entityConverter.SetFieldForm(enterpriseformData, entMap)));
                     urlParameters.add(new BasicNameValuePair("orgtype", "Y"));
                     urlParameters.add(new BasicNameValuePair("organizationformData", entityConverter.SetFieldForm(organizationformData, mapInfo)));
-                    urlParameters.add(new BasicNameValuePair("orgattrgridData", "lg,18,23,30,")); //47 单元（）
+                    urlParameters.add(new BasicNameValuePair("orgattrgridData", "lg,")); //47 单元（）
                 }
                 urlParameters.add(new BasicNameValuePair("attachGuid", ""));
                 String i8rv = i8Request.PostFormSync("/DMC/Org/Organization/save", urlParameters);
@@ -313,22 +345,125 @@ public class OrgService {
                     orgModel.orgtype = systemOrgType;
                     orgModel.curPhId = BeloCuid;
                     orgModel.parentPhId = parentOrg;
-                    if("1".equals(orgInfo.isactive)){
-                        AddTreeMsg addTreeMsg = AddTree(orgModel, newphId, "lg", RelatLgPhid);
-                        uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                        addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
-                        uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                        //addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
-                        //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    }else{
-                        UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
-                        updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
-                        updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
-                        fgOrglistMapper.update(null,updateFgOrglistWrapper);
 
+                    if("1".equals(orgInfo.isadminorgunit)){
+                        //行政组织
+                        if("0".equals(orgInfo.issealupadmin)){
+                            //未封存
+                            AddTreeMsg addTreeMsg = AddTree(orgModel, newphId, "lg", RelatLgPhid);
+                            uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                            addTreeMsg = AddTree(orgModel, newphId, "18", Relat18Phid);
+                            uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                            //addTreeMsg = AddTree(orgModel, newphId, "23", Relat23Phid);
+                            //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+
+                            //勾选组织属性 人力
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","18");
+                                List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                                if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                    JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                    if(phidMstJA!=null){
+                                        String phidMst = phidMstJA.getString(0);
+                                        FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                                .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(newphId).attrcode("18").
+                                                creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                                .build();
+                                        fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                    }
+
+                                }
+                            }
+                        }else{
+                            UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                            updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                            updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
+                            fgOrglistMapper.update(null,updateFgOrglistWrapper);
+
+                            //去除组织属性  人力
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","18");
+                                int i = fgOrgtoattrMapper.delete(queryWrapper);
+                            }
+                        }
+                    }
+                    if("1".equals(orgInfo.iscompanyorgunit)){
+                        //财务组织
+                        if("0".equals(orgInfo.issealupcompany)){
+                            //未封存
+                            //勾选组织属性 财务
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","14");
+                                List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                                if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                    JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                    if(phidMstJA!=null){
+                                        String phidMst = phidMstJA.getString(0);
+                                        FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                                .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(newphId).attrcode("14").
+                                                creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                                .build();
+                                        fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                    }
+
+                                }
+                            }
+                        }else{
+                            UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                            updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                            updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
+                            fgOrglistMapper.update(null,updateFgOrglistWrapper);
+
+                            //去除组织属性  财务
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","14");
+                                int i = fgOrgtoattrMapper.delete(queryWrapper);
+                            }
+                        }
 
                     }
 
+                    if("1".equals(orgInfo.iscostcenterorgunit)){
+                        //财务组织
+                        if("0".equals(orgInfo.issealupcost)){
+                            //未封存
+                            //勾选组织属性 结算
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","45");
+                                List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                                if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                    JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                    if(phidMstJA!=null){
+                                        String phidMst = phidMstJA.getString(0);
+                                        FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                                .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(newphId).attrcode("45").
+                                                creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                                .build();
+                                        fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                    }
+
+                                }
+                            }
+                        }else{
+                            UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                            updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
+                            updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
+                            fgOrglistMapper.update(null,updateFgOrglistWrapper);
+
+                            //去除组织属性  结算
+                            if("Y".equals(orgInfo.orgtype)){
+                                QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                                queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","45");
+                                int i = fgOrgtoattrMapper.delete(queryWrapper);
+                            }
+                        }
+
+                    }
                     codeMsg.code = "S";
                     codeMsg.msg = "保存成功";
                     return codeMsg;
@@ -357,41 +492,137 @@ public class OrgService {
                 String nowTime = bartDateFormat.format(now);
 
                 UpdateWrapper updateFgOrglistWrapper = new UpdateWrapper();
+                //添加树节点
+                OrgModel orgModel = new OrgModel();
+                orgModel.ocode = orgInfo.ocode;
+                orgModel.oname = orgInfo.oname;
+                orgModel.parentocode = orgInfo.parentocode;
+                orgModel.codevalue = orgInfo.codevalue;
+                orgModel.isactive = "1";
+                orgModel.orgtype = systemOrgType;
+                orgModel.curPhId = BeloCuid;
+                orgModel.parentPhId = parentOrg;
+                String orgPhid1 = foList.get(0).getPhid();
+                if("1".equals(orgInfo.isadminorgunit)){
+                    //行政组织
+                    if("0".equals(orgInfo.issealupadmin)){
+                        //未封存
+                        AddTreeMsg addTreeMsg = AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
+                        uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                        addTreeMsg = AddTree(orgModel, orgPhid1, "18", Relat18Phid);
+                        uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+                        //20230717沟通不用同步项目管理树
+                        //addTreeMsg = AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                        //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
+
+                        //勾选组织属性 人力
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","18");
+                            List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                            if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                if(phidMstJA!=null){
+                                    String phidMst = phidMstJA.getString(0);
+                                    FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                            .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(orgPhid1).attrcode("18").
+                                            creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                            .build();
+                                    fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                }
+
+                            }
+                        }
+                    }else{
+                        //移除组织树上的节点
+                        QueryWrapper<FgOrgrelatitem> queryOcodeWrapper = new QueryWrapper<>();
+                        queryOcodeWrapper.eq("ocode",orgInfo.ocode);
+                        fgOrgrelatitemMapper.delete(queryOcodeWrapper);
+                        updateFgOrglistWrapper.set("isActive","0");
+
+                        //去除组织属性  人力
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","18");
+                            int i = fgOrgtoattrMapper.delete(queryWrapper);
+                        }
+                    }
+                }
+
+                if("1".equals(orgInfo.iscompanyorgunit)){
+                    //财务组织
+                    if("0".equals(orgInfo.issealupcompany)){
+                        //未封存
+                        //勾选组织属性 财务
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","14");
+                            List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                            if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                if(phidMstJA!=null){
+                                    String phidMst = phidMstJA.getString(0);
+                                    FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                            .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(orgPhid1).attrcode("14").
+                                            creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                            .build();
+                                    fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                }
+
+                            }
+                        }
+                    }else{
+
+                        //去除组织属性  财务
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","14");
+                            int i = fgOrgtoattrMapper.delete(queryWrapper);
+                        }
+                    }
+
+                }
+
+                if("1".equals(orgInfo.iscostcenterorgunit)){
+                    //财务组织
+                    if("0".equals(orgInfo.issealupcost)){
+                        //未封存
+                        //勾选组织属性 结算
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","45");
+                            List<FgOrgtoattr> fgOrgtoattrList= fgOrgtoattrMapper.selectList(queryWrapper);
+                            if(fgOrgtoattrList==null||fgOrgtoattrList.size()==0){
+                                JSONArray phidMstJA = i8Request.GetPhids("phid","fg_orgtoattr","1");
+                                if(phidMstJA!=null){
+                                    String phidMst = phidMstJA.getString(0);
+                                    FgOrgtoattr fgOrgtoattr = FgOrgtoattr.builder()
+                                            .phid(phidMst).ocode(orgInfo.ocode).orgtype("ORG").orgId(orgPhid1).attrcode("45").
+                                            creator("0").editor("0").ngInsertDt(new Date()).ngUpdateDt(new Date()).ngRecordVer("1")
+                                            .build();
+                                    fgOrgtoattrMapper.insert(fgOrgtoattr);
+                                }
+
+                            }
+                        }
+                    }else{
+
+                        //去除组织属性  结算
+                        if("Y".equals(orgInfo.orgtype)){
+                            QueryWrapper<FgOrgtoattr> queryWrapper = new QueryWrapper<>();
+                            queryWrapper.eq("ocode",orgInfo.ocode).eq("attrcode","45");
+                            int i = fgOrgtoattrMapper.delete(queryWrapper);
+                        }
+                    }
+
+                }
+
                 updateFgOrglistWrapper.eq("ocode", orgInfo.ocode);
                 updateFgOrglistWrapper.set("ng_update_dt",now);
                 updateFgOrglistWrapper.set("oname",orgInfo.oname);
                 //updateFgOrglistWrapper.set("system_orgType",systemOrgType);
                 updateFgOrglistWrapper.set("parent_orgid",parentOrgid);
-                updateFgOrglistWrapper.set("isActive",orgInfo.isactive);
                 fgOrglistMapper.update(null,updateFgOrglistWrapper);
-
-
-                if("1".equals(orgInfo.isactive)){
-                    //添加树节点
-                    OrgModel orgModel = new OrgModel();
-                    orgModel.ocode = orgInfo.ocode;
-                    orgModel.oname = orgInfo.oname;
-                    orgModel.parentocode = orgInfo.parentocode;
-                    orgModel.codevalue = orgInfo.codevalue;
-                    orgModel.isactive = "1";
-                    orgModel.orgtype = systemOrgType;
-                    orgModel.curPhId = BeloCuid;
-                    orgModel.parentPhId = parentOrg;
-                    String orgPhid1 = foList.get(0).getPhid();
-                    AddTreeMsg addTreeMsg = AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
-                    uipLog.info("orgsync", "同步lg组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    addTreeMsg = AddTree(orgModel, orgPhid1, "18", Relat18Phid);
-                    uipLog.info("orgsync", "同步18组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                    //20230717沟通不用同步项目管理树
-                    //addTreeMsg = AddTree(orgModel, orgPhid1, "23", Relat23Phid);
-                    //uipLog.info("orgsync", "同步23组织关系树","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",上级编码:"+orgInfo.parentocode+",归属组织:"+parentOrg+",i8返回:"+addTreeMsg.msg);
-                }else{
-                    //移除组织树上的节点
-                    QueryWrapper<FgOrgrelatitem> queryOcodeWrapper = new QueryWrapper<>();
-                    queryOcodeWrapper.eq("ocode",orgInfo.ocode);
-                    fgOrgrelatitemMapper.delete(queryOcodeWrapper);
-                }
-
                 codeMsg.code = "S";
                 codeMsg.msg = "修改成功";
             }

@@ -36,29 +36,29 @@ public class OrgInfo {
     /**
      * 是否行政组织  false 否  true 是
      */
-    private String isadminorgunit;
+    public String isadminorgunit;
     /**
      * 是否封存行政组织 false 否  true 是
      */
-    private String issealupadmin;
+    public String issealupadmin;
     /**
      *是否财务组织  false 否  true 是
      */
-    private String iscompanyorgunit;
+    public String iscompanyorgunit;
     /**
      *是否封存财务组织  false 否  true 是
      */
-    private String issealupcompany;
+    public String issealupcompany;
     /**
      *是否成本中心组织  false 否  true 是
      */
-    private String iscostcenterorgunit;
+    public String iscostcenterorgunit;
     /**
      *是否封存成本中心组织  false 否  true 是
      */
-    private String issealupcost;
+    public String issealupcost;
     /**
      *是否封存  false 否  true 是
      */
-    private String isousealup;
+    public String isousealup;
 }

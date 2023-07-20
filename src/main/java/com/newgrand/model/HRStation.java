@@ -62,5 +62,11 @@ public class HRStation implements Serializable {
     @TableField("isactive")
     private String isactive;
 
+    @TableField("isrespposition")
+    private String isrespposition;
+
+    @TableField("flastUpdateTime")
+    private String flastUpdateTime;
+
 
 }

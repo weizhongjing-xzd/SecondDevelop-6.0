@@ -22,6 +22,8 @@ import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.Charset;
@@ -75,12 +77,19 @@ public class StationService {
     @Autowired
     private EASTokenHelper easTokenHelper;
 
+    @Async("asyncServiceExecutor")
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void SyncDataScheduled(){
+        SyncData("");
+    }
+
+
     public void SyncData(String modified) {
         String oname = "";
         try {
+            SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             if(StringUtils.isEmpty(modified)){
                 Date now = new Date();
-                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(now);
                 cal.add(Calendar.DATE,-3);
@@ -120,13 +129,15 @@ public class StationService {
                         }
                         String deletedstatus = item.getString("deletedstatus");
                         String isactive = "1".equals(deletedstatus)?"1":"0";
+                        String isrespposition = item.getString("isrespposition");
+                        String flastUpdateTime = item.getString("fLastUpdateTime");
                         HRStation hrStation = HRStation.builder()
                                 .uuid(UUID.randomUUID().toString())
                                 .pk(item.getString("eas_id"))
                                 .code(item.getString("fnumber"))
                                 .name(item.getString("Name"))
                                 .deptid(item.getString("dept_id"))
-                                .pkfather(parent_id).isactive(isactive)
+                                .pkfather(parent_id).isactive(isactive).isrespposition(isrespposition).flastUpdateTime(flastUpdateTime)
                                 .build();
 
                         hrStationList.add(hrStation);
@@ -141,9 +152,23 @@ public class StationService {
                 for(int i=0;i<count;i++){
                     HRStation hrStation = hrStationList.get(i);
                     StationInfo stationInfo = new StationInfo();
+                    String flastUpdateTime = hrStation.getFlastUpdateTime();
+                    //只同步对应更新日期之后的数据
+                    Date modifiedDate = bartDateFormat.parse(modified);
+                    SimpleDateFormat bartDateFormat2 = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.S");
+                    Date flastUpdateDate = bartDateFormat2.parse(flastUpdateTime);
+                    if(flastUpdateDate.before(modifiedDate)){
+                        continue;
+                    }
+                    String usesta = "0";//1代表停用0或空代表使用
+                    String c_status ="2";
+                    String enableflg ="1";
                     if("1".equals(hrStation.getIsactive())){
                         stationInfo.cname = hrStation.getName();
                     }else{
+                        usesta = "1";
+                        c_status ="1";
+                        enableflg ="0";
                         stationInfo.cname = hrStation.getName()+"[封存"+hrStation.getCode()+"]";
                         //解决同步问题： 同一部门、职位下已经存在这个岗位名称
                     }
@@ -159,7 +184,6 @@ public class StationService {
                     }
                     FgOrglist fgOrglist = foList.get(0);
                     stationInfo.deptcode =fgOrglist.getOcode();
-
                     if(StringUtils.isEmpty(hrStation.getPkfather())){
                         stationInfo.parentCode = "";
                     }else{
@@ -176,10 +200,15 @@ public class StationService {
                     CodeMsg codeMsg = SaveStation(stationInfo);
 
                     if("S".equals(codeMsg.code)){
+
                         //更新编码
                         UpdateWrapper updateWrapper = new UpdateWrapper();
                         updateWrapper.eq("cno", stationInfo.cno);
                         updateWrapper.set("user_easid",hrStation.getPk());
+                        updateWrapper.set("user_isrespposition",hrStation.getIsrespposition());
+                        updateWrapper.set("usesta",usesta);
+                        updateWrapper.set("c_status",c_status);
+                        updateWrapper.set("enableflg",enableflg);
                         fgOgmStationMapper.update(null,updateWrapper);
                     }
                     uipLog.info("stationsync", "同步岗位","编码:"+stationInfo.cno+",名称:"+stationInfo.cname+",同步返回:"+ JSON.toJSONString(codeMsg));

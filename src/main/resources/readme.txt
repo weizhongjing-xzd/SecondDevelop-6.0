@@ -11,7 +11,15 @@ CREATE TABLE hrorgdept
 	isactive varchar(2),
 	orgtype varchar(2),
 	showorder varchar(2),
-	user_br_id varchar(100)
+	user_br_id varchar(100),
+	isadminorgunit varchar(2),
+	issealupadmin varchar(2),
+	iscompanyorgunit varchar(2),
+	issealupcompany varchar(2),
+	iscostcenterorgunit varchar(2),
+	issealupcost varchar(2),
+	isousealup varchar(2),
+    lastupdatetime varchar(30)
 )
 
 
@@ -36,7 +44,9 @@ CREATE TABLE hrstation
 	pkfather varchar(100),
 	codefather varchar(100),
 	isactive varchar(2),
-	deptid varchar(100)
+	deptid varchar(100),
+	isrespposition varchar(2),
+	flastUpdateTime varchar(30)
 )
 
 drop view hrstationtree;

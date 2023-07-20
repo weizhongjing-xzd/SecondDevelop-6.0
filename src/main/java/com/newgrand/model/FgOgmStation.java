@@ -47,4 +47,7 @@ public class FgOgmStation implements Serializable {
     @TableField("c_status")
     private String cStatus;
 
+    @TableField("user_isrespposition")
+    private String userIsrespposition;
+
 }

@@ -88,9 +88,9 @@ public class EmpService{
 
     public void SyncData(String modified){
         try {
+            SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             if(StringUtils.isEmpty(modified)){
                 Date now = new Date();
-                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(now);
                 cal.add(Calendar.DATE,-3);
@@ -122,6 +122,14 @@ public class EmpService{
 
                     for(int i=0;i<count;i++){
                         JSONObject item = resultJA.getJSONObject(i);
+                        String flastUpdateTime = item.getString("flastUpdateTime");
+                        //只同步对应更新日期之后的数据
+                        Date modifiedDate = bartDateFormat.parse(modified);
+                        SimpleDateFormat bartDateFormat2 = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.S");
+                        Date flastUpdateDate = bartDateFormat2.parse(flastUpdateTime);
+                        if(flastUpdateDate.before(modifiedDate)){
+                            continue;
+                        }
                         EmpModel empModel = new EmpModel();
                         String sex = item.getString("sex");
                         empModel.cno = item.getString("loginid");
@@ -356,9 +364,10 @@ public class EmpService{
 
     public void SyncStation(String modified) {
         try {
+            SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             if(StringUtils.isEmpty(modified)){
                 Date now = new Date();
-                SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(now);
                 cal.add(Calendar.DATE,-3);
@@ -390,6 +399,16 @@ public class EmpService{
                         JSONObject item = resultJA.getJSONObject(i);
                         String isprimary = item.getString("isprimary");//0：兼职，1：主要任职，3：无
                         if(!"1".equals(isprimary)) continue;
+
+                        String flastUpdateTime = item.getString("flastUpdateTime");
+                        //只同步对应更新日期之后的数据
+                        Date modifiedDate = bartDateFormat.parse(modified);
+                        SimpleDateFormat bartDateFormat2 = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.S");
+                        Date flastUpdateDate = bartDateFormat2.parse(flastUpdateTime);
+                        if(flastUpdateDate.before(modifiedDate)){
+                            continue;
+                        }
+
                         String position_id = item.getString("position_id");
                         String user_id = item.getString("user_id");
 
@@ -400,9 +419,6 @@ public class EmpService{
                             uipLog.info("empstationsync", "同步人员","position_id:"+position_id+",岗位不存在");
                             continue;
                         }
-                        FgOgmStation fgOgmStation = fgOgmStations.get(0);
-                        String stationPhid = fgOgmStation.getPhid();
-
                         QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
                         hrEpmMainQueryWrapper.eq("user_easid",user_id);
                         List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
@@ -411,6 +427,20 @@ public class EmpService{
                             continue;
                         }
                         HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                        FgOgmStation fgOgmStation = fgOgmStations.get(0);
+                        String stationPhid = fgOgmStation.getPhid();
+                        String isrespposition = fgOgmStation.getUserIsrespposition();//负责人岗位
+                        String isdeput = "0";
+                        if("1".equals(isrespposition)){
+                            //更新部门负责人
+                            isdeput = "1";
+                            //更新部门数据
+                            String deptPhid = fgOgmStation.getCboo();//部门phid
+                            UpdateWrapper<FgOrglist> updateWrapper = new UpdateWrapper<>();
+                            updateWrapper.set("empcode",hrEpmMain.getPhid()).
+                                    eq("phid",deptPhid);
+                            fgOrglistMapper.update(null,updateWrapper);
+                        }
 
                         QueryWrapper<HrEpmStation> hrEpmStationQueryWrapper = new QueryWrapper<>();
                         hrEpmStationQueryWrapper.eq("assigntype","0")
@@ -429,7 +459,7 @@ public class EmpService{
                                     .phid(phidMst).ccode(hrEpmMain.getPhid()).must_phid(hrEpmMain.getPhid())
                                     .systype("0").assigntype("0").station(stationPhid).lineid("1").bdt(hrEpmMain.getCdt()).position(fgOgmStation.getPhid())
                                     .dept(hrEpmMain.getDept()).cur_orgid(hrEpmMain.getCboo()).creator("0").editor("0").ng_insert_dt(new Date()).ng_update_dt(new Date())
-                                    .ng_record_ver("1").cboo(hrEpmMain.getCboo())
+                                    .ng_record_ver("1").cboo(hrEpmMain.getCboo()).isdeput(isdeput)
                                     .build();
                             hrEpmStationMapper.insert(hrEpmStation);
                         }else {
@@ -438,7 +468,8 @@ public class EmpService{
                             UpdateWrapper<HrEpmStation> updateEmpWrapper = new UpdateWrapper<>();
                             updateEmpWrapper.set("station",stationPhid)
                                     .set("position",fgOgmStation.getPhid())
-                                    .set("dept",hrEpmMain.getDept()).set("cboo",hrEpmMain.getCboo()).
+                                    .set("dept",hrEpmMain.getDept()).set("cboo",hrEpmMain.getCboo())
+                                    .set("isdeput",isdeput).
                                     eq("phid",hrEpmStation.getPhid());
                             hrEpmStationMapper.update(null,updateEmpWrapper);
                         }
@@ -455,4 +486,11 @@ public class EmpService{
             uipLog.error("empstationsync", "同步人员","同步异常:"+ex.getMessage());
         }
     }
+
+    @Async("asyncServiceExecutor")
+    @Scheduled(cron = "0 0 12,23 * * ?")
+    public void SyncEmpStationDataScheduled(){
+        SyncStation("");
+    }
+
 }

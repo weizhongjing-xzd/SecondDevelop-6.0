@@ -111,5 +111,7 @@ public class HROrgDept implements Serializable {
     @TableField("isousealup")
     private String isousealup;
 
+    @TableField("lastupdatetime")
+    private String lastupdatetime;
 
 }
