@@ -172,7 +172,7 @@ public class WorkFlowService {
                             }//统一去掉第一个斜杠
                             String base64openUrl = URLEncoder.encode(url, "UTF-8");
                             //Sup/NG3WebLogin/SignLogin
-                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
+                            String pcurl = i8Url + "/Sdra/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
 
                             root_push.put("pcurl",pcurl);//PC穿透地址
                             //组装app链接地址
@@ -265,7 +265,7 @@ public class WorkFlowService {
                             }//统一去掉第一个斜杠
                             String base64openUrl = URLEncoder.encode(url, "UTF-8");
                             //Sup/NG3WebLogin/SignLogin
-                            String pcurl = i8Url + "/Huangma/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
+                            String pcurl = i8Url + "/Sdra/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
 
                             root_push.put("pcurl",pcurl);//PC穿透地址
                             //组装app链接地址
