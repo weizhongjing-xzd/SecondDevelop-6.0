@@ -96,74 +96,82 @@ public class SSOController {
 
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        //uipLog.info("login", "获取到的ticket:",);
-        String logid = request.getParameter("logid");
-        String timestamp = request.getParameter("timestamp");
-        String sign = request.getParameter("sign");
-        // logid||timestamp||oaSSOi8Secret
-        String decryptInfo = AESECBPKCS5Padding.Decrypt(sign,oaSSOi8Secret);
-        String[] decryptArr = decryptInfo.split("\\|\\|");
-        if(decryptArr.length!=3){
-            response.setContentType("text/html;charset=utf-8");
-            PrintWriter out = response.getWriter();
-            out.println("加密传参有误");
-            return;
-        }
-        if(!logid.equals(decryptArr[0])){
-            response.setContentType("text/html;charset=utf-8");
-            PrintWriter out = response.getWriter();
-            out.println(logid+"传参用户不合法.");
-            return;
-        }
-
-        QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("userno",logid);
-        Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
-
-        if (fg3User == null) {
-            response.setContentType("text/html;charset=utf-8");
-            PrintWriter out = response.getWriter();
-            out.println("用户不存在");
-            return;
-        } else {
-            if("1".equals(fg3User.getMucpwd())){
-                UpdateWrapper updateWrapper = new UpdateWrapper();
-                updateWrapper.eq("phid", fg3User.getPhid());
-                updateWrapper.set("mucpwd",  0);
-                fg3UserMapper.update(null,updateWrapper);
+        try {
+            String logid = request.getParameter("logid");
+            String timestamp = request.getParameter("timestamp");
+            String sign = request.getParameter("sign");
+            uipLog.info("login", "单点登录:","logid:"+logid+";timestamp:"+timestamp+";sign:"+sign);
+            // logid||timestamp||oaSSOi8Secret
+            String decryptInfo = AESECBPKCS5Padding.Decrypt(sign,oaSSOi8Secret);
+            String[] decryptArr = decryptInfo.split("\\|");
+            if(decryptArr.length!=3){
+                response.setContentType("text/html;charset=utf-8");
+                PrintWriter out = response.getWriter();
+                out.println("加密传参有误");
+                return;
             }
-            String userPwdStr = fg3User.getPwd();
-            if (userPwdStr == null) {
-                userPwdStr = "";
+            if(!logid.equals(decryptArr[0])){
+                response.setContentType("text/html;charset=utf-8");
+                PrintWriter out = response.getWriter();
+                out.println(logid+"传参用户不合法.");
+                return;
+            }
+
+            QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
+            queryWrapper.eq("userno",logid);
+            Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
+
+            if (fg3User == null) {
+                response.setContentType("text/html;charset=utf-8");
+                PrintWriter out = response.getWriter();
+                out.println("用户不存在");
+                return;
             } else {
-                userPwdStr = java.net.URLEncoder.encode(userPwdStr, "utf-8");
-            }
-            String funUrl = request.getParameter("funUrl");
-            String openUrl = "";
-            if(!StringUtils.isEmpty(funUrl)){
-                QueryWrapper<PFormSSOConfig> pFormSSOConfigQueryWrapper = new QueryWrapper<>();
-                pFormSSOConfigQueryWrapper.eq("u_ssoid","funUrl");
-                List<PFormSSOConfig> pFormSSOConfigList = pFormSSOConfigMapper.selectList(pFormSSOConfigQueryWrapper);
-                if(pFormSSOConfigList!=null&&pFormSSOConfigList.size()>0){
-                    PFormSSOConfig pFormSSOConfig = pFormSSOConfigList.get(0);
-                    String url = pFormSSOConfig.getUSSourl();
-                    if (url.startsWith("/")) {
-                        url = url.substring(1);
-                    }//统一去掉第一个斜杠
-                    openUrl = URLEncoder.encode(url, "UTF-8");
-                }else{
-                    response.setContentType("text/html;charset=utf-8");
-                    PrintWriter out = response.getWriter();
-                    out.println("未找到该功能点配置信息");
-                    return;
+                if("1".equals(fg3User.getMucpwd())){
+                    UpdateWrapper updateWrapper = new UpdateWrapper();
+                    updateWrapper.eq("phid", fg3User.getPhid());
+                    updateWrapper.set("mucpwd",  0);
+                    fg3UserMapper.update(null,updateWrapper);
                 }
+                String userPwdStr = fg3User.getPwd();
+                if (userPwdStr == null) {
+                    userPwdStr = "";
+                } else {
+                    userPwdStr = java.net.URLEncoder.encode(userPwdStr, "utf-8");
+                }
+                String funUrl = request.getParameter("funUrl");
+                String openUrl = "";
+                if(!StringUtils.isEmpty(funUrl)){
+                    QueryWrapper<PFormSSOConfig> pFormSSOConfigQueryWrapper = new QueryWrapper<>();
+                    pFormSSOConfigQueryWrapper.eq("u_ssoid","funUrl");
+                    List<PFormSSOConfig> pFormSSOConfigList = pFormSSOConfigMapper.selectList(pFormSSOConfigQueryWrapper);
+                    if(pFormSSOConfigList!=null&&pFormSSOConfigList.size()>0){
+                        PFormSSOConfig pFormSSOConfig = pFormSSOConfigList.get(0);
+                        String url = pFormSSOConfig.getUSSourl();
+                        if (url.startsWith("/")) {
+                            url = url.substring(1);
+                        }//统一去掉第一个斜杠
+                        openUrl = URLEncoder.encode(url, "UTF-8");
+                    }else{
+                        response.setContentType("text/html;charset=utf-8");
+                        PrintWriter out = response.getWriter();
+                        out.println("未找到该功能点配置信息");
+                        return;
+                    }
+                }
+                String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl="+openUrl+"&urlTitle=&openAlone="+false;
+                //
+                //url = "ngChrome://cmd&url="+url;//用i8专用浏览器打开
+                //uipLog.info("login", "单点返回url:",url);
+                response.sendRedirect(url);
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl="+openUrl+"&urlTitle=&openAlone="+false;
-            //
-            //url = "ngChrome://cmd&url="+url;//用i8专用浏览器打开
-            //uipLog.info("login", "单点返回url:",url);
-            response.sendRedirect(url);
+        }catch (Exception ex){
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("i8单点登录异常:"+ex.getMessage());
+            return;
         }
+
     }
 
 }

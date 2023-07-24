@@ -85,7 +85,7 @@ oa:
   registerCode: i8
   username:
   password:
-  ssoi8Secret:
+  ssoi8Secret: oa_ssonewgrandi8
 
 eas:
   url: http://192.168.3.208:8080
