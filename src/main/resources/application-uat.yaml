@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /Huangma
+    context-path: /Sdra
     # 端口号
   port: 18080
 
@@ -85,7 +85,7 @@ oa:
   registerCode:
   username:
   password:
-  ssoi8Secret: oasso_i8newgrand
+  ssoi8Secret: oa_ssonewgrandi8
 
 
 eas:

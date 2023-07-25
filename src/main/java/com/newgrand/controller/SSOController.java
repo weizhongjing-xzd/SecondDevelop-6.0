@@ -11,6 +11,7 @@ import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.PFormSSOConfig;
 import com.newgrand.service.impl.UipLog;
 import com.newgrand.utils.security.AESECBPKCS5Padding;
+import com.newgrand.utils.security.OaAES;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.Header;
@@ -97,12 +98,13 @@ public class SSOController {
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
-            String logid = request.getParameter("logid");
-            String timestamp = request.getParameter("timestamp");
-            String sign = request.getParameter("sign");
-            uipLog.info("login", "单点登录:","logid:"+logid+";timestamp:"+timestamp+";sign:"+sign);
+            String logid = request.getParameter("loginid");
+            String timestamp = request.getParameter("ts");
+            String sign = request.getParameter("token");
+            uipLog.info("login", "单点登录:","loginid:"+logid+";ts:"+timestamp+";token:"+sign);
             // logid||timestamp||oaSSOi8Secret
-            String decryptInfo = AESECBPKCS5Padding.Decrypt(sign,oaSSOi8Secret);
+            OaAES oaAES = new OaAES(oaSSOi8Secret);
+            String decryptInfo = oaAES.decode(sign);
             String[] decryptArr = decryptInfo.split("\\|");
             if(decryptArr.length!=3){
                 response.setContentType("text/html;charset=utf-8");
