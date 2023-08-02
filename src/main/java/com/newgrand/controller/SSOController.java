@@ -29,8 +29,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: zhanglixin
@@ -98,13 +102,30 @@ public class SSOController {
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
+            /*
             String logid = request.getParameter("loginid");
             String timestamp = request.getParameter("ts");
             String sign = request.getParameter("token");
+             */
+
+            String queryParam = request.getQueryString();//通过这种方法可以解决传过来的参数 接收到时乱码的问题
+            Map<String, Object> map = new HashMap<String, Object>();
+            String[] keyValues = queryParam.split("&");
+            for (int i = 0; i < keyValues.length; i++) {
+                String key = keyValues[i].substring(0, keyValues[i].indexOf("="));
+                String value = keyValues[i].substring(keyValues[i].indexOf("=") + 1);
+                map.put(key, value);
+            }
+            String logid = map.get("loginid").toString();
+            logid = URLDecoder.decode(logid,"GB2312");
+            String timestamp = map.get("ts").toString();
+            String sign = map.get("token").toString();
+
             uipLog.info("login", "单点登录:","loginid:"+logid+";ts:"+timestamp+";token:"+sign);
             // logid||timestamp||oaSSOi8Secret
             OaAES oaAES = new OaAES(oaSSOi8Secret);
             String decryptInfo = oaAES.decode(sign);
+            //decryptInfo = URLDecoder.decode(decryptInfo,"GB2312");
             String[] decryptArr = decryptInfo.split("\\|");
             if(decryptArr.length!=3){
                 response.setContentType("text/html;charset=utf-8");
