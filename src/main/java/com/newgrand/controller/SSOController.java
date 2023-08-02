@@ -120,7 +120,7 @@ public class SSOController {
             }
 
             QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-            queryWrapper.eq("userno",logid);
+            queryWrapper.eq("user_easloginid",logid);
             Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
 
             if (fg3User == null) {
@@ -129,6 +129,7 @@ public class SSOController {
                 out.println("用户不存在");
                 return;
             } else {
+                logid = fg3User.getUserno();//后续逻辑都用i8的登录账号
                 if("1".equals(fg3User.getMucpwd())){
                     UpdateWrapper updateWrapper = new UpdateWrapper();
                     updateWrapper.eq("phid", fg3User.getPhid());

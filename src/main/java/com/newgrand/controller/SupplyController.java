@@ -31,4 +31,9 @@ public class SupplyController {
         }
         return null;
     }
+
+    @RequestMapping(value = "/syncEas", method = RequestMethod.GET)
+    public Object syncEas(String phid) throws Exception {
+        return supplyService.syncEas(phid);
+    }
 }

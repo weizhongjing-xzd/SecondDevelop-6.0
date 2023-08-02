@@ -138,6 +138,7 @@ public class EmpService{
                             empModel.cdt = cdt.substring(0,10);
                         }
                         String departmentid = item.getString("dept_id");
+                        String eas_loginid = item.getString("eas_loginid");
                         QueryWrapper<FgOrglist> queryDeptWrapper = new QueryWrapper<>();
                         queryDeptWrapper.eq("user_easid",departmentid);
                         List<FgOrglist> deptList = fgOrglistMapper.selectList(queryDeptWrapper);
@@ -158,12 +159,14 @@ public class EmpService{
                             UpdateWrapper updateWrapper = new UpdateWrapper();
                             updateWrapper.set("cardno","");
                             updateWrapper.set("empstatus","35");
+                            updateWrapper.set("user_easloginid",eas_loginid);
                             updateWrapper.eq("phid",hrEpmMain.getPhid());
                             hrEpmMainMapper.update(null,updateWrapper);
 
                             UpdateWrapper updateUserWrapper = new UpdateWrapper();
                             updateUserWrapper.set("mobileno","");
                             updateUserWrapper.set("status","2");
+                            updateUserWrapper.set("user_easloginid",eas_loginid);
                             updateUserWrapper.eq("hrid",hrEpmMain.getPhid());
                             fg3UserMapper.update(null,updateUserWrapper);
 
@@ -205,7 +208,13 @@ public class EmpService{
                             UpdateWrapper updateWrapper = new UpdateWrapper();
                             updateWrapper.eq("cno", empModel.cno);
                             updateWrapper.set("user_easid",easuser_id);
+                            updateWrapper.set("user_easloginid",eas_loginid);
                             hrEpmMainMapper.update(null,updateWrapper);
+
+                            UpdateWrapper updateUserWrapper = new UpdateWrapper();
+                            updateUserWrapper.set("user_easloginid",eas_loginid);
+                            updateUserWrapper.eq("userno",empModel.cno);
+                            fg3UserMapper.update(null,updateUserWrapper);
                         }
                         uipLog.info("empsync", "同步人员","cno:"+empModel.cno+",名称:"+empModel.cname+",同步返回:"+JSON.toJSONString(codeMsg));
 

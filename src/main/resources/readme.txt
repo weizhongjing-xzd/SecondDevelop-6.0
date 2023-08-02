@@ -60,3 +60,28 @@ SELECT hrstation.* FROM hrstation,TREE
 WHERE TREE.pk = hrstation.pkfather
 )
 SELECT * FROM TREE;
+
+
+推送金蝶客户视图
+create view sec_dev_eas_customer
+as
+select fc.phid,fc.ent_id,fe.compno as number,fe.compname as name,'01' as CU,'BF0C040E' as bostype,
+'4' as op,'' as creator,'' as createTime,'1' as usedStatus,'0' as version,
+case fe.fromtype when 'org' then '1' else '0' end as isInternalCompany,
+case fe.fromtype when 'org' then fe.compno else '' end as internalCompany,
+fe.unisocialcredit as taxRegisterNo,'' as taxPayerType,'' as customerKind,'' as invoiceType,
+case when fe.fromtype='org' then 'KH-02' when fe.person_flg='1' then 'KH-0102' else 'KH-0101' end as browseGroup
+from fg3_customfile fc
+left join fg3_enterprise fe on fe.phid=fc.ent_id
+
+推送金蝶供应商视图
+create view sec_dev_eas_supply
+as
+select fc.phid,fc.ent_id,fe.compno as number,fe.compname as name,'01' as CU,'37C67DFC' as bostype,
+'4' as op,'' as creator,'' as createTime,'1' as usedStatus,'0' as version,
+case fe.fromtype when 'org' then '1' else '0' end as isInternalCompany,
+case fe.fromtype when 'org' then fe.compno else '' end as internalCompany,
+fe.unisocialcredit as taxRegisterNo,'' as taxPayerType,'' as customerKind,'' as invoiceType,
+case when fe.fromtype='org' then 'GYS-02' when fe.person_flg='1' then 'GYS-0102' else 'GYS-0101' end as browseGroup
+from fg3_supplyfile fc
+left join fg3_enterprise fe on fe.phid=fc.ent_id

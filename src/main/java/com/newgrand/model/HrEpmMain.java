@@ -63,4 +63,7 @@ public class HrEpmMain implements Serializable {
     @TableField("user_easid")
     private String userEasid;
 
+    @TableField("user_easloginid")
+    private String userEasloginid;
+
 }
