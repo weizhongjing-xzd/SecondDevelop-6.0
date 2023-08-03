@@ -102,12 +102,10 @@ public class SSOController {
     @RequestMapping("/login")
     public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
-            /*
             String logid = request.getParameter("loginid");
             String timestamp = request.getParameter("ts");
             String sign = request.getParameter("token");
-             */
-
+            /*
             String queryParam = request.getQueryString();//通过这种方法可以解决传过来的参数 接收到时乱码的问题
             Map<String, Object> map = new HashMap<String, Object>();
             String[] keyValues = queryParam.split("&");
@@ -120,7 +118,7 @@ public class SSOController {
             logid = URLDecoder.decode(logid,"GB2312");
             String timestamp = map.get("ts").toString();
             String sign = map.get("token").toString();
-
+            */
             uipLog.info("login", "单点登录:","loginid:"+logid+";ts:"+timestamp+";token:"+sign);
             // logid||timestamp||oaSSOi8Secret
             OaAES oaAES = new OaAES(oaSSOi8Secret);
