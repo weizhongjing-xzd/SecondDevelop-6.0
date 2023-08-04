@@ -155,7 +155,7 @@ public class WorkFlowService {
                             root_push.put("syscode",registerCode);//注册系统编码
                             root_push.put("flowid",taskid);//
                             root_push.put("requestname",title);//待办标题
-                            root_push.put("workflowname",workflowname);//
+                            root_push.put("workflowname","[i8c]"+workflowname);//
                             root_push.put("nodename",nodename);//
                             root_push.put("isremark","0");//流程处理状态 0：待办 2：已办 4：办结
                             root_push.put("viewtype","0");//流程查看状态 0：未读 1：已读;
@@ -248,7 +248,7 @@ public class WorkFlowService {
                             root_push.put("syscode",registerCode);//注册系统编码
                             root_push.put("flowid",taskid);//
                             root_push.put("requestname",title);//待办标题
-                            root_push.put("workflowname",workflowname);//
+                            root_push.put("workflowname","[i8c]"+workflowname);//
                             root_push.put("nodename",nodename);//
                             root_push.put("isremark","2");//流程处理状态 0：待办 2：已办 4：办结
                             root_push.put("viewtype","1");//流程查看状态 0：未读 1：已读;

@@ -90,6 +90,7 @@ public class SupplyService {
     @Value("${eas.url}")
     private String easUrl;
 
+
     public void SyncData() {
 
         try {
@@ -190,7 +191,7 @@ public class SupplyService {
             Map<String,Object> data = dataMap.get(0);
             JSONObject pushJO = new JSONObject();
             pushJO.put("api","BasedataFacade-importSupplier");
-
+            String ent_id = StringHelper.nullToEmpty(data.get("ent_id"));
             JSONObject dataJO = new JSONObject();
             dataJO.put("bostype", StringHelper.nullToEmpty(data.get("bostype")));
             dataJO.put("op", StringHelper.nullToEmpty(data.get("op")));
@@ -235,7 +236,42 @@ public class SupplyService {
             uipLog.info("supply", "同步金蝶供应商","phid:"+phid+"返回:"+rtnMsg);
             JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
             if("0".equals(rtnJO.getString("errCode"))){
-                return I8ResultUtil.success("推送成功.");
+                JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
+                JSONObject resultJO = rtndataJO.getJSONObject("result");
+                if("0".equals(resultJO.getString("code"))){
+                    //金蝶id  金蝶编码
+                    JSONObject dataJ = resultJO.getJSONObject("data");
+                    String easCode = dataJ.getString("number");
+                    String easId = dataJ.getString("id");
+                    //更新同步标志
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(5000);
+                            Date nowTime = new Date();
+                            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                            String pushTime = sdf.format(nowTime);
+
+                            //更新同步标志
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("phid", phid);
+                            updateWrapper.set("user_push_eas_flag","1");
+                            updateWrapper.set("user_push_eas_time",pushTime);
+                            fg3SupplyfileMapper.update(null,updateWrapper);
+                            //更新金蝶编码
+                            UpdateWrapper updateEntWrapper = new UpdateWrapper();
+                            updateEntWrapper.eq("phid", ent_id);
+                            updateEntWrapper.set("user_eas_supplycode",easCode);
+                            updateEntWrapper.set("user_eas_supplyid",easId);
+                            fg3EnterpriseMapper.update(null,updateEntWrapper);
+
+                        } catch (Exception e) {
+                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                        }
+                    }).start();
+                    return I8ResultUtil.success("推送成功.");
+                }else{
+                    return I8ResultUtil.error("推送返回失败:"+resultJO.getString("msg"));
+                }
             }else{
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
             }

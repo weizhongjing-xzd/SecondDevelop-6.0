@@ -65,7 +65,7 @@ SELECT * FROM TREE;
 推送金蝶客户视图
 create view sec_dev_eas_customer
 as
-select fc.phid,fc.ent_id,fe.compno as number,fe.compname as name,'01' as CU,'BF0C040E' as bostype,
+select fc.phid,fc.ent_id,'' as number,fe.compname as name,'01' as CU,'BF0C040E' as bostype,
 '4' as op,'' as creator,'' as createTime,'1' as usedStatus,'0' as version,
 case fe.fromtype when 'org' then '1' else '0' end as isInternalCompany,
 case fe.fromtype when 'org' then fe.compno else '' end as internalCompany,
@@ -77,7 +77,7 @@ left join fg3_enterprise fe on fe.phid=fc.ent_id
 推送金蝶供应商视图
 create view sec_dev_eas_supply
 as
-select fc.phid,fc.ent_id,fe.compno as number,fe.compname as name,'01' as CU,'37C67DFC' as bostype,
+select fc.phid,fc.ent_id,'' as number,fe.compname as name,'01' as CU,'37C67DFC' as bostype,
 '4' as op,'' as creator,'' as createTime,'1' as usedStatus,'0' as version,
 case fe.fromtype when 'org' then '1' else '0' end as isInternalCompany,
 case fe.fromtype when 'org' then fe.compno else '' end as internalCompany,
@@ -85,3 +85,10 @@ fe.unisocialcredit as taxRegisterNo,'' as taxPayerType,'' as customerKind,'' as 
 case when fe.fromtype='org' then 'GYS-02' when fe.person_flg='1' then 'GYS-0102' else 'GYS-0101' end as browseGroup
 from fg3_supplyfile fc
 left join fg3_enterprise fe on fe.phid=fc.ent_id
+
+推送金蝶核算项目视图
+create view sec_dev_eas_project
+as
+select pt.phid,pt.pc_no as number,pt.project_name as name,'FZZ-008' as group,fo.ocode as company,'' as parent
+from project_table pt
+left join fg_orglist fo on pt.cat_phid=fo.phid

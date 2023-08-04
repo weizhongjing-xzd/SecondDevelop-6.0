@@ -47,16 +47,16 @@ public class Fg3Enterprise implements Serializable {
     @TableField("ng_update_dt")
     private String ngUpdateDt;
 
-    @TableField("user_qylx")
-    private String userQylx;
+    @TableField("user_eas_customcode")
+    private String userEasCustomcode;
 
-    @TableField("user_xyzt")
-    private String userXyzt;
+    @TableField("user_eas_customid")
+    private String userEasCustomid;
 
-    @TableField("user_hzzt")
-    private String userHzzt;
+    @TableField("user_eas_supplycode")
+    private String userEasSupplycode;
 
-    @TableField("user_sf")
-    private String userSf;
+    @TableField("user_eas_supplyid")
+    private String userEasSupplyid;
 
 }

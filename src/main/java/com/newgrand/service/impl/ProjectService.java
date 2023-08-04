@@ -2,6 +2,9 @@ package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.newgrand.controller.ProjectTableController;
+import com.newgrand.mapper.ProjectTableMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
 import com.newgrand.utils.i8util.EASTokenHelper;
@@ -16,6 +19,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.Charset;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +42,9 @@ public class ProjectService {
 
     @Value("${eas.url}")
     private String easUrl;
+
+    @Autowired
+    private ProjectTableMapper projectTableMapper;
 
     public I8ReturnModel syncEas(String phid) {
         try{
@@ -71,7 +79,38 @@ public class ProjectService {
             uipLog.info("project", "同步金蝶项目","phid:"+phid+"返回:"+rtnMsg);
             JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
             if("0".equals(rtnJO.getString("errCode"))){
-                return I8ResultUtil.success("推送成功.");
+                JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
+                JSONObject resultJO = rtndataJO.getJSONObject("result");
+                if("0".equals(resultJO.getString("code"))){
+                    //金蝶id  金蝶编码
+                    JSONObject dataJ = resultJO.getJSONObject("data");
+                    String easCode = dataJ.getString("number");
+                    String easId = dataJ.getString("id");
+                    //更新同步标志
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(5000);
+                            Date nowTime = new Date();
+                            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                            String pushTime = sdf.format(nowTime);
+
+                            //更新同步标志
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("phid", phid);
+                            updateWrapper.set("user_push_eas_flag","1");
+                            updateWrapper.set("user_push_eas_time",pushTime);
+                            updateWrapper.set("user_eas_code",easCode);
+                            updateWrapper.set("user_eas_id",easId);
+                            projectTableMapper.update(null,updateWrapper);
+
+                        } catch (Exception e) {
+                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                        }
+                    }).start();
+                    return I8ResultUtil.success("推送成功.");
+                }else{
+                    return I8ResultUtil.error("推送返回失败:"+resultJO.getString("msg"));
+                }
             }else{
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
             }

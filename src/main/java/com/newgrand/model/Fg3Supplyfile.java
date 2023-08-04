@@ -34,4 +34,10 @@ public class Fg3Supplyfile implements Serializable {
 
     @TableField("accstop")
     private String accstop;
+
+    @TableField("user_push_eas_flag")
+    private String userPushEasFlag;
+
+    @TableField("user_push_eas_time")
+    private String userPushEasTime;
 }
