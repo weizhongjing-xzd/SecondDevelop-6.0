@@ -1,0 +1,31 @@
+package com.newgrand.controller;
+
+import com.newgrand.model.I8ReturnModel;
+import com.newgrand.service.impl.PushDataEASService;
+import io.swagger.annotations.Api;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * @Author: zhanglixin
+ * @Data: 2023/8/9 21:37
+ * @Description: TODO
+ */
+@Api(tags = "推送NC数据接口")
+@RestController
+@RequestMapping("/pushDataToNC")
+@Slf4j
+
+public class PushDataToEasController {
+
+    @Autowired
+    private PushDataEASService pushDataEASService;
+
+    @RequestMapping(value = "/push/{jkdm}", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel PushData(@PathVariable("jkdm") String jkdm, String phid) throws Exception {
+        return pushDataEASService.push(jkdm,phid);
+    }
+
+}
