@@ -177,7 +177,7 @@ public class OrgService {
                                 .name(oname)
                                 .pkfather(item.getString("parentadminid"))
                                 .isactive(isactive)
-                                .orgtype(orgtype).userBrId(item.getString("bgorgnumber"))
+                                .orgtype(orgtype).userBrId(item.getString("brorgnumber"))
                                 .isadminorgunit(isadminorgunit==true?"1":"0")
                                 .issealupadmin(issealupadmin==true?"1":"0")
                                 .iscompanyorgunit(iscompanyorgunit==true?"1":"0")
@@ -207,8 +207,68 @@ public class OrgService {
                     }
 
                     OrgInfo orgInfo = new OrgInfo();
-                    orgInfo.ocode = hrOrgDept.getCode();
+                    String easCode = hrOrgDept.getCode();
+                    String pk = hrOrgDept.getPk();
                     orgInfo.oname = hrOrgDept.getName();
+                    QueryWrapper<FgOrglist> fgOrglistQueryWrapper = new QueryWrapper<>();
+                    fgOrglistQueryWrapper.eq("user_easid",pk);
+                    List<FgOrglist> fgOrglistList = fgOrglistMapper.selectList(fgOrglistQueryWrapper);
+                    if(fgOrglistList!=null&&fgOrglistList.size()>0){
+                        FgOrglist fgOrglist = fgOrglistList.get(0);
+                        String i8Ocode = fgOrglist.getOcode();
+                        i8Ocode = i8Ocode.replace("old","");//去掉标识
+                        if(!i8Ocode.equals(easCode)){
+                            //不一样时以金蝶编码进行更新一遍
+                            //组织编码唯一性 可能编码已经存在 将已存在的编码更新_old
+                            uipLog.info("orgsync", "同步组织","新编码:"+easCode+",EASid:"+pk+",老编码:"+i8Ocode);
+                            QueryWrapper<FgOrglist> ocodeQuery = new QueryWrapper<>();
+                            ocodeQuery.eq("ocode",easCode);//查询新编码是否和老数据的编码一致
+                            List<FgOrglist> orglistList = fgOrglistMapper.selectList(ocodeQuery);
+                            if(orglistList!=null&&orglistList.size()>0){
+                                FgOrglist orglist = orglistList.get(0);
+
+                                UpdateWrapper updateWrapperOld = new UpdateWrapper();
+                                updateWrapperOld.eq("ocode", easCode);
+                                updateWrapperOld.set("ocode",easCode+"old");//加个后缀标识 解决表编码唯一性更新问题
+                                fgOrglistMapper.update(null,updateWrapperOld);
+
+                                if("Y".equals(fgOrglist.getOrgtype())){
+                                    //更新往来单位表
+                                    UpdateWrapper updateWrapper2 = new UpdateWrapper();
+                                    updateWrapper2.eq("compno", easCode);
+                                    updateWrapper2.set("compno",easCode+"old");
+                                    fg3EnterpriseMapper.update(null,updateWrapper2);
+                                }
+                            }
+
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("user_easid", pk);
+                            updateWrapper.set("ocode",easCode);//更新为新组织编码
+                            fgOrglistMapper.update(null,updateWrapper);
+
+                            //组织属性表更新
+                            UpdateWrapper updateWrapper1 = new UpdateWrapper();
+                            updateWrapper1.eq("ocode", i8Ocode);
+                            updateWrapper1.set("ocode",easCode);
+                            fgOrgtoattrMapper.update(null,updateWrapper1);
+
+                            if("Y".equals(fgOrglist.getOrgtype())){
+                                //更新往来单位表
+                                UpdateWrapper updateWrapper2 = new UpdateWrapper();
+                                updateWrapper2.eq("compno", i8Ocode);
+                                updateWrapper2.set("compno",easCode);
+                                fg3EnterpriseMapper.update(null,updateWrapper2);
+                            }
+
+                            //编码调整了 组织节点的层级关系变了 先删除
+                            QueryWrapper<FgOrgrelatitem> queryOcodeWrapper = new QueryWrapper<>();
+                            queryOcodeWrapper.eq("ocode",i8Ocode);
+                            fgOrgrelatitemMapper.delete(queryOcodeWrapper);
+                        }
+                    }
+
+                    orgInfo.ocode = easCode;//金蝶编码会变
+
                     orgInfo.ifcorp = hrOrgDept.getOrgtype();
                     orgInfo.orgtype = hrOrgDept.getOrgtype();
                     String pkfather = hrOrgDept.getPkfather();
