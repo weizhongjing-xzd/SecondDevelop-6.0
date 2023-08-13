@@ -14,9 +14,8 @@ import org.springframework.web.bind.annotation.*;
  */
 @Api(tags = "推送NC数据接口")
 @RestController
-@RequestMapping("/pushDataToNC")
+@RequestMapping("/pushDataToEas")
 @Slf4j
-
 public class PushDataToEasController {
 
     @Autowired

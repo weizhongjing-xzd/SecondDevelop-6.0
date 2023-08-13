@@ -22,5 +22,7 @@ public interface PFormEasConfigMapper extends BaseMapper<PFormEasConfig> {
     @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
     List<Map<String,Object>> getQueryData(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);
 
+    @Select("${tableQuery}")
+    List<Map<String,Object>> getQueryDataForSql(@Param("tableQuery") String tableQuery);
 
 }

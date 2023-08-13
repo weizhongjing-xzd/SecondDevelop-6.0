@@ -19,6 +19,6 @@ public class MapKeyLowerWrapper extends MapWrapper {
 
     @Override
     public String findProperty(String name, boolean useCamelCaseMapping) {
-        return name == null ? "" : name.toLowerCase();
+        return name == null ? "" : name;
     }
 }

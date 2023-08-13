@@ -26,6 +26,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author: zhanglixin
@@ -64,23 +65,37 @@ public class PushDataEASService {
 
             String mainQuery = pFormEasConfig.getUMainsql();
             String detailQuery = pFormEasConfig.getUDetailsql();
+            String detailQuery2 = pFormEasConfig.getUDetailsql2();
             String easapi = pFormEasConfig.getUEasapi();
             String tabname = pFormEasConfig.getUTabname();
 
 
-            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryData(mainQuery, phid);
+            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
             if (queryMainList == null || queryMainList.size() == 0) {
                 return I8ResultUtil.error("主表未查询到数据.");
             }
 
             JSONObject pushJO = new JSONObject();
-            pushJO.put("api",pFormEasConfig.getUEasapi());
+            pushJO.put("api",easapi);
             Map<String,Object> mainData = queryMainList.get(0);
 
             if(!StringUtils.isEmpty(detailQuery)){
-                List<Map<String, Object>> queryDetailList = pFormEasConfigMapper.getQueryData(detailQuery, phid);
+                List<Map<String, Object>> queryDetailList = pFormEasConfigMapper.getQueryDataForSql(detailQuery+" and temp.phid='"+phid+"'");
                 if (queryDetailList == null || queryDetailList.size() == 0) {
                     return I8ResultUtil.error("明细未查询到数据.");
+                }
+                //子明细内容
+                if(!StringUtils.isEmpty(detailQuery2)){
+                    List<Map<String, Object>> queryDetailList2 = pFormEasConfigMapper.getQueryDataForSql(detailQuery2+" and temp.phid='"+phid+"'");
+                    if (queryDetailList2 == null || queryDetailList2.size() == 0) {
+                        return I8ResultUtil.error("明细表2未查询到数据.");
+                    }
+                    int detailCount = queryDetailList.size();
+                    for(int k=0;k<detailCount;k++){
+                        Map<String, Object> map = queryDetailList.get(k);
+                        List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
+                        map.put("subEntries",subEntries);
+                    }
                 }
                 mainData.put("entries",queryDetailList);
             }
@@ -137,8 +152,7 @@ public class PushDataEASService {
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
             }
         }catch (Exception ex){
-
+            return I8ResultUtil.error("推送异常:"+ex.getMessage());
         }
-        return null;
     }
 }

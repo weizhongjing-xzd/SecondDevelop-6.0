@@ -35,6 +35,9 @@ public class PFormEasConfig implements Serializable {
     @TableField("u_detailsql")
     private String uDetailsql;
 
+    @TableField("u_detailsql2")
+    private String uDetailsql2;
+
     @TableField("u_tabname")
     private String uTabname;
 
