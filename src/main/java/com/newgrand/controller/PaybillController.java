@@ -27,4 +27,16 @@ public class PaybillController {
     I8ReturnModel save(@RequestBody String jsonStr) throws Exception {
         return paybillService.save(jsonStr);
     }
+
+    @RequestMapping(value = "/check", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel check(String phid) throws Exception {
+        return paybillService.check(phid);
+    }
+
+    @RequestMapping(value = "/uncheck", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel uncheck(String phid) throws Exception {
+        return paybillService.uncheck(phid);
+    }
 }

@@ -2,11 +2,14 @@ package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.Fg3CustomfileMapper;
 import com.newgrand.mapper.Fg3EnterpriseMapper;
+import com.newgrand.mapper.PFormEasConfigMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
+import com.newgrand.model.PFormEasConfig;
 import com.newgrand.utils.StringUtils;
 import com.newgrand.utils.i8util.EASTokenHelper;
 import com.newgrand.utils.i8util.HttpHelper;
@@ -44,7 +47,8 @@ public class CustomService {
 
     @Value("${eas.url}")
     private String easUrl;
-
+    @Autowired
+    private PFormEasConfigMapper pFormEasConfigMapper;
     @Autowired
     private Fg3EnterpriseMapper fg3EnterpriseMapper;
 
@@ -55,11 +59,28 @@ public class CustomService {
     public I8ReturnModel syncEas(String phid) {
         try{
             uipLog.info("custom", "同步金蝶客户","phid:"+phid);
-            List<Map<String,Object>> dataMap = uipCommonMapper.dynamicSql("select * from sec_dev_eas_customer where phid="+phid);
-            if(dataMap==null||dataMap.size()==0){
-                return I8ResultUtil.error("phid:"+phid+";未查询到满足条件的数据.");
+            QueryWrapper<PFormEasConfig> pFormEasConfigQueryWrapper = new QueryWrapper<>();
+            pFormEasConfigQueryWrapper.eq("u_uid", "custom");
+            List<PFormEasConfig> pFormEasConfigList = pFormEasConfigMapper.selectList(pFormEasConfigQueryWrapper);
+            if (pFormEasConfigList == null || pFormEasConfigList.size() == 0) {
+                return I8ResultUtil.error("未查询到:custom,相关取数配置信息.");
             }
-            Map<String,Object> data = dataMap.get(0);
+            PFormEasConfig pFormEasConfig = pFormEasConfigList.get(0);
+
+            String mainQuery = pFormEasConfig.getUMainsql();
+            String detailQuery = pFormEasConfig.getUDetailsql();
+            String detailQuery2 = pFormEasConfig.getUDetailsql2();
+            String easapi = pFormEasConfig.getUEasapi();
+            String tabname = pFormEasConfig.getUTabname();
+
+
+            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
+            if (queryMainList == null || queryMainList.size() == 0) {
+                return I8ResultUtil.error("主表未查询到数据.");
+            }
+
+
+            Map<String,Object> data = queryMainList.get(0);
             JSONObject pushJO = new JSONObject();
             pushJO.put("api","BasedataFacade-importCustomer");
             String ent_id = StringHelper.nullToEmpty(data.get("ent_id"));
@@ -69,24 +90,24 @@ public class CustomService {
 
             JSONObject DataHeadJO = new JSONObject();
             DataHeadJO.put("creator", StringHelper.nullToEmpty(data.get("creator")));
-            DataHeadJO.put("createTime", StringHelper.nullToEmpty(data.get("createTime".toLowerCase())));
-            DataHeadJO.put("CU", StringHelper.nullToEmpty(data.get("CU".toLowerCase())));
+            DataHeadJO.put("createTime", StringHelper.nullToEmpty(data.get("createTime")));
+            DataHeadJO.put("CU", StringHelper.nullToEmpty(data.get("CU")));
             DataHeadJO.put("number", StringHelper.nullToEmpty(data.get("number")));
             DataHeadJO.put("name", StringHelper.nullToEmpty(data.get("name")));
-            DataHeadJO.put("browseGroup", StringHelper.nullToEmpty(data.get("browseGroup".toLowerCase())));
-            DataHeadJO.put("usedStatus", StringHelper.nullToEmpty(data.get("usedStatus".toLowerCase())));
+            DataHeadJO.put("browseGroup", StringHelper.nullToEmpty(data.get("browseGroup")));
+            DataHeadJO.put("usedStatus", StringHelper.nullToEmpty(data.get("usedStatus")));
             DataHeadJO.put("version", StringHelper.nullToEmpty(data.get("version")));
-            DataHeadJO.put("isInternalCompany", StringHelper.nullToEmpty(data.get("isInternalCompany".toLowerCase())));
-            DataHeadJO.put("internalCompany", StringHelper.nullToEmpty(data.get("internalCompany".toLowerCase())));
-            DataHeadJO.put("taxPayerType", StringHelper.nullToEmpty(data.get("taxPayerType".toLowerCase())));
-            DataHeadJO.put("customerKind", StringHelper.nullToEmpty(data.get("customerKind".toLowerCase())));
-            DataHeadJO.put("invoiceType", StringHelper.nullToEmpty(data.get("invoiceType".toLowerCase())));
-            DataHeadJO.put("taxRegisterNo", StringHelper.nullToEmpty(data.get("taxRegisterNo".toLowerCase())));
+            DataHeadJO.put("isInternalCompany", StringHelper.nullToEmpty(data.get("isInternalCompany")));
+            DataHeadJO.put("internalCompany", StringHelper.nullToEmpty(data.get("internalCompany")));
+            DataHeadJO.put("taxPayerType", StringHelper.nullToEmpty(data.get("taxPayerType")));
+            DataHeadJO.put("customerKind", StringHelper.nullToEmpty(data.get("customerKind")));
+            DataHeadJO.put("invoiceType", StringHelper.nullToEmpty(data.get("invoiceType")));
+            DataHeadJO.put("taxRegisterNo", StringHelper.nullToEmpty(data.get("taxRegisterNo")));
 
             JSONArray DataEntries = new JSONArray();
             JSONObject DataEntry = new JSONObject();
             DataEntry.put("customerGroupStandard","customerGroupStandard");
-            DataEntry.put("customerGroup",StringHelper.nullToEmpty(data.get("browseGroup".toLowerCase())));
+            DataEntry.put("customerGroup",StringHelper.nullToEmpty(data.get("browseGroup")));
             DataEntry.put("customerGroupFullName","");
             DataEntries.add(DataEntry);
             dataJO.put("DataEntries",DataEntries);

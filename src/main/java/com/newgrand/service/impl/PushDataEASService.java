@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.PFormEasConfigMapper;
+import com.newgrand.mapper.Pcm3CntProjbalMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
 import com.newgrand.model.PFormEasConfig;
@@ -47,6 +48,9 @@ public class PushDataEASService {
 
     @Autowired
     private EASTokenHelper easTokenHelper;
+
+    @Autowired
+    private Pcm3CntProjbalMapper pcm3CntProjbalMapper;
 
     @Value("${eas.url}")
     private String easUrl;
@@ -120,9 +124,7 @@ public class PushDataEASService {
                 JSONObject resultJO = rtndataJO.getJSONObject("result");
                 if("0".equals(resultJO.getString("code"))){
                     //金蝶id  金蝶编码
-                    JSONObject dataJ = resultJO.getJSONObject("data");
-                    String easCode = dataJ.getString("number");
-                    String easId = dataJ.getString("id");
+                    String data = resultJO.getString("data");
                     //更新同步标志
                     new Thread(() -> {
                         try {
@@ -136,9 +138,8 @@ public class PushDataEASService {
                             updateWrapper.eq("phid", phid);
                             updateWrapper.set("user_push_eas_flag","1");
                             updateWrapper.set("user_push_eas_time",pushTime);
-                            updateWrapper.set("user_eas_code",easCode);
-                            updateWrapper.set("user_eas_id",easId);
-                            //projectTableMapper.update(null,updateWrapper);
+                            updateWrapper.set("user_eas_id",data);
+                            pcm3CntProjbalMapper.update(null,updateWrapper);
 
                         } catch (Exception e) {
                             uipLog.info("pushdata","更新同步标记异常:",e.getMessage());

@@ -16,6 +16,7 @@ import org.apache.http.Header;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.message.BasicHeader;
 import org.dom4j.DocumentHelper;
+import org.dom4j.Node;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -204,14 +205,31 @@ public class Fc3RecTakeService {
                     new BasicHeader("Content-type","application/xml")
             };
             // 调用webservice接口
-            String rtnMsg = HttpHelper.Post(mbsUrl+"/ws/outService.ws",stringEntity,headers);
+            String xmlValue = HttpHelper.Post(mbsUrl+"/ws/outService.ws",stringEntity,headers);
 
-            uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";返回:"+rtnMsg);
-            SAXReader reader = new SAXReader();
-            org.dom4j.Document rtnDoc = reader.read(new ByteArrayInputStream(rtnMsg.getBytes("UTF-8")));
-            org.dom4j.Element root = rtnDoc.getRootElement();
-            String isOk = root.attributeValue("successful");
-
+            uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";返回:"+xmlValue);
+            if (org.apache.commons.lang3.StringUtils.isNotBlank(xmlValue)) {
+                SAXReader reader = new SAXReader();
+                org.dom4j.Document docRtn = reader.read(new ByteArrayInputStream(xmlValue.getBytes("UTF-8")));
+                Node bodyNode = docRtn.selectSingleNode("//soap:Envelope//soap:Body");
+                if (bodyNode != null) {
+                    org.dom4j.Element elResponse = ((org.dom4j.Element) bodyNode).element("outSystemWSResponse");
+                    if (elResponse != null) {
+                        org.dom4j.Element elResult = elResponse.element("out");
+                        if (elResult != null) {
+                            String resultXml = elResult.getText();
+                            if (org.apache.commons.lang3.StringUtils.isNotBlank(resultXml)) {
+                                org.dom4j.Document documentInner = reader.read(new ByteArrayInputStream(resultXml.getBytes("UTF-8")));
+                                org.dom4j.Element el = (org.dom4j.Element)documentInner.selectSingleNode("//pub//RESPCODE");
+                                if("ER1002".equals(el.getText())){
+                                    org.dom4j.Element resMsgEl = (org.dom4j.Element)documentInner.selectSingleNode("//pub//RESPMSG");
+                                    String resMsg = resMsgEl.getText();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
 
             return I8ResultUtil.success("推送成功.");
