@@ -1,11 +1,21 @@
 package com.newgrand.service.impl;
 
+import cn.hutool.core.util.CharsetUtil;
+import cn.hutool.http.webservice.SoapClient;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.newgrand.mapper.PFormEasConfigMapper;
+import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
+import com.newgrand.model.PFormEasConfig;
+import com.newgrand.utils.StringUtils;
 import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.i8util.I8ResultUtil;
+import com.newgrand.utils.i8util.StringHelper;
 import org.apache.http.Header;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.message.BasicHeader;
+import org.dom4j.DocumentHelper;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +33,9 @@ import java.io.ByteArrayInputStream;
 import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author: zhanglixin
@@ -37,6 +50,10 @@ public class Fc3RecTakeService {
 
     @Value("${mbs.url}")
     private String mbsUrl;
+
+    @Autowired
+    private PFormEasConfigMapper pFormEasConfigMapper;
+
 
     public I8ReturnModel syncMBS(String phid) {
         try
@@ -67,24 +84,45 @@ public class Fc3RecTakeService {
             Element list = document.createElement("list");
             Element detail = document.createElement("detail");
 
+            QueryWrapper<PFormEasConfig> pFormEasConfigQueryWrapper = new QueryWrapper<>();
+            pFormEasConfigQueryWrapper.eq("u_uid", "skrl");
+            List<PFormEasConfig> pFormEasConfigList = pFormEasConfigMapper.selectList(pFormEasConfigQueryWrapper);
+            if (pFormEasConfigList == null || pFormEasConfigList.size() == 0) {
+                return I8ResultUtil.error("未查询到:skrl,相关取数配置信息.");
+            }
+            PFormEasConfig pFormEasConfig = pFormEasConfigList.get(0);
+
+            String mainQuery = pFormEasConfig.getUMainsql();
+            String detailQuery = pFormEasConfig.getUDetailsql();
+            String detailQuery2 = pFormEasConfig.getUDetailsql2();
+            String easapi = pFormEasConfig.getUEasapi();
+            String tabname = pFormEasConfig.getUTabname();
+
+
+            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
+            if (queryMainList == null || queryMainList.size() == 0) {
+                return I8ResultUtil.error("主表未查询到数据.");
+            }
+
+            Map<String,Object> mainData = queryMainList.get(0);
             Element CLAIURID = document.createElement("CLAIURID");
-            CLAIURID.setTextContent("");
+            CLAIURID.setTextContent(StringHelper.nullToEmpty(mainData.get("claiurid")));
             detail.appendChild(CLAIURID);
 
             Element BANKACCOUNTNUMBER = document.createElement("BANKACCOUNTNUMBER");
-            BANKACCOUNTNUMBER.setTextContent("");
+            BANKACCOUNTNUMBER.setTextContent(StringHelper.nullToEmpty(mainData.get("bankaccountnumber")));
             detail.appendChild(BANKACCOUNTNUMBER);
 
             Element CHARGEID = document.createElement("CHARGEID");
-            CHARGEID.setTextContent("");
+            CHARGEID.setTextContent(StringHelper.nullToEmpty(mainData.get("chargeid")));
             detail.appendChild(CHARGEID);
 
             Element PAYTYPECODE = document.createElement("PAYTYPECODE");
-            PAYTYPECODE.setTextContent("");
+            PAYTYPECODE.setTextContent(StringHelper.nullToEmpty(mainData.get("paytypecode")));
             detail.appendChild(PAYTYPECODE);
 
             Element COSTS = document.createElement("COSTS");
-            COSTS.setTextContent("");
+            COSTS.setTextContent(StringHelper.nullToEmpty(mainData.get("costs")));
             detail.appendChild(COSTS);
 
             Element BUDGETITEMCODE = document.createElement("BUDGETITEMCODE");
@@ -92,41 +130,50 @@ public class Fc3RecTakeService {
             detail.appendChild(BUDGETITEMCODE);
 
 
-            Element recmentlist = document.createElement("recmentlist");
-            //认领明细
-            Element recmentdetail = document.createElement("recmentdetail");
+            if(!StringUtils.isEmpty(detailQuery)){
+                List<Map<String, Object>> queryDetailList = pFormEasConfigMapper.getQueryDataForSql(detailQuery+" and temp.phid='"+phid+"'");
+                if (queryDetailList == null || queryDetailList.size() == 0) {
+                    return I8ResultUtil.error("明细未查询到数据.");
+                }
+                Element recmentlist = document.createElement("recmentlist");
+                int detailCount = queryDetailList.size();
+                for(int i=0;i<detailCount;i++){
+                    Map<String,Object> detailData = queryDetailList.get(i);
+                    //认领明细
+                    Element recmentdetail = document.createElement("recmentdetail");
 
-            Element DETAILORGCODE = document.createElement("DETAILORGCODE");
-            DETAILORGCODE.setTextContent("");
-            recmentdetail.appendChild(DETAILORGCODE);
+                    Element DETAILORGCODE = document.createElement("DETAILORGCODE");
+                    DETAILORGCODE.setTextContent(StringHelper.nullToEmpty(detailData.get("detailorgcode")));
+                    recmentdetail.appendChild(DETAILORGCODE);
 
-            Element DETAILBUDGETITEMDETAILCODE = document.createElement("DETAILBUDGETITEMDETAILCODE");
-            DETAILBUDGETITEMDETAILCODE.setTextContent("");
-            recmentdetail.appendChild(DETAILBUDGETITEMDETAILCODE);
+                    Element DETAILBUDGETITEMDETAILCODE = document.createElement("DETAILBUDGETITEMDETAILCODE");
+                    DETAILBUDGETITEMDETAILCODE.setTextContent("");
+                    recmentdetail.appendChild(DETAILBUDGETITEMDETAILCODE);
 
-            Element DETAILAMOUNT = document.createElement("DETAILAMOUNT");
-            DETAILAMOUNT.setTextContent("");
-            recmentdetail.appendChild(DETAILAMOUNT);
+                    Element DETAILAMOUNT = document.createElement("DETAILAMOUNT");
+                    DETAILAMOUNT.setTextContent(StringHelper.nullToEmpty(detailData.get("detailamount")));
+                    recmentdetail.appendChild(DETAILAMOUNT);
 
-            Element DETAILDEPTCODE = document.createElement("DETAILDEPTCODE");
-            DETAILDEPTCODE.setTextContent("");
-            recmentdetail.appendChild(DETAILDEPTCODE);
+                    Element DETAILDEPTCODE = document.createElement("DETAILDEPTCODE");
+                    DETAILDEPTCODE.setTextContent("");
+                    recmentdetail.appendChild(DETAILDEPTCODE);
 
-            Element DETAILCAPITALCATEGORYCODE = document.createElement("DETAILCAPITALCATEGORYCODE");
-            DETAILCAPITALCATEGORYCODE.setTextContent("");
-            recmentdetail.appendChild(DETAILCAPITALCATEGORYCODE);
+                    Element DETAILCAPITALCATEGORYCODE = document.createElement("DETAILCAPITALCATEGORYCODE");
+                    DETAILCAPITALCATEGORYCODE.setTextContent(StringHelper.nullToEmpty(detailData.get("detailcapitalcategorycode")));
+                    recmentdetail.appendChild(DETAILCAPITALCATEGORYCODE);
 
-            Element DETAILCASHFLOWITEMCODE = document.createElement("DETAILCASHFLOWITEMCODE");
-            DETAILCASHFLOWITEMCODE.setTextContent("");
-            recmentdetail.appendChild(DETAILCASHFLOWITEMCODE);
+                    Element DETAILCASHFLOWITEMCODE = document.createElement("DETAILCASHFLOWITEMCODE");
+                    DETAILCASHFLOWITEMCODE.setTextContent("");
+                    recmentdetail.appendChild(DETAILCASHFLOWITEMCODE);
 
-            Element PROJECTITEMCODE = document.createElement("PROJECTITEMCODE");
-            PROJECTITEMCODE.setTextContent("");
-            recmentdetail.appendChild(PROJECTITEMCODE);
+                    Element PROJECTITEMCODE = document.createElement("PROJECTITEMCODE");
+                    PROJECTITEMCODE.setTextContent(StringHelper.nullToEmpty(detailData.get("projectitemcode")));
+                    recmentdetail.appendChild(PROJECTITEMCODE);
 
-            recmentlist.appendChild(recmentdetail);
-
-            detail.appendChild(recmentlist);
+                    recmentlist.appendChild(recmentdetail);
+                }
+                detail.appendChild(recmentlist);
+            }
 
 
             list.appendChild(detail);
@@ -141,11 +188,24 @@ public class Fc3RecTakeService {
             StringWriter stringWriter = new StringWriter();
             transformer.transform(new DOMSource(document), new StreamResult(stringWriter));
             String postDataXml = stringWriter.toString();//最终推送的xml数据
+
             uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";推送:"+postDataXml);
+
+            String postXml = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:out=\"http://outsystem.ats.com.cn\">\n" +
+                    "   <soapenv:Header/>\n" +
+                    "   <soapenv:Body>\n" +
+                    "      <out:outSystemWS>\n" +
+                    "         <out:in0><![CDATA["+postDataXml+"]]></out:in0>\n" +
+                    "      </out:outSystemWS>\n" +
+                    "   </soapenv:Body>\n" +
+                    "</soapenv:Envelope>";
             StringEntity stringEntity = new StringEntity(postDataXml,"UTF-8");
-            Header[] headers = new BasicHeader[1];
-            headers[0] = new BasicHeader("Content-type","application/xml");
-            String rtnMsg = HttpHelper.Post(mbsUrl+"/",stringEntity,headers);
+            Header[] headers = new BasicHeader[]{
+                    new BasicHeader("Content-type","application/xml")
+            };
+            // 调用webservice接口
+            String rtnMsg = HttpHelper.Post(mbsUrl+"/ws/outService.ws",stringEntity,headers);
+
             uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";返回:"+rtnMsg);
             SAXReader reader = new SAXReader();
             org.dom4j.Document rtnDoc = reader.read(new ByteArrayInputStream(rtnMsg.getBytes("UTF-8")));
