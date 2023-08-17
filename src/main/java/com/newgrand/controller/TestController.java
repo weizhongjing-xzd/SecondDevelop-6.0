@@ -51,38 +51,21 @@ public class TestController {
     Object GetDataTest() throws Exception {
         try{
             JSONObject jo = new JSONObject();
-            String xmlValue = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n" +
-                    "   <soap:Body>\n" +
-                    "      <ns1:outSystemWSResponse xmlns:ns1=\"http://outsystem.ats.com.cn\">\n" +
-                    "         <ns1:out><![CDATA[<?xml version=\"1.0\" encoding = \"UTF-8\"?><MBS>\n" +
-                    "  <pub>\n" +
-                    "    <RESPCODE>ER1002</RESPCODE>\n" +
-                    "    <RESPMSG>对接系统代码非法</RESPMSG>\n" +
-                    "    <TENANTID>10001</TENANTID>\n" +
-                    "  </pub>\n" +
-                    "</MBS>]]></ns1:out>\n" +
-                    "      </ns1:outSystemWSResponse>\n" +
-                    "   </soap:Body>\n" +
-                    "</soap:Envelope>";
+            double ss = 100.000000;
+            String d = String.format("%.2f",ss);
+
+
+            String xmlValue = "------=_Part_0_1543245317.1692171700776  Content-Type: application/xop+xml; charset=UTF-8; type=\"text/xml\"  Content-Transfer-Encoding: 8bit  Content-ID: <soap.xml@xfire.codehaus.org>    <soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><soap:Body><ns1:outSystemWSResponse xmlns:ns1=\"http://outsystem.ats.com.cn\"><ns1:out>&lt;?xml version=\"1.0\" encoding = \"UTF-8\"?>&lt;MBS>   &lt;pub>     &lt;SRCOUTSYSTEMCODE>XZD&lt;/SRCOUTSYSTEMCODE>     &lt;SRCBATCHNO>1692171692651&lt;/SRCBATCHNO>     &lt;TRANSCODE>BASQ02&lt;/TRANSCODE>     &lt;TRANSDATETIME>2023-08-16 15:41:40&lt;/TRANSDATETIME>     &lt;RESPCODE>ER2003&lt;/RESPCODE>     &lt;RESPMSG>报文数据检查时异常：收款明细金额格式不正确！&lt;/RESPMSG>   &lt;/pub>   &lt;resp>     &lt;list/>   &lt;/resp> &lt;/MBS></ns1:out></ns1:outSystemWSResponse></soap:Body></soap:Envelope>  ------=_Part_0_1543245317.1692171700776-- ";
             if (org.apache.commons.lang3.StringUtils.isNotBlank(xmlValue)) {
+                xmlValue = xmlValue.substring(xmlValue.indexOf("<ns1:out>")+9,xmlValue.indexOf("</ns1:out>"));
+                xmlValue = xmlValue.replaceAll("&lt;","<");
                 SAXReader reader = new SAXReader();
                 Document document = reader.read(new ByteArrayInputStream(xmlValue.getBytes("UTF-8")));
-                Node bodyNode = document.selectSingleNode("//soap:Envelope//soap:Body");
+                Node bodyNode = document.selectSingleNode("//MBS//pub//RESPCODE");
                 if (bodyNode != null) {
-                    Element elResponse = ((Element) bodyNode).element("outSystemWSResponse");
-                    if (elResponse != null) {
-                        Element elResult = elResponse.element("out");
-                        if (elResult != null) {
-                            String resultXml = elResult.getText();
-                            if (org.apache.commons.lang3.StringUtils.isNotBlank(resultXml)) {
-                                Document documentInner = reader.read(new ByteArrayInputStream(resultXml.getBytes("UTF-8")));
-                                Element el = (Element)documentInner.selectSingleNode("//pub//RESPCODE");
-                                if("ER1002".equals(el.getText())){
-                                    Element resMsgEl = (Element)documentInner.selectSingleNode("//pub//RESPMSG");
-                                    String resMsg = resMsgEl.getText();
-                                }
-                            }
-                        }
+                    if("ER2003".equals(bodyNode.getText())){
+                        Node RESPMSG = document.selectSingleNode("//MBS//pub//RESPMSG");
+                        String resMsg = RESPMSG.getText();
                     }
                 }
             }

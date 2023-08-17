@@ -152,7 +152,8 @@ public class Fc3RecTakeService {
                     recmentdetail.appendChild(DETAILBUDGETITEMDETAILCODE);
 
                     Element DETAILAMOUNT = document.createElement("DETAILAMOUNT");
-                    DETAILAMOUNT.setTextContent(StringHelper.nullToEmpty(detailData.get("detailamount")));
+                    String detailamount = StringHelper.nullToEmpty(detailData.get("detailamount"));
+                    DETAILAMOUNT.setTextContent(String.format("%.2f",Double.parseDouble(detailamount)));
                     recmentdetail.appendChild(DETAILAMOUNT);
 
                     Element DETAILDEPTCODE = document.createElement("DETAILDEPTCODE");
@@ -200,39 +201,39 @@ public class Fc3RecTakeService {
                     "      </out:outSystemWS>\n" +
                     "   </soapenv:Body>\n" +
                     "</soapenv:Envelope>";
-            StringEntity stringEntity = new StringEntity(postDataXml,"UTF-8");
+            StringEntity stringEntity = new StringEntity(postXml,"UTF-8");
             Header[] headers = new BasicHeader[]{
                     new BasicHeader("Content-type","application/xml")
             };
             // 调用webservice接口
             String xmlValue = HttpHelper.Post(mbsUrl+"/ws/outService.ws",stringEntity,headers);
-
-            uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";返回:"+xmlValue);
             if (org.apache.commons.lang3.StringUtils.isNotBlank(xmlValue)) {
+                xmlValue = xmlValue.substring(xmlValue.indexOf("<ns1:out>")+9,xmlValue.indexOf("</ns1:out>"));
+                xmlValue = xmlValue.replaceAll("&lt;","<");
+                uipLog.info("fc3RecTake", "同步保融","phid:"+phid+";返回:"+xmlValue);
                 SAXReader reader = new SAXReader();
-                org.dom4j.Document docRtn = reader.read(new ByteArrayInputStream(xmlValue.getBytes("UTF-8")));
-                Node bodyNode = docRtn.selectSingleNode("//soap:Envelope//soap:Body");
-                if (bodyNode != null) {
-                    org.dom4j.Element elResponse = ((org.dom4j.Element) bodyNode).element("outSystemWSResponse");
-                    if (elResponse != null) {
-                        org.dom4j.Element elResult = elResponse.element("out");
-                        if (elResult != null) {
-                            String resultXml = elResult.getText();
-                            if (org.apache.commons.lang3.StringUtils.isNotBlank(resultXml)) {
-                                org.dom4j.Document documentInner = reader.read(new ByteArrayInputStream(resultXml.getBytes("UTF-8")));
-                                org.dom4j.Element el = (org.dom4j.Element)documentInner.selectSingleNode("//pub//RESPCODE");
-                                if("ER1002".equals(el.getText())){
-                                    org.dom4j.Element resMsgEl = (org.dom4j.Element)documentInner.selectSingleNode("//pub//RESPMSG");
-                                    String resMsg = resMsgEl.getText();
-                                }
-                            }
-                        }
+                org.dom4j.Document documentRtn = reader.read(new ByteArrayInputStream(xmlValue.getBytes("UTF-8")));
+                Node respCode = documentRtn.selectSingleNode("//MBS//pub//RESPCODE");
+                if("0".equals(respCode.getText())){
+                    //指令接收成功
+                    Node CLAISTATE = documentRtn.selectSingleNode("//MBS//resp//list//detail//CLAISTATE");
+                    if("1".equals(CLAISTATE.getText())){
+                        return I8ResultUtil.success("推送成功.");
+                    }else{
+                        Node CLAIMESSAGES = documentRtn.selectSingleNode("//MBS//resp//list//detail//CLAIMESSAGES");
+                        String resMsg = CLAIMESSAGES.getText();
+                        return I8ResultUtil.error("推送返回:"+resMsg);
                     }
+                }else{
+                    Node respMsg = documentRtn.selectSingleNode("//MBS//pub//RESPMSG");
+                    String resMsg = respMsg.getText();
+                    return I8ResultUtil.error("推送返回:"+resMsg);
                 }
+            }else{
+                return I8ResultUtil.error("推送返回为空");
             }
 
 
-            return I8ResultUtil.success("推送成功.");
         }catch (Exception ex){
             return I8ResultUtil.error("同步异常:"+ex.getMessage());
         }

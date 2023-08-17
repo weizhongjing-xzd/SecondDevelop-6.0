@@ -2,8 +2,10 @@ package com.newgrand.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.druid.util.StringUtils;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
@@ -382,9 +384,9 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                 pushJO.put("api","WSVoucher-nImportVoucher");
 
                 JSONArray dataJA = new JSONArray();
-                dataJA.add(rows);
+                dataJA.add(JSON.parseArray(JSON.toJSONString(rows, SerializerFeature.DisableCircularReferenceDetect), Object.class));
                 JSONObject dataJO = new JSONObject();
-                dataJO.put("isCompress", "true");
+                dataJO.put("isCompress", "false");
                 dataJO.put("isImpCashflow", "true");
                 dataJO.put("isSubmit", "true");
                 dataJA.add(dataJO);
@@ -460,7 +462,7 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                         return "N:"+errorMsg;
                     }
                 }else{
-                    String errorMsg = "";
+                    String errorMsg = rtnJO.getString("errMsg");
                     return "N:"+errorMsg;
                 }
             }else{
