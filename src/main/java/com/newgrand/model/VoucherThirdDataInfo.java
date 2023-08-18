@@ -47,6 +47,9 @@ public class VoucherThirdDataInfo  implements Serializable {
     @TableField("thirdno")
     private String thirdno;
 
+    @TableField("thirdid")
+    private String thirdid;
+
     @TableField("nginsertdt")
     private String nginsertdt;
 }

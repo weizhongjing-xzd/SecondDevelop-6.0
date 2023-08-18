@@ -1,10 +1,17 @@
 package com.newgrand.controller;
 
+import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.newgrand.mapper.UIPCommonMapper;
+import com.newgrand.model.VoucherBusinessInfo;
+import com.newgrand.model.VoucherThirdDataInfo;
 import com.newgrand.service.impl.UipLog;
 import com.newgrand.utils.i8util.EASTokenHelper;
+import com.newgrand.utils.i8util.StringHelper;
+import com.newgrand.utils.uuid.GetNewPhidUtils;
 import io.swagger.annotations.Api;
+import io.swagger.util.Json;
 import lombok.extern.slf4j.Slf4j;
 import org.dom4j.Document;
 import org.dom4j.Element;
@@ -51,6 +58,30 @@ public class TestController {
     Object GetDataTest() throws Exception {
         try{
             JSONObject jo = new JSONObject();
+            String rtn = "{\"errCode\":0,\"errMsg\":null,\"errStackTrace\":null,\"data\":\"{\\\"taskId\\\":null,\\\"result\\\":\\\"{\\\\\\\"analysisTime\\\\\\\":173,\\\\\\\"errs\\\\\\\":{2:{\\\\\\\"col\\\\\\\":\\\\\\\"creator\\\\\\\",\\\\\\\"msg\\\\\\\":\\\\\\\"应为制单人，当前为空\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"c\\\\\\\",\\\\\\\"val\\\\\\\":\\\\\\\"\\\\\\\"}},\\\\\\\"prepareTime\\\\\\\":0,\\\\\\\"saveTime\\\\\\\":0,\\\\\\\"sucs\\\\\\\":{},\\\\\\\"totalTime\\\\\\\":173}\\\"}\",\"description\":null,\"description_cn\":null}";
+            JSONObject rtnJO = JSONObject.parseObject(rtn);
+            if("0".equals(rtnJO.getString("errCode"))){
+                JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
+                JSONObject resultJO = rtndataJO.getJSONObject("result");
+                String errs = resultJO.getString("errs");
+                String sucs = resultJO.getString("sucs");
+                JSONObject sucsJO = JSONObject.parseObject(sucs);
+                JSONObject errsJO = JSONObject.parseObject(errs);
+                errsJO.getJSONObject("2").getString("msg");
+                sucsJO.isEmpty();
+                if("0".equals(resultJO.getString("code"))){
+
+                }else{
+                    String errorMsg = "";
+
+                }
+            }else{
+                String errorMsg = rtnJO.getString("errMsg");
+
+            }
+
+
+
             double ss = 100.000000;
             String d = String.format("%.2f",ss);
 

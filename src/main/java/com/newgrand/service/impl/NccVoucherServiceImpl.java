@@ -7,11 +7,13 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
 import com.newgrand.service.NccVoucherService;
 import com.newgrand.utils.i8util.EASTokenHelper;
 import com.newgrand.utils.i8util.HttpHelper;
+import com.newgrand.utils.i8util.I8ResultUtil;
 import com.newgrand.utils.i8util.StringHelper;
 import com.newgrand.utils.uuid.GetNewPhidUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -407,7 +409,13 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                 if("0".equals(rtnJO.getString("errCode"))){
                     JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
                     JSONObject resultJO = rtndataJO.getJSONObject("result");
-                    if("0".equals(resultJO.getString("code"))){
+                    String errs = resultJO.getString("errs");
+                    String sucs = resultJO.getString("sucs");
+                    JSONObject sucsJO = JSONObject.parseObject(sucs);
+                    JSONObject errsJO = JSONObject.parseObject(errs);
+                    String errMsg = errsJO.getJSONObject("2").getString("msg");
+                    if(!sucsJO.isEmpty()){
+                        //推送成功
                         //回写NC凭证号
                         QueryWrapper<VoucherBusinessInfo> queryVoucherBusinessInfoWrapper = new QueryWrapper<>();
                         queryVoucherBusinessInfoWrapper.lambda().eq(VoucherBusinessInfo::getOcode,org)
@@ -417,49 +425,45 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                         List<VoucherBusinessInfo> voucherBusinessInfoList = voucherBusinessInfoMapper.selectList(queryVoucherBusinessInfoWrapper);
                         if(voucherBusinessInfoList!=null&&voucherBusinessInfoList.size()>0){
                             int vCount = voucherBusinessInfoList.size();
-                            String content = "";
-                            if(!StringUtils.isEmpty(content)){
-                                //JSONObject nccDataJO =  null;//需要看NC返回的报文
-                                String user_nccPzCode = content;//nccDataJO.getString("num");
-                                for(int i=0;i<vCount;i++){
-                                    VoucherBusinessInfo voucherBusinessInfo = voucherBusinessInfoList.get(i);
-                                    String tabName = voucherBusinessInfo.getFilltable();
-                                    String billPhid = voucherBusinessInfo.getBizpk();
-                                    String user_ncc_pzcode = "user_eas_pzcode";//字段名
-                                    if(tabName.contains("p_form")){
-                                        //自定义表单的自定义字段u_开头 系统表单 user_
-                                        user_ncc_pzcode = "u_eas_pzcode";
-                                    }
-                                    List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_eas_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
-                                    String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
-                                    String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_eas_pzcode"));
-                                    if(StringUtils.isEmpty(nccvoucherid))
-                                    {
-                                        userNccVoucherid = user_nccPzCode;
-                                    }else{
-                                        userNccVoucherid = nccvoucherid + ";" + user_nccPzCode;
-                                    }
-                                    uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+userNccVoucherid+"' where phid='"+billPhid+"'");
-                                    //记录中间表数据
-                                    SimpleDateFormat nowsdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                                    String nginsertdt = nowsdf.format(new Date());
-                                    VoucherThirdDataInfo voucherThirdDataInfo = VoucherThirdDataInfo.builder()
-                                            .phid(GetNewPhidUtils.getPhid())
-                                            .tabname(tabName)
-                                            .tabphid(billPhid)
-                                            .i8voucherid(voucherNum)
-                                            .i8voucherorg(org)
-                                            .i8vouchertype(type)
-                                            .i8voucherdate(date1).thirdno(user_nccPzCode).nginsertdt(nginsertdt)
-                                            .build();
-                                    voucherThirdDataInfoMapper.insert(voucherThirdDataInfo);
+                            String user_nccPzCode = sucsJO.getJSONObject("2").getString("number");//nccDataJO.getString("num");
+                            String easId = sucsJO.getJSONObject("2").getString("id");
+                            for(int i=0;i<vCount;i++){
+                                VoucherBusinessInfo voucherBusinessInfo = voucherBusinessInfoList.get(i);
+                                String tabName = voucherBusinessInfo.getFilltable();
+                                String billPhid = voucherBusinessInfo.getBizpk();
+                                String user_ncc_pzcode = "user_eas_pzcode";//字段名
+                                if(tabName.contains("p_form")){
+                                    //自定义表单的自定义字段u_开头 系统表单 user_
+                                    user_ncc_pzcode = "u_eas_pzcode";
                                 }
+                                List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_eas_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
+                                String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
+                                String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_eas_pzcode"));
+                                if(StringUtils.isEmpty(nccvoucherid))
+                                {
+                                    userNccVoucherid = user_nccPzCode;
+                                }else{
+                                    userNccVoucherid = nccvoucherid + ";" + user_nccPzCode;
+                                }
+                                uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+userNccVoucherid+"' where phid='"+billPhid+"'");
+                                //记录中间表数据
+                                SimpleDateFormat nowsdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                                String nginsertdt = nowsdf.format(new Date());
+                                VoucherThirdDataInfo voucherThirdDataInfo = VoucherThirdDataInfo.builder()
+                                        .phid(GetNewPhidUtils.getPhid())
+                                        .tabname(tabName)
+                                        .tabphid(billPhid)
+                                        .i8voucherid(voucherNum)
+                                        .i8voucherorg(org)
+                                        .i8vouchertype(type)
+                                        .i8voucherdate(date1).thirdno(user_nccPzCode).thirdid(easId).nginsertdt(nginsertdt)
+                                        .build();
+                                voucherThirdDataInfoMapper.insert(voucherThirdDataInfo);
                             }
                         }
                         return "Y:推送成功.";
                     }else{
-                        String errorMsg = "";
-                        return "N:"+errorMsg;
+                        return "N:"+errMsg;
                     }
                 }else{
                     String errorMsg = rtnJO.getString("errMsg");
@@ -481,11 +485,6 @@ public class NccVoucherServiceImpl implements NccVoucherService {
             String month = date1.substring(5, 7);//凭证月份
             String pz_uyear = date1.substring(0, 4);//凭证年度
 
-            //推送NCC凭证接口
-            uipLog.info("VoucherDel","凭证删除","凭证推送:");
-            String rtnMsg = "";
-            uipLog.info("VoucherDel","凭证删除","凭证返回:"+rtnMsg);
-
             QueryWrapper<VoucherThirdDataInfo> queryThirdDataWrapper = new QueryWrapper<>();
             queryThirdDataWrapper.lambda().eq(VoucherThirdDataInfo::getI8voucherid,voucherId)
                     .eq(VoucherThirdDataInfo::getI8voucherorg,org)
@@ -498,28 +497,58 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                 String billPhid = thirdDataInfo.getTabphid();
                 String tabName = thirdDataInfo.getTabname();
                 String thirdno = thirdDataInfo.getThirdno();
-                String user_ncc_pzcode = "user_ncc_pzcode";//字段名
+                String thirdid = thirdDataInfo.getThirdid();
 
-                if(tabName.contains("p_form")){
-                    //自定义表单的自定义字段u_开头 系统表单 user_
-                    user_ncc_pzcode = "u_ncc_pzcode";
+                JSONObject pushJO = new JSONObject();
+                pushJO.put("api","VoucherFacade-deleteVoucher");
+                pushJO.put("data","[\""+thirdid+"\"]");
+                StringEntity entity = new StringEntity(pushJO.toJSONString(), Charset.forName("UTF-8"));
+                entity.setContentType("application/json");
+                Header[] headers = new Header[]{
+                        new BasicHeader("Content-Type","application/json")
+                };
+                String token = easTokenHelper.GetToken().replaceAll("\\n","");
+                uipLog.info("VoucherDel","凭证删除","凭证推送:"+pushJO.toJSONString());
+                String url = easUrl+"/easportal/openapi/api?token="+token;
+                String rtnMsg = HttpHelper.Post(url,entity,headers);
+                uipLog.info("VoucherDel","凭证删除","凭证返回:"+rtnMsg);
+                JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
+                if("0".equals(rtnJO.getString("errCode"))){
+                    JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
+                    JSONObject resultJO = rtndataJO.getJSONObject("result");
+                    if("0".equals(resultJO.getString("code"))){
+                        String user_ncc_pzcode = "user_ncc_pzcode";//字段名
+
+                        if(tabName.contains("p_form")){
+                            //自定义表单的自定义字段u_开头 系统表单 user_
+                            user_ncc_pzcode = "u_ncc_pzcode";
+                        }
+                        List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_ncc_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
+                        String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
+                        String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_ncc_pzcode"));
+                        //会存在一张单据生成多张凭证的情况
+                        String result = StrUtil.unWrap(nccvoucherid.replaceFirst(thirdno,""),";",";").replaceAll(";;",";");
+                        uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+result+"' where phid='"+billPhid+"'");
+
+                        //清空中间表数据
+                        QueryWrapper<VoucherThirdDataInfo> deleteThirdDataWrapper = new QueryWrapper<>();
+                        deleteThirdDataWrapper.lambda().eq(VoucherThirdDataInfo::getI8voucherid,voucherId)
+                                .eq(VoucherThirdDataInfo::getI8voucherorg,org)
+                                .eq(VoucherThirdDataInfo::getI8vouchertype,type)
+                                .eq(VoucherThirdDataInfo::getI8voucherdate,date1);
+                        voucherThirdDataInfoMapper.delete(deleteThirdDataWrapper);
+
+                        return "Y:删除成功.";
+
+                    }else{
+                        return "N:删除失败"+resultJO.getString("msg");
+                    }
+                }else{
+                    return "N:删除失败"+rtnJO.getString("errMsg");
                 }
-                List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_ncc_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
-                String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
-                String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_ncc_pzcode"));
-                //会存在一张单据生成多张凭证的情况
-                String result = StrUtil.unWrap(nccvoucherid.replaceFirst(thirdno,""),";",";").replaceAll(";;",";");
-                uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+result+"' where phid='"+billPhid+"'");
-
-                //清空中间表数据
-                QueryWrapper<VoucherThirdDataInfo> deleteThirdDataWrapper = new QueryWrapper<>();
-                deleteThirdDataWrapper.lambda().eq(VoucherThirdDataInfo::getI8voucherid,voucherId)
-                        .eq(VoucherThirdDataInfo::getI8voucherorg,org)
-                        .eq(VoucherThirdDataInfo::getI8vouchertype,type)
-                        .eq(VoucherThirdDataInfo::getI8voucherdate,date1);
-                voucherThirdDataInfoMapper.delete(deleteThirdDataWrapper);
+            }else{
+                return "Y:未查询到推送金蝶凭证信息.";
             }
-            return "Y:删除成功.";
 
         }catch (Exception ex){
             return "N:删除异常:"+ex.getMessage();
