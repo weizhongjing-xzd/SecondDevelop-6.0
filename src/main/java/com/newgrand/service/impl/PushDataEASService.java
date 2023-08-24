@@ -70,6 +70,7 @@ public class PushDataEASService {
             String mainQuery = pFormEasConfig.getUMainsql();
             String detailQuery = pFormEasConfig.getUDetailsql();
             String detailQuery2 = pFormEasConfig.getUDetailsql2();
+            String detailQuery3 = pFormEasConfig.getUDetailsql3();
             String easapi = pFormEasConfig.getUEasapi();
             String tabname = pFormEasConfig.getUTabname();
 
@@ -97,7 +98,11 @@ public class PushDataEASService {
                     if("ecc_loan".equals(tabname)){
                         //借款单推送金蝶
                         mainData.put("accountEntries",queryDetailList2);
-                    }else{
+                    }else if("ecc_reimbursement".equals(tabname)){
+                        //费用报销单推送金蝶
+                        mainData.put("loanEntries",queryDetailList2);
+                    }
+                    else{
                         //明细嵌套明细
                         int detailCount = queryDetailList.size();
                         for(int k=0;k<detailCount;k++){
@@ -107,6 +112,20 @@ public class PushDataEASService {
                         }
                     }
                 }
+
+                if(!StringUtils.isEmpty(detailQuery3)){
+                    List<Map<String, Object>> queryDetailList3 = pFormEasConfigMapper.getQueryDataForSql(detailQuery3+" and temp.phid='"+phid+"'");
+                    if (queryDetailList3 == null || queryDetailList3.size() == 0) {
+                        return I8ResultUtil.error("明细表3未查询到数据.");
+                    }
+                    if("ecc_reimbursement".equals(tabname)){
+                        //费用报销单推送金蝶
+                        mainData.put("accountEntries",queryDetailList3);
+                    }
+                }
+
+
+
                 if("fc3_rec_take".equals(tabname)){
                     //收款认领推送金蝶
                     mainData.put("recEntries",queryDetailList);
@@ -115,6 +134,9 @@ public class PushDataEASService {
                     mainData.put("expenseEntries",queryDetailList);
                 }else if("ecc_payback".equals(tabname)){
                     //还款单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }else if("ecc_reimbursement".equals(tabname)){
+                    //费用报销单推送金蝶
                     mainData.put("expenseEntries",queryDetailList);
                 }
                 else{
