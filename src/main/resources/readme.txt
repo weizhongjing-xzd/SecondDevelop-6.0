@@ -92,3 +92,15 @@ as
 select pt.phid,pt.pc_no as number,pt.project_name as name,'FZZ-008' as group,fo.ocode as company,'' as parent
 from project_table pt
 left join fg_orglist fo on pt.cat_phid=fo.phid
+
+凭证视图
+ALTER view [dbo].[i8voucher_bussiness] as
+select distinct itf.filltable,idb.bizpk,CONVERT(varchar(100), iad.dealdt, 23) as voucherdate,
+iad.dealnum,iad.ocode,iad.tr_type as trtype
+from iad_document iad
+inner join iad_document_bill idb
+on iad.phid=idb.docphid
+inner join iad_template_fill itf
+on iad.tempphid=itf.tempphid
+and itf.backtype=0 and iad.dealdt is not null and itf.fillpkcol='phid'
+GO

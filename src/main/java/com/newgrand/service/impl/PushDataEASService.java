@@ -94,14 +94,33 @@ public class PushDataEASService {
                     if (queryDetailList2 == null || queryDetailList2.size() == 0) {
                         return I8ResultUtil.error("明细表2未查询到数据.");
                     }
-                    int detailCount = queryDetailList.size();
-                    for(int k=0;k<detailCount;k++){
-                        Map<String, Object> map = queryDetailList.get(k);
-                        List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
-                        map.put("subEntries",subEntries);
+                    if("ecc_loan".equals(tabname)){
+                        //借款单推送金蝶
+                        mainData.put("accountEntries",queryDetailList2);
+                    }else{
+                        //明细嵌套明细
+                        int detailCount = queryDetailList.size();
+                        for(int k=0;k<detailCount;k++){
+                            Map<String, Object> map = queryDetailList.get(k);
+                            List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
+                            map.put("subEntries",subEntries);
+                        }
                     }
                 }
-                mainData.put("entries",queryDetailList);
+                if("fc3_rec_take".equals(tabname)){
+                    //收款认领推送金蝶
+                    mainData.put("recEntries",queryDetailList);
+                }else if("ecc_loan".equals(tabname)){
+                    //借款单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }else if("ecc_payback".equals(tabname)){
+                    //还款单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }
+                else{
+                    mainData.put("entries",queryDetailList);
+                }
+
             }
 
             JSONArray dataJA = new JSONArray();

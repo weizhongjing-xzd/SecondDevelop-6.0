@@ -109,10 +109,22 @@ public class NccVoucherServiceImpl implements NccVoucherService {
             fgOrglistQueryWrapper.eq("ocode",org);
             List<FgOrglist> fgOrglistList = fgOrglistMapper.selectList(fgOrglistQueryWrapper);
             if(fgOrglistList==null||fgOrglistList.size()==0){
-                return "N:组织:"+org+"未维护NCC核算账簿.";
+                return "N:组织:"+org+"未维护金蝶核算账簿.";
             }else{
                 FgOrglist fgOrglist = fgOrglistList.get(0);
             }
+
+            QueryWrapper<HrEpmMain> hrEpmMainQueryWrapper = new QueryWrapper<>();
+            hrEpmMainQueryWrapper.eq("cno",loginId);
+            List<HrEpmMain> hrEpmMainList = hrEpmMainMapper.selectList(hrEpmMainQueryWrapper);
+            String creator = "";
+            if(hrEpmMainList==null||hrEpmMainList.size()==0){
+                return "N:制单人:"+loginId+"未维护金蝶编码.";
+            }else{
+                HrEpmMain hrEpmMain = hrEpmMainList.get(0);
+                creator = hrEpmMain.getUserEasloginid();
+            }
+
 
             List<List<String>> rows = new ArrayList<List<String>>();
             List<String> cols = new ArrayList<String>();
@@ -206,7 +218,7 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                     String voucherType = type;
                     String description = voucherId+"_"+type+"_"+pz_uyear+"_"+month+"_"+org+"_"+"i8";
                     String voucherAbstract = explanation;
-                    String creator = "";
+
 
                     String fc_code = voucherLine.getFcCode();
                     String exch_rate = voucherLine.getExchRate();
@@ -413,7 +425,6 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                     String sucs = resultJO.getString("sucs");
                     JSONObject sucsJO = JSONObject.parseObject(sucs);
                     JSONObject errsJO = JSONObject.parseObject(errs);
-                    String errMsg = errsJO.getJSONObject("2").getString("msg");
                     if(!sucsJO.isEmpty()){
                         //推送成功
                         //回写NC凭证号
@@ -431,12 +442,13 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                                 VoucherBusinessInfo voucherBusinessInfo = voucherBusinessInfoList.get(i);
                                 String tabName = voucherBusinessInfo.getFilltable();
                                 String billPhid = voucherBusinessInfo.getBizpk();
-                                String user_ncc_pzcode = "user_eas_pzcode";//字段名
+                                String user_eas_pzcode = "user_eas_pzcode";//字段名
                                 if(tabName.contains("p_form")){
                                     //自定义表单的自定义字段u_开头 系统表单 user_
-                                    user_ncc_pzcode = "u_eas_pzcode";
+                                    user_eas_pzcode = "u_eas_pzcode";
                                 }
-                                List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_eas_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
+                                uipLog.info("VoucherAdd","凭证","凭证返回1:"+tabName+";"+billPhid);
+                                List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_eas_pzcode+" as \"user_eas_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
                                 String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
                                 String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_eas_pzcode"));
                                 if(StringUtils.isEmpty(nccvoucherid))
@@ -445,7 +457,8 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                                 }else{
                                     userNccVoucherid = nccvoucherid + ";" + user_nccPzCode;
                                 }
-                                uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+userNccVoucherid+"' where phid='"+billPhid+"'");
+                                uipCommonMapper.dynamicSql("update "+tabName+" set "+user_eas_pzcode+"='"+userNccVoucherid+"' where phid='"+billPhid+"'");
+                                uipLog.info("VoucherAdd","凭证","凭证返回2222222222222");
                                 //记录中间表数据
                                 SimpleDateFormat nowsdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                                 String nginsertdt = nowsdf.format(new Date());
@@ -463,17 +476,18 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                         }
                         return "Y:推送成功.";
                     }else{
-                        return "N:"+errMsg;
+                        String errMsg = errsJO.getJSONObject("2").getString("msg");
+                        return "N:失败"+errMsg;
                     }
                 }else{
                     String errorMsg = rtnJO.getString("errMsg");
-                    return "N:"+errorMsg;
+                    return "N:返回"+errorMsg;
                 }
             }else{
                 return "N:未查询到凭证信息.";
             }
         }catch (Exception ex){
-            return "N:"+ex.getMessage();
+            return "N:异常"+ex.getMessage()+ex.getStackTrace();
         }
     }
 
@@ -492,7 +506,7 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                     .eq(VoucherThirdDataInfo::getI8voucherdate,date1)
                     .orderByDesc(VoucherThirdDataInfo::getNginsertdt);
             List<VoucherThirdDataInfo> thirdDataInfoList = voucherThirdDataInfoMapper.selectList(queryThirdDataWrapper);
-            if(thirdDataInfoList!=null){
+            if(thirdDataInfoList!=null&&thirdDataInfoList.size()>0){
                 VoucherThirdDataInfo thirdDataInfo = thirdDataInfoList.get(0);
                 String billPhid = thirdDataInfo.getTabphid();
                 String tabName = thirdDataInfo.getTabname();
@@ -517,18 +531,18 @@ public class NccVoucherServiceImpl implements NccVoucherService {
                     JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
                     JSONObject resultJO = rtndataJO.getJSONObject("result");
                     if("0".equals(resultJO.getString("code"))){
-                        String user_ncc_pzcode = "user_ncc_pzcode";//字段名
 
+                        String user_eas_pzcode = "user_eas_pzcode";//字段名
                         if(tabName.contains("p_form")){
                             //自定义表单的自定义字段u_开头 系统表单 user_
-                            user_ncc_pzcode = "u_ncc_pzcode";
+                            user_eas_pzcode = "u_eas_pzcode";
                         }
-                        List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_ncc_pzcode+" as \"user_ncc_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
+                        List<Map<String,Object>> nccMap = uipCommonMapper.dynamicSql("select phid as \"phid\", "+user_eas_pzcode+" as \"user_eas_pzcode\" from "+tabName+" where phid='"+billPhid+"'");
                         String userNccVoucherid = "";//查询语句多加个phid字段 否则user_ncc_pzcode字段为空值 nccMap也为空
-                        String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_ncc_pzcode"));
+                        String nccvoucherid = StringHelper.nullToEmpty(nccMap.get(0).get("user_eas_pzcode"));
                         //会存在一张单据生成多张凭证的情况
                         String result = StrUtil.unWrap(nccvoucherid.replaceFirst(thirdno,""),";",";").replaceAll(";;",";");
-                        uipCommonMapper.dynamicSql("update "+tabName+" set "+user_ncc_pzcode+"='"+result+"' where phid='"+billPhid+"'");
+                        uipCommonMapper.dynamicSql("update "+tabName+" set "+user_eas_pzcode+"='"+result+"' where phid='"+billPhid+"'");
 
                         //清空中间表数据
                         QueryWrapper<VoucherThirdDataInfo> deleteThirdDataWrapper = new QueryWrapper<>();
