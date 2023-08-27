@@ -65,6 +65,12 @@ public class PaybillService {
     private Fg3UserMapper fg3UserMapper;
 
     @Autowired
+    private Fc3PayBillMapper fc3PayBillMapper;
+
+    @Autowired
+    private FgBankMapper fgBankMapper;
+
+    @Autowired
     private Fg3EnterpriseMapper fg3EnterpriseMapper;
 
     private static final String mstformData ="{\"form\":{\"key\":\"PhId\",\"newRow\":{\"BillCode\":\"202308270001\",\"BillName\":\"测试\",\"PhidApplyPsn\":\"315230712000162\",\"PhidApplyDept\":\"315230711005242\",\"ApplyDate\":\"2023-08-27\",\"PhidTask\":\"\",\"BillDate\":\"2023-08-27\",\"SendAllow\":1,\"SupplyBack\":\"\",\"RecConsign\":\"\",\"PayBehalf\":\"\",\"user_f_billno\":\"\",\"RecPsnType\":2,\"PhidRecEntGYS\":\"315230628006556\",\"PhidRecEntSKF\":\"\",\"RecAccName\":\"山东润安建筑工程有限公司\",\"RecBankAccNo\":\"\",\"PhidRecBank\":\"0\",\"PsnFlag\":1,\"RecNameTmp\":\"山东润安建筑工程有限公司\",\"SupNameTmp\":\"禹城通达金属制品有限公司\",\"PhidRecEnt\":\"315230628006556\",\"PhidApplyOrg\":\"315230711004259\",\"PhidBusOrg\":\"315230711004259\",\"PhidProj\":\"\",\"PhidInnerAccPay\":\"315230827000003\",\"PhidOuterAccPay\":\"315230810003501\",\"PhidRecBankAcc\":\"9999 9999 9999 9999 \",\"PhidRecBankName\":\"中国人民银行滦南县支行\",\"PhidPayway\":\"0\",\"ApplyAmtFc\":100000,\"AppproveAmtFc\":100000,\"PhidOpenOrg\":\"315230711006062\",\"PhidSettleOrg\":\"\",\"Purpose\":\"\",\"PhidFzxProj\":\"315230719000001\",\"PhidFcur\":\"1\",\"ExchRate\":1,\"ApplyAmt\":100000,\"AppproveAmt\":100000,\"WriteoffMoney\":\"\",\"FcWriteoffMoney\":\"\",\"PayStatus\":\"\",\"PayWay\":\"\",\"AmtSource\":\"\",\"PhidBorrow\":\"\",\"user_ncc_status\":\"\",\"user_ncc_update_time\":\"\",\"user_ncc_id\":\"\",\"user_manage_mode\":\"\",\"PhidProjMgrPsn\":\"\",\"PhidProjDutyPsn\":\"\",\"Remark\":\"\",\"PhIdSettleAccountOrg\":\"\",\"AccountOrgCode\":\"\",\"RecAccountOrgCode\":\"\",\"SettleAccountOrgCode\":\"\",\"PhIdAccountOrg\":\"315230711006062\",\"PhIdRecAccountOrg\":\"315230711006062\",\"PrintCount\":\"\",\"PrintDate\":\"\",\"PayDate\":\"\",\"TrNum\":\"\",\"TrType\":\"\",\"TrDate\":\"\",\"Finflag\":\"\",\"ExtendCode1\":\"\",\"ExtendCode2\":\"\",\"ExtendCode3\":\"\",\"ExtendName1\":\"\",\"ExtendName2\":\"\",\"ExtendName3\":\"\",\"ItemResource\":\"pcm3_cnt_projbal\",\"RedStatus\":\"0\",\"InputSource\":\"2\",\"ResourceType\":\"\",\"ImpInfo\":\"\",\"PhidSchemeid\":\"999220307000003\",\"PhidSourcemids\":\"\",\"PhidSourcemid\":\"315230802000003\",\"Pointid\":\"\",\"AttFlag\":0,\"BillType\":1,\"IMPTaskId\":\"\",\"PhId\":\"\",\"NgInsertDt\":\"\",\"NgUpdateDt\":\"\",\"NgRecordVer\":\"\",\"CurOrgId\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"PhidsSourcemid\":\"315230802000003\",\"Iscost\":\"\",\"PhidRecPay\":\"\",\"PrintFlag\":\"\",\"user_pay_type\":\"\",\"SettleTrNum\":\"\",\"RecTrNum\":\"\",\"RecFinflag\":\"\",\"SettleFinflag\":\"\",\"SupplyBackOn\":\"0\",\"RecConsignOn\":\"0\",\"PayBehalfOn\":\"0\",\"PhidInputPsn\":\"315220426002168\",\"InputDate\":\"2023-08-27\",\"PhidCheckPsn\":\"\",\"CheckFlag\":0,\"CheckDate\":\"\",\"PhidOrg\":\"315230711006062\",\"key\":\"\"}}}";
@@ -124,12 +130,21 @@ public class PaybillService {
             }
             Fc3InnerAcc fc3InnerAcc = fc3InnerAccList.get(0);
 
-            String rec_bank_accno = dataJO.getString("rec_bank_accno");
+            String rec_bank = dataJO.getString("rec_bank");
+            QueryWrapper<FgBank> queryBankWrapper = new QueryWrapper<>();
+            queryBankWrapper.eq("bankno",rec_bank);
+            List<FgBank> fgBankList = fgBankMapper.selectList(queryBankWrapper);
+            if(fgBankList==null||fgBankList.size()==0){
+                return I8ResultUtil.error("收款银行:"+rec_bank+",未查询到数据.");
+            }
+            FgBank fgBank = fgBankList.get(0);
+
+            String outer_acc_pay = dataJO.getString("outer_acc_pay");
             QueryWrapper<Fc3OuterAcc> queryOuterAccWrapper = new QueryWrapper<>();
-            queryOuterAccWrapper.eq("accountno",rec_bank_accno);
+            queryOuterAccWrapper.eq("accountno",outer_acc_pay);
             List<Fc3OuterAcc> fc3OuterAccList = fc3OuterAccMapper.selectList(queryOuterAccWrapper);
             if(fc3OuterAccList==null||fc3OuterAccList.size()==0){
-                return I8ResultUtil.error("付款银行账户:"+rec_bank_accno+"未维护组织银行账户.");
+                return I8ResultUtil.error("付款银行账户:"+outer_acc_pay+"未维护组织银行账户.");
             }
             Fc3OuterAcc fc3OuterAcc = fc3OuterAccList.get(0);
 
@@ -137,7 +152,7 @@ public class PaybillService {
 
             List<NameValuePair> urlParameters = new ArrayList<>();
             HashMap<String, Object> mapInfo = new HashMap<String, Object>();
-            mapInfo.put("BillCode", dataJO.getString("bill_code"));
+            mapInfo.put("BillCode", bill_code);
             mapInfo.put("BillName", dataJO.getString("bill_name"));
             mapInfo.put("ApplyDate", dataJO.getString("apply_data"));
             mapInfo.put("BillDate", dataJO.getString("apply_data"));
@@ -150,6 +165,9 @@ public class PaybillService {
             mapInfo.put("RecAccName", dataJO.getString("rec_acc_name"));
             mapInfo.put("RecNameTmp", dataJO.getString("rec_acc_name"));
             mapInfo.put("SupNameTmp", dataJO.getString("rec_acc_name"));
+            mapInfo.put("RecBankAccNo",dataJO.getString("rec_bank_accno"));
+            mapInfo.put("PhidRecBank",fgBank.getPhid());
+
             mapInfo.put("PhidRecEnt",pcm3CntProjbal.getPhidSenComp());
             mapInfo.put("PhidApplyOrg", fgOrglist.getPhid());
             mapInfo.put("PhidBusOrg", fgOrglist.getPhid());
@@ -217,6 +235,10 @@ public class PaybillService {
             JSONObject i8rvJson = JSON.parseObject(i8rv);
             if (i8rvJson.getString("Status").equals("success")) {
                 String newphId = i8rvJson.getJSONArray("KeyCodes").getString(0);
+                UpdateWrapper updateWrapper = new UpdateWrapper();
+                updateWrapper.eq("phid", newphId);
+                updateWrapper.set("bill_code",bill_code);
+                fc3PayBillMapper.update(null,updateWrapper);
                 return I8ResultUtil.success("接收成功.");
             }else{
                 return I8ResultUtil.error("接收失败:"+i8rvJson.getString("Msg"));
