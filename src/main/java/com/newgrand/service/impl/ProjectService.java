@@ -2,11 +2,14 @@ package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.controller.ProjectTableController;
+import com.newgrand.mapper.PFormEasConfigMapper;
 import com.newgrand.mapper.ProjectTableMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
+import com.newgrand.model.PFormEasConfig;
 import com.newgrand.utils.i8util.EASTokenHelper;
 import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.i8util.I8ResultUtil;
@@ -46,26 +49,37 @@ public class ProjectService {
     @Autowired
     private ProjectTableMapper projectTableMapper;
 
+    @Autowired
+    private PFormEasConfigMapper pFormEasConfigMapper;
+
     public I8ReturnModel syncEas(String phid) {
         try{
             uipLog.info("project", "同步金蝶项目","phid:"+phid);
-            List<Map<String,Object>> dataMap = uipCommonMapper.dynamicSql("select * from sec_dev_eas_project where phid="+phid);
-            if(dataMap==null||dataMap.size()==0){
-                return I8ResultUtil.error("phid:"+phid+";未查询到满足条件的数据.");
+            QueryWrapper<PFormEasConfig> pFormEasConfigQueryWrapper = new QueryWrapper<>();
+            pFormEasConfigQueryWrapper.eq("u_uid", "project");
+            List<PFormEasConfig> pFormEasConfigList = pFormEasConfigMapper.selectList(pFormEasConfigQueryWrapper);
+            if (pFormEasConfigList == null || pFormEasConfigList.size() == 0) {
+                return I8ResultUtil.error("未查询到:project相关取数配置信息.");
             }
-            Map<String,Object> data = dataMap.get(0);
-            JSONObject pushJO = new JSONObject();
-            pushJO.put("api","BasedataFacade-importAsstTypeAct");
+            PFormEasConfig pFormEasConfig = pFormEasConfigList.get(0);
 
-            JSONObject dataJO = new JSONObject();
-            dataJO.put("number", StringHelper.nullToEmpty(data.get("number")));
-            dataJO.put("name", StringHelper.nullToEmpty(data.get("name")));
-            dataJO.put("group", StringHelper.nullToEmpty(data.get("group")));
-            dataJO.put("company", StringHelper.nullToEmpty(data.get("company")));
-            dataJO.put("parent", StringHelper.nullToEmpty(data.get("parent")));
+            String mainQuery = pFormEasConfig.getUMainsql();
+            String easapi = pFormEasConfig.getUEasapi();
+            String tabname = pFormEasConfig.getUTabname();
+
+            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
+            if (queryMainList == null || queryMainList.size() == 0) {
+                return I8ResultUtil.error("主表未查询到数据.");
+            }
+
+            JSONObject pushJO = new JSONObject();
+            pushJO.put("api",easapi);
+            Map<String,Object> mainData = queryMainList.get(0);
+
             JSONArray dataJA = new JSONArray();
-            dataJA.add(dataJO);
+            dataJA.add(mainData);
             pushJO.put("data",dataJA);
+
 
             StringEntity entity = new StringEntity(pushJO.toJSONString(), Charset.forName("UTF-8"));
             entity.setContentType("application/json");

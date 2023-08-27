@@ -29,6 +29,26 @@ public class Pcm3CntProjbal implements Serializable {
     @TableField("bill_no")
     private String billNo;
 
+    @TableField("phid_pc")
+    private String phidPc;
+
+
+    @TableField("phid_ocode")
+    private String phidOcode;
+
+    @TableField("phid_cnt")
+    private String phidCnt;
+
+    @TableField("phid_sen_comp")
+    private String phidSenComp;
+
+    @TableField("phid_rec_comp")
+    private String phidRecComp;
+
+    @TableField("phid_cnttype")
+    private String phidCnttype;
+
+
     @TableField("user_push_eas_flag")
     private String userPushEasFlag;
 
