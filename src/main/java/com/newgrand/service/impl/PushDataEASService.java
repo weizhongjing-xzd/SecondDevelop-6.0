@@ -163,33 +163,30 @@ public class PushDataEASService {
             if("0".equals(rtnJO.getString("errCode"))){
                 JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
                 JSONObject resultJO = rtndataJO.getJSONObject("result");
-                if("0".equals(resultJO.getString("code"))){
-                    //金蝶id  金蝶编码
-                    String data = resultJO.getString("data");
-                    //更新同步标志
-                    new Thread(() -> {
-                        try {
-                            Thread.sleep(5000);
-                            Date nowTime = new Date();
-                            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                            String pushTime = sdf.format(nowTime);
+                //金蝶id  金蝶编码
+                String data = resultJO.getString("id");
+                String number = resultJO.getString("number");
+                //更新同步标志
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(5000);
+                        Date nowTime = new Date();
+                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                        String pushTime = sdf.format(nowTime);
 
-                            //更新同步标志
-                            UpdateWrapper updateWrapper = new UpdateWrapper();
-                            updateWrapper.eq("phid", phid);
-                            updateWrapper.set("user_push_eas_flag","1");
-                            updateWrapper.set("user_push_eas_time",pushTime);
-                            updateWrapper.set("user_eas_id",data);
-                            pcm3CntProjbalMapper.update(null,updateWrapper);
+                        //更新同步标志
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("phid", phid);
+                        updateWrapper.set("user_push_eas_flag","1");
+                        updateWrapper.set("user_push_eas_time",pushTime);
+                        updateWrapper.set("user_eas_id",data);
+                        pcm3CntProjbalMapper.update(null,updateWrapper);
 
-                        } catch (Exception e) {
-                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
-                        }
-                    }).start();
-                    return I8ResultUtil.success("推送成功.");
-                }else{
-                    return I8ResultUtil.error("推送返回失败:"+resultJO.getString("msg"));
-                }
+                    } catch (Exception e) {
+                        uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                    }
+                }).start();
+                return I8ResultUtil.success("推送成功.");
             }else{
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
             }
