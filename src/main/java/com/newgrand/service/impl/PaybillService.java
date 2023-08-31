@@ -79,6 +79,9 @@ public class PaybillService {
     @Autowired
     private EccReimbursementMapper eccReimbursementMapper;
 
+    @Autowired
+    private CgPayMMapper cgPayMMapper;
+
 
     private static final String mstformData ="{\"form\":{\"key\":\"PhId\",\"newRow\":{\"BillCode\":\"202308270001\",\"BillName\":\"测试\",\"PhidApplyPsn\":\"315230712000162\",\"PhidApplyDept\":\"315230711005242\",\"ApplyDate\":\"2023-08-27\",\"PhidTask\":\"\",\"BillDate\":\"2023-08-27\",\"SendAllow\":1,\"SupplyBack\":\"\",\"RecConsign\":\"\",\"PayBehalf\":\"\",\"user_f_billno\":\"\",\"RecPsnType\":2,\"PhidRecEntGYS\":\"315230628006556\",\"PhidRecEntSKF\":\"\",\"RecAccName\":\"山东润安建筑工程有限公司\",\"RecBankAccNo\":\"\",\"PhidRecBank\":\"0\",\"PsnFlag\":1,\"RecNameTmp\":\"山东润安建筑工程有限公司\",\"SupNameTmp\":\"禹城通达金属制品有限公司\",\"PhidRecEnt\":\"315230628006556\",\"PhidApplyOrg\":\"315230711004259\",\"PhidBusOrg\":\"315230711004259\",\"PhidProj\":\"\",\"PhidInnerAccPay\":\"315230827000003\",\"PhidOuterAccPay\":\"315230810003501\",\"PhidRecBankAcc\":\"9999 9999 9999 9999 \",\"PhidRecBankName\":\"中国人民银行滦南县支行\",\"PhidPayway\":\"0\",\"ApplyAmtFc\":100000,\"AppproveAmtFc\":100000,\"PhidOpenOrg\":\"315230711006062\",\"PhidSettleOrg\":\"\",\"Purpose\":\"\",\"PhidFzxProj\":\"315230719000001\",\"PhidFcur\":\"1\",\"ExchRate\":1,\"ApplyAmt\":100000,\"AppproveAmt\":100000,\"WriteoffMoney\":\"\",\"FcWriteoffMoney\":\"\",\"PayStatus\":\"\",\"PayWay\":\"\",\"AmtSource\":\"\",\"PhidBorrow\":\"\",\"user_ncc_status\":\"\",\"user_ncc_update_time\":\"\",\"user_ncc_id\":\"\",\"user_manage_mode\":\"\",\"PhidProjMgrPsn\":\"\",\"PhidProjDutyPsn\":\"\",\"Remark\":\"\",\"PhIdSettleAccountOrg\":\"\",\"AccountOrgCode\":\"\",\"RecAccountOrgCode\":\"\",\"SettleAccountOrgCode\":\"\",\"PhIdAccountOrg\":\"315230711006062\",\"PhIdRecAccountOrg\":\"315230711006062\",\"PrintCount\":\"\",\"PrintDate\":\"\",\"PayDate\":\"\",\"TrNum\":\"\",\"TrType\":\"\",\"TrDate\":\"\",\"Finflag\":\"\",\"ExtendCode1\":\"\",\"ExtendCode2\":\"\",\"ExtendCode3\":\"\",\"ExtendName1\":\"\",\"ExtendName2\":\"\",\"ExtendName3\":\"\",\"ItemResource\":\"pcm3_cnt_projbal\",\"RedStatus\":\"0\",\"InputSource\":\"\",\"ResourceType\":\"\",\"ImpInfo\":\"\",\"PhidSchemeid\":\"999220307000003\",\"PhidSourcemids\":\"\",\"PhidSourcemid\":\"315230802000003\",\"Pointid\":\"\",\"AttFlag\":0,\"BillType\":1,\"IMPTaskId\":\"\",\"PhId\":\"\",\"NgInsertDt\":\"\",\"NgUpdateDt\":\"\",\"NgRecordVer\":\"\",\"CurOrgId\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"PhidsSourcemid\":\"315230802000003\",\"Iscost\":\"\",\"PhidRecPay\":\"\",\"PrintFlag\":\"\",\"user_pay_type\":\"\",\"SettleTrNum\":\"\",\"RecTrNum\":\"\",\"RecFinflag\":\"\",\"SettleFinflag\":\"\",\"SupplyBackOn\":\"0\",\"RecConsignOn\":\"0\",\"PayBehalfOn\":\"0\",\"PhidInputPsn\":\"315220426002168\",\"InputDate\":\"2023-08-27\",\"PhidCheckPsn\":\"\",\"CheckFlag\":0,\"CheckDate\":\"\",\"PhidOrg\":\"315230711006062\",\"key\":\"\"}}}";
 
@@ -158,7 +161,8 @@ public class PaybillService {
                 mapInfo.put("PhidRecEntGYS", fg3Enterprise.getPhid());
                 mapInfo.put("PhidRecEnt",fg3Enterprise.getPhid());
             }
-            else if("JKD".equals(jbSrcBizType)){
+            else if("JKD".equals(jbSrcBizType))
+            {
                 PhidSchemeid = "489210524000002";
                 EccLoan eccLoan = eccLoanMapper.selectById(user_lydjid);
                 if(eccLoan==null){
@@ -180,7 +184,9 @@ public class PaybillService {
                 mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
                 mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
 
-            }else if("FYBXD".equals(jbSrcBizType)){
+            }
+            else if("FYBXD".equals(jbSrcBizType))
+            {
                 PhidSchemeid = "555210416000030";
 
                 EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(user_lydjid);
@@ -203,6 +209,31 @@ public class PaybillService {
                 mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
                 mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
 
+            }
+            else if("LXFK".equals(jbSrcBizType))
+            {
+                PhidSchemeid = "315230704001502";
+
+                mapInfo.put("ImpInfo", "{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBill\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704003503,\"SPk\":\"PhId\",\"SPkValue\":\""+user_lydjid+"\",\"STable\":\"cg_pay_m\"}");
+                QueryWrapper<Fg3Enterprise> queryEntWrapper = new QueryWrapper<>();
+                queryEntWrapper.eq("user_eas_supplycode",skf);
+                List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryEntWrapper);
+                if(fg3EnterpriseList==null||fg3EnterpriseList.size()==0){
+                    return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                }
+                Fg3Enterprise fg3Enterprise = fg3EnterpriseList.get(0);
+                CgPayM cgPayM = cgPayMMapper.selectById(user_lydjid);
+                if(cgPayM==null){
+                    return I8ResultUtil.error("来源单据:"+user_lydjid+"未查询到数据.");
+                }
+                PhidProj = cgPayM.getPhidPc();
+
+                ResourceBillCode = cgPayM.getBillNo();
+                PhidCon = "0";
+                mapInfo.put("InputSource", "2");
+                mapInfo.put("PhidRecEntGYS", fg3Enterprise.getPhid());
+                mapInfo.put("PhidRecEnt",fg3Enterprise.getPhid());
+                mapInfo.put("RecPsnType", "2");
             }
             mapInfo.put("PhidSchemeid", PhidSchemeid);
             mapInfo.put("PhidSourcemid", user_lydjid);
@@ -304,7 +335,7 @@ public class PaybillService {
                 String user_lydjmxid = item.getString("user_lydjmxid");
 
                 if("HTFK".equals(jbSrcBizType)){ //合同付款
-                    mapEnt.put("ImpInfo","{\\\"SSign\\\":\\\"CntProjBal4\\\",\\\"SName\\\":\\\"合同付款\\\",\\\"TSign\\\":\\\"PayBillDet\\\",\\\"SchemePhId\\\":"+PhidSchemeid+",\\\"SOrgPhId\\\":999220307000003,\\\"SPk\\\":\\\"PhId\\\",\\\"SPkValue\\\":\\\""+user_lydjid+"\\\",\\\"STable\\\":\\\"pcm3_cnt_projbal\\\"}");
+                    mapEnt.put("ImpInfo","{\"SSign\":\"CntProjBal4\",\"SName\":\"合同付款\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":999220307000003,\"SPk\":\"PhId\",\"SPkValue\":\""+user_lydjid+"\",\"STable\":\"pcm3_cnt_projbal\"}");
 
                     mapEnt.put("ResourceBillCode",ResourceBillCode);
                     mapEnt.put("PhidCon",PhidCon);
@@ -316,7 +347,7 @@ public class PaybillService {
                     String ItemResource = "ecc_loan_detail";
                     String PhidSourcemid = user_lydjid;//借款单主表phid
                     String PhidSourceid = user_lydjmxid;//借款单明细phid
-                    mapEnt.put("ImpInfo","{\\\"SSign\\\":\\\"EccLoanDetail\\\",\\\"SName\\\":\\\"我的借款申请表体\\\",\\\"TSign\\\":\\\"PayBillDet\\\",\\\"SchemePhId\\\":"+PhidSchemeid+",\\\"SOrgPhId\\\":489210524000004,\\\"SPk\\\":\\\"PhId\\\",\\\"SPkValue\\\":\\\""+SPkValue+"\\\",\\\"STable\\\":\\\"ecc_loan_detail\\\"}");
+                    mapEnt.put("ImpInfo","{\"SSign\":\"EccLoanDetail\",\"SName\":\"我的借款申请表体\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":489210524000004,\"SPk\":\"PhId\",\"SPkValue\":\""+SPkValue+"\",\"STable\":\"ecc_loan_detail\"}");
                     mapEnt.put("ResourceBillCode",ResourceBillCode);
                     mapEnt.put("ItemResource",ItemResource);
                     mapEnt.put("PhidSourcemid",PhidSourcemid);
@@ -328,12 +359,25 @@ public class PaybillService {
                     String ItemResource = "ecc_reimburse_detial";
                     String PhidSourcemid = user_lydjid;//费用报销单表phid
                     String PhidSourceid = user_lydjmxid;//费用报销单明细phid
-                    mapEnt.put("ImpInfo","{\\\"SSign\\\":\\\"EccFeebxDetail\\\",\\\"SName\\\":\\\"我的费用报销申请-费用明细\\\",\\\"TSign\\\":\\\"PayBillDet\\\",\\\"SchemePhId\\\":"+PhidSchemeid+",\\\"SOrgPhId\\\":555210416000043,\\\"SPk\\\":\\\"PhId\\\",\\\"SPkValue\\\":\\\""+SPkValue+"\\\",\\\"STable\\\":\\\"ecc_reimburse_detial\\\"}");
+                    mapEnt.put("ImpInfo","{\"SSign\":\"EccFeebxDetail\",\"SName\":\"我的费用报销申请-费用明细\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":555210416000043,\"SPk\":\"PhId\",\"SPkValue\":\""+SPkValue+"\",\"STable\":\"ecc_reimburse_detial\"}");
                     mapEnt.put("ResourceBillCode",ResourceBillCode);
                     mapEnt.put("ItemResource",ItemResource);
                     mapEnt.put("PhidSourcemid",PhidSourcemid);
                     mapEnt.put("PhidSourceid",PhidSourceid);
                     //mapEnt.put("ResourceType","我的费用报销单");
+                }
+                else if("LXFK".equals(jbSrcBizType)){
+
+                    String SPkValue = user_lydjmxid;//零星付款单明细phid
+                    String ItemResource = "cg_pay_m";
+                    String PhidSourcemid = user_lydjid;//零星付款单表phid
+                    String PhidSourceid = user_lydjmxid;//零星付款单明细phid
+                    mapEnt.put("ImpInfo","{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704004003,\"SPk\":\"PhId\",\"SPkValue\":\""+SPkValue+"\",\"STable\":\"cg_pay_m\"}");
+                    mapEnt.put("ResourceBillCode",ResourceBillCode);
+                    mapEnt.put("ItemResource",ItemResource);
+                    mapEnt.put("PhidSourcemid",PhidSourcemid);
+                    mapEnt.put("PhidSourceid",PhidSourceid);
+                    //mapEnt.put("ResourceType","采购付款申请");
                 }
 
                 mapEnt.put("ConNo","");
@@ -360,7 +404,7 @@ public class PaybillService {
                 fc3PayBillMapper.update(null,updateWrapper);
                 return I8ResultUtil.success("接收成功.");
             }else{
-                return I8ResultUtil.error("接收失败:"+i8rvJson.getString("Msg")+entityConverter.SetTableRow(paybilldetgridData, mapList));
+                return I8ResultUtil.error("接收失败:"+i8rvJson.getString("Msg"));
             }
         }catch (Exception ex){
             return I8ResultUtil.error("接口异常:"+ex.getMessage());
