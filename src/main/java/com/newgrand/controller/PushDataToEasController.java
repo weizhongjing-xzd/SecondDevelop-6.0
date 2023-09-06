@@ -27,4 +27,15 @@ public class PushDataToEasController {
         return pushDataEASService.push(jkdm,phid);
     }
 
+    @RequestMapping(value = "/check/{tabname}", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel Check(@PathVariable("tabname") String tabname, String phid) throws Exception {
+        return pushDataEASService.check(tabname,phid);
+    }
+
+    @RequestMapping(value = "/uncheck/{tabname}", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel UnCheck(@PathVariable("tabname") String tabname, String phid) throws Exception {
+        return pushDataEASService.uncheck(tabname,phid);
+    }
 }

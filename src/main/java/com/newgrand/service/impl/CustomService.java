@@ -130,41 +130,36 @@ public class CustomService {
             if("0".equals(rtnJO.getString("errCode"))){
                 JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
                 JSONObject resultJO = rtndataJO.getJSONObject("result");
-                if("0".equals(resultJO.getString("code"))){
-                    //金蝶id  金蝶编码
-                    JSONObject dataJ = resultJO.getJSONObject("data");
-                    String easCode = dataJ.getString("number");
-                    String easId = dataJ.getString("id");
-                    //更新同步标志
-                    new Thread(() -> {
-                        try {
-                            Thread.sleep(5000);
-                            Date nowTime = new Date();
-                            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                            String pushTime = sdf.format(nowTime);
+                //金蝶id  金蝶编码
+                String easCode = resultJO.getString("number");
+                String easId = resultJO.getString("id");
+                //更新同步标志
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(5000);
+                        Date nowTime = new Date();
+                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                        String pushTime = sdf.format(nowTime);
 
-                            //更新同步标志
-                            UpdateWrapper updateWrapper = new UpdateWrapper();
-                            updateWrapper.eq("phid", phid);
-                            updateWrapper.set("user_push_eas_flag","1");
-                            updateWrapper.set("user_push_eas_time",pushTime);
-                            fg3CustomfileMapper.update(null,updateWrapper);
-                            //更新金蝶编码
-                            UpdateWrapper updateEntWrapper = new UpdateWrapper();
-                            updateEntWrapper.eq("phid", ent_id);
-                            updateEntWrapper.set("user_eas_customcode",easCode);
-                            updateEntWrapper.set("user_eas_customid",easId);
-                            fg3EnterpriseMapper.update(null,updateEntWrapper);
+                        //更新同步标志
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("phid", phid);
+                        updateWrapper.set("user_push_eas_flag","1");
+                        updateWrapper.set("user_push_eas_time",pushTime);
+                        fg3CustomfileMapper.update(null,updateWrapper);
+                        //更新金蝶编码
+                        UpdateWrapper updateEntWrapper = new UpdateWrapper();
+                        updateEntWrapper.eq("phid", ent_id);
+                        updateEntWrapper.set("user_eas_customcode",easCode);
+                        updateEntWrapper.set("user_eas_customid",easId);
+                        fg3EnterpriseMapper.update(null,updateEntWrapper);
 
-                        } catch (Exception e) {
-                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
-                        }
-                    }).start();
+                    } catch (Exception e) {
+                        uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                    }
+                }).start();
 
-                    return I8ResultUtil.success("推送成功.");
-                }else{
-                    return I8ResultUtil.error("推送返回失败:"+resultJO.getString("msg"));
-                }
+                return I8ResultUtil.success("推送成功.");
 
             }else{
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));

@@ -38,4 +38,12 @@ public class EccLoan implements Serializable {
     @TableField("phid_project")
     private String phidProject;
 
+    @TableField("user_push_eas_flag")
+    private String userPushEasFlag;
+
+    @TableField("user_push_eas_time")
+    private String userPushEasTime;
+
+    @TableField("user_eas_id")
+    private String userEasId;
 }

@@ -4,11 +4,8 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import com.newgrand.mapper.PFormEasConfigMapper;
-import com.newgrand.mapper.Pcm3CntProjbalMapper;
-import com.newgrand.mapper.UIPCommonMapper;
-import com.newgrand.model.I8ReturnModel;
-import com.newgrand.model.PFormEasConfig;
+import com.newgrand.mapper.*;
+import com.newgrand.model.*;
 import com.newgrand.utils.StringUtils;
 import com.newgrand.utils.i8util.EASTokenHelper;
 import com.newgrand.utils.i8util.HttpHelper;
@@ -51,6 +48,18 @@ public class PushDataEASService {
 
     @Autowired
     private Pcm3CntProjbalMapper pcm3CntProjbalMapper;
+
+    @Autowired
+    private EccLoanMapper eccLoanMapper;
+
+    @Autowired
+    private Fc3RecTakeMapper fc3RecTakeMapper;
+
+    @Autowired
+    private EccReimbursementMapper eccReimbursementMapper;
+
+    @Autowired
+    private EccPaybackMapper eccPaybackMapper;
 
     @Value("${eas.url}")
     private String easUrl;
@@ -180,7 +189,18 @@ public class PushDataEASService {
                         updateWrapper.set("user_push_eas_flag","1");
                         updateWrapper.set("user_push_eas_time",pushTime);
                         updateWrapper.set("user_eas_id",data);
-                        pcm3CntProjbalMapper.update(null,updateWrapper);
+                        if("pcm3_cnt_projbal".equals(tabname)){
+                            pcm3CntProjbalMapper.update(null,updateWrapper);
+                        }else if("ecc_loan".equals(tabname)){
+                            eccLoanMapper.update(null,updateWrapper);
+                        }else if("ecc_reimbursement".equals(tabname)){
+                            eccReimbursementMapper.update(null,updateWrapper);
+                        }else if("fc3_rec_take".equals(tabname)){
+                            fc3RecTakeMapper.update(null,updateWrapper);
+                        }else if("ecc_payback".equals(tabname)){
+                            eccPaybackMapper.update(null,updateWrapper);
+                        }
+
 
                     } catch (Exception e) {
                         uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
@@ -189,6 +209,90 @@ public class PushDataEASService {
                 return I8ResultUtil.success("推送成功.");
             }else{
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
+            }
+        }catch (Exception ex){
+            return I8ResultUtil.error("推送异常:"+ex.getMessage());
+        }
+    }
+
+    public I8ReturnModel check(String tabname, String phid) {
+        try {
+            String easId = "";
+            String api = "";
+            if("pcm3_cnt_projbal".equals(tabname)){
+                Pcm3CntProjbal pcm3CntProjbal = pcm3CntProjbalMapper.selectById(phid);
+                easId = pcm3CntProjbal.getUserEasId();
+                api = "PayRequestFacade-audit";
+            }else if("ecc_loan".equals(tabname)){
+                EccLoan eccLoan = eccLoanMapper.selectById(phid);
+                easId = eccLoan.getUserEasId();
+                api = "DailyLoanFacade-audit";
+            }else if("ecc_reimbursement".equals(tabname)){
+                EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(phid);
+                easId = eccReimbursement.getUserEasId();
+                api = "BizAccountFacade-audit";
+            }
+            JSONObject pushJO = new JSONObject();
+            pushJO.put("api",api);
+            pushJO.put("data","[\""+easId+"\"]");
+            StringEntity entity = new StringEntity(pushJO.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info(tabname, "同步金蝶审核","phid:" + phid+",推送:"+pushJO.toJSONString());
+            String url = easUrl+"/easportal/openapi/api?token="+token;
+            String rtnMsg = HttpHelper.Post(url,entity,headers);
+            uipLog.info(tabname, "同步金蝶审核","phid:" + phid+",返回:"+rtnMsg);
+            JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
+            if("0".equals(rtnJO.getString("errCode"))){
+
+                return I8ResultUtil.success("审核成功");
+            }else{
+                return I8ResultUtil.error("返回:"+rtnJO.getString("errMsg"));
+            }
+        }catch (Exception ex){
+            return I8ResultUtil.error("推送异常:"+ex.getMessage());
+        }
+    }
+
+    public I8ReturnModel uncheck(String tabname, String phid) {
+        try {
+            String easId = "";
+            String api = "";
+            if("pcm3_cnt_projbal".equals(tabname)){
+                Pcm3CntProjbal pcm3CntProjbal = pcm3CntProjbalMapper.selectById(phid);
+                easId = pcm3CntProjbal.getUserEasId();
+                api = "PayRequestFacade-unAuditAndDelete";
+            }else if("ecc_loan".equals(tabname)){
+                EccLoan eccLoan = eccLoanMapper.selectById(phid);
+                easId = eccLoan.getUserEasId();
+                api = "DailyLoanFacade-unAuditAndDelete";
+            }else if("ecc_reimbursement".equals(tabname)){
+                EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(phid);
+                easId = eccReimbursement.getUserEasId();
+                api = "BizAccountFacade-unAuditAndDelete";
+            }
+            JSONObject pushJO = new JSONObject();
+            pushJO.put("api",api);
+            pushJO.put("data","[\""+easId+"\"]");
+            StringEntity entity = new StringEntity(pushJO.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info(tabname, "同步金蝶反审核","phid:" + phid+",推送:"+pushJO.toJSONString());
+            String url = easUrl+"/easportal/openapi/api?token="+token;
+            String rtnMsg = HttpHelper.Post(url,entity,headers);
+            uipLog.info(tabname, "同步金蝶反审核","phid:" + phid+",返回:"+rtnMsg);
+            JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
+            if("0".equals(rtnJO.getString("errCode"))){
+
+                return I8ResultUtil.success("反审核成功");
+            }else{
+                return I8ResultUtil.error("返回:"+rtnJO.getString("errMsg"));
             }
         }catch (Exception ex){
             return I8ResultUtil.error("推送异常:"+ex.getMessage());
