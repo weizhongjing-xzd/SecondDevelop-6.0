@@ -302,6 +302,9 @@ public class OrgService {
                         updateWrapper.eq("ocode", orgInfo.ocode);
                         updateWrapper.set("user_easid",hrOrgDept.getPk());
                         updateWrapper.set("user_br_id",user_br_id);
+                        updateWrapper.set("user_isadminorgunit",hrOrgDept.getIsadminorgunit());
+                        updateWrapper.set("user_iscompanyorgunit",hrOrgDept.getIscompanyorgunit());
+                        updateWrapper.set("user_iscostorgunit",hrOrgDept.getIscostcenterorgunit());
                         fgOrglistMapper.update(null,updateWrapper);
                     }
                     uipLog.info("orgsync", "同步组织","编码:"+orgInfo.ocode+",名称:"+orgInfo.oname+",同步返回:"+JSON.toJSONString(codeMsg));
