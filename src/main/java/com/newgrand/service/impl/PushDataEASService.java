@@ -61,6 +61,9 @@ public class PushDataEASService {
     @Autowired
     private EccPaybackMapper eccPaybackMapper;
 
+    @Autowired
+    private CgPayMMapper cgPayMMapper;
+
     @Value("${eas.url}")
     private String easUrl;
 
@@ -83,6 +86,58 @@ public class PushDataEASService {
             String easapi = pFormEasConfig.getUEasapi();
             String tabname = pFormEasConfig.getUTabname();
 
+            String easId = "";
+            //针对重新送审的单据 需要先删除 再新增
+            if("pcm3_cnt_projbal".equals(tabname)){
+                Pcm3CntProjbal pcm3CntProjbal = pcm3CntProjbalMapper.selectById(phid);
+                easId = pcm3CntProjbal.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }else if("ecc_loan".equals(tabname)){
+                EccLoan eccLoan = eccLoanMapper.selectById(phid);
+                easId = eccLoan.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }else if("ecc_reimbursement".equals(tabname)){
+                EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(phid);
+                easId = eccReimbursement.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }else if("fc3_rec_take".equals(tabname)){
+                Fc3RecTake fc3RecTake = fc3RecTakeMapper.selectById(phid);
+                easId = fc3RecTake.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }else if("ecc_payback".equals(tabname)){
+                EccPayback eccPayback = eccPaybackMapper.selectById(phid);
+                easId = eccPayback.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }else if("cg_pay_m".equals(tabname)){
+                CgPayM cgPayM = cgPayMMapper.selectById(phid);
+                easId = cgPayM.getUserEasId();
+                if(!StringUtils.isEmpty(easId)){
+                    //先调用删除接口
+                    I8ReturnModel i8ReturnModel = uncheck(tabname,phid);
+                    if(!i8ReturnModel.getIsOk()) return i8ReturnModel;
+                }
+            }
+
 
             List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
             if (queryMainList == null || queryMainList.size() == 0) {
@@ -101,25 +156,25 @@ public class PushDataEASService {
                 //子明细内容
                 if(!StringUtils.isEmpty(detailQuery2)){
                     List<Map<String, Object>> queryDetailList2 = pFormEasConfigMapper.getQueryDataForSql(detailQuery2+" and temp.phid='"+phid+"'");
-                    if (queryDetailList2 == null || queryDetailList2.size() == 0) {
-                        return I8ResultUtil.error("明细表2未查询到数据.");
-                    }
-                    if("ecc_loan".equals(tabname)){
-                        //借款单推送金蝶
-                        mainData.put("accountEntries",queryDetailList2);
-                    }else if("ecc_reimbursement".equals(tabname)){
-                        //费用报销单推送金蝶
-                        mainData.put("loanEntries",queryDetailList2);
-                    }
-                    else{
-                        //明细嵌套明细
-                        int detailCount = queryDetailList.size();
-                        for(int k=0;k<detailCount;k++){
-                            Map<String, Object> map = queryDetailList.get(k);
-                            List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
-                            map.put("subEntries",subEntries);
+                    if (queryDetailList2 != null && queryDetailList2.size() > 0) {
+                        if("ecc_loan".equals(tabname)){
+                            //借款单推送金蝶
+                            mainData.put("accountEntries",queryDetailList2);
+                        }else if("ecc_reimbursement".equals(tabname)){
+                            //费用报销单推送金蝶
+                            mainData.put("loanEntries",queryDetailList2);
+                        }
+                        else{
+                            //明细嵌套明细
+                            int detailCount = queryDetailList.size();
+                            for(int k=0;k<detailCount;k++){
+                                Map<String, Object> map = queryDetailList.get(k);
+                                List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
+                                map.put("subEntries",subEntries);
+                            }
                         }
                     }
+
                 }
 
                 if(!StringUtils.isEmpty(detailQuery3)){
@@ -178,7 +233,7 @@ public class PushDataEASService {
                 //更新同步标志
                 new Thread(() -> {
                     try {
-                        Thread.sleep(5000);
+                        Thread.sleep(10000);
                         Date nowTime = new Date();
                         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                         String pushTime = sdf.format(nowTime);
@@ -199,6 +254,8 @@ public class PushDataEASService {
                             fc3RecTakeMapper.update(null,updateWrapper);
                         }else if("ecc_payback".equals(tabname)){
                             eccPaybackMapper.update(null,updateWrapper);
+                        }else if("cg_pay_m".equals(tabname)){
+                            cgPayMMapper.update(null,updateWrapper);
                         }
 
 
@@ -217,6 +274,7 @@ public class PushDataEASService {
 
     public I8ReturnModel check(String tabname, String phid) {
         try {
+            uipLog.info("check", "审核接口","phid:" + phid+",tabname:"+tabname);
             String easId = "";
             String api = "";
             if("pcm3_cnt_projbal".equals(tabname)){
@@ -231,6 +289,19 @@ public class PushDataEASService {
                 EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(phid);
                 easId = eccReimbursement.getUserEasId();
                 api = "BizAccountFacade-audit";
+            }else if("cg_pay_m".equals(tabname)){
+                CgPayM cgPayM = cgPayMMapper.selectById(phid);
+                easId = cgPayM.getUserEasId();
+                api = "PayRequestFacade-audit";
+            }else if("fc3_rec_take".equals(tabname)){
+                //收款单审核推送金蝶新增接口
+                return push("skrl_eas",phid);
+            }else if("ecc_payback".equals(tabname)){
+                //还款单审核推送金蝶新增接口
+                return push("fyhk",phid);
+            }
+            if(StringUtils.isEmpty(easId)){
+                return I8ResultUtil.success("未推送过金蝶数据,无须调用金蝶审核接口.");
             }
             JSONObject pushJO = new JSONObject();
             pushJO.put("api",api);
@@ -259,6 +330,7 @@ public class PushDataEASService {
 
     public I8ReturnModel uncheck(String tabname, String phid) {
         try {
+            uipLog.info("uncheck", "反审核接口","phid:" + phid+",tabname:"+tabname);
             String easId = "";
             String api = "";
             if("pcm3_cnt_projbal".equals(tabname)){
@@ -273,6 +345,22 @@ public class PushDataEASService {
                 EccReimbursement eccReimbursement = eccReimbursementMapper.selectById(phid);
                 easId = eccReimbursement.getUserEasId();
                 api = "BizAccountFacade-unAuditAndDelete";
+            }else if("cg_pay_m".equals(tabname)){
+                CgPayM cgPayM = cgPayMMapper.selectById(phid);
+                easId = cgPayM.getUserEasId();
+                api = "PayRequestFacade-unAuditAndDelete";
+            }else if("fc3_rec_take".equals(tabname)){
+                Fc3RecTake fc3RecTake = fc3RecTakeMapper.selectById(phid);
+                easId = fc3RecTake.getUserEasId();
+                api = "ReceivingFacade-unRecToDelete";
+            }else if("ecc_payback".equals(tabname)){
+                EccPayback eccPayback = eccPaybackMapper.selectById(phid);
+                easId = eccPayback.getUserEasId();
+                api = "RePaymentFacade-unAuditAndDelete";
+            }
+
+            if(StringUtils.isEmpty(easId)){
+                return I8ResultUtil.success("未推送过金蝶数据,无须调用金蝶反审核接口.");
             }
             JSONObject pushJO = new JSONObject();
             pushJO.put("api",api);

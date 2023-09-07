@@ -34,4 +34,13 @@ public class CgPayM implements Serializable {
 
     @TableField("phid_pc")
     private String phidPc;
+
+    @TableField("user_push_eas_flag")
+    private String userPushEasFlag;
+
+    @TableField("user_push_eas_time")
+    private String userPushEasTime;
+
+    @TableField("user_eas_id")
+    private String userEasId;
 }
