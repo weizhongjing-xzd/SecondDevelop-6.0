@@ -321,7 +321,11 @@ public class PushDataEASService {
 
                 return I8ResultUtil.success("审核成功");
             }else{
-                return I8ResultUtil.error("返回:"+rtnJO.getString("errMsg"));
+                String errMsg = rtnJO.getString("errMsg");
+                if(errMsg.contains("不存在单据")){
+                    return I8ResultUtil.success("审核成功");
+                }
+                return I8ResultUtil.error("返回:"+errMsg);
             }
         }catch (Exception ex){
             return I8ResultUtil.error("推送异常:"+ex.getMessage());
@@ -380,7 +384,11 @@ public class PushDataEASService {
 
                 return I8ResultUtil.success("反审核成功");
             }else{
-                return I8ResultUtil.error("返回:"+rtnJO.getString("errMsg"));
+                String errMsg = rtnJO.getString("errMsg");
+                if(errMsg.contains("不存在单据")){
+                    return I8ResultUtil.success("反审核成功");
+                }
+                return I8ResultUtil.error("返回:"+errMsg);
             }
         }catch (Exception ex){
             return I8ResultUtil.error("推送异常:"+ex.getMessage());

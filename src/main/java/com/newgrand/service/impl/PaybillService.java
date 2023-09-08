@@ -141,7 +141,7 @@ public class PaybillService {
             String PhidSchemeid = "0";
             if("HTFK".equals(jbSrcBizType)){ //合同付款
                 PhidSchemeid = "999220307000003";
-                mapInfo.put("ImpInfo", "{\\\"SSign\\\":\\\"CntProjBal4\\\",\\\"SName\\\":\\\"合同付款\\\",\\\"TSign\\\":\\\"PayBill\\\",\\\"SchemePhId\\\":"+PhidSchemeid+",\\\"SOrgPhId\\\":999220307000002,\\\"SPk\\\":\\\"PhId\\\",\\\"SPkValue\\\":\\\""+user_lydjid+"\\\",\\\"STable\\\":\\\"pcm3_cnt_projbal\\\"}");
+                mapInfo.put("ImpInfo", "{\"SSign\":\"CntProjBal4\",\"SName\":\"合同付款\",\"TSign\":\"PayBill\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":999220307000002,\"SPk\":\"PhId\",\"SPkValue\":\""+user_lydjid+"\",\"STable\":\"pcm3_cnt_projbal\"}");
                 QueryWrapper<Fg3Enterprise> queryEntWrapper = new QueryWrapper<>();
                 queryEntWrapper.eq("user_eas_supplycode",skf);
                 List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryEntWrapper);
@@ -212,9 +212,9 @@ public class PaybillService {
             }
             else if("LXFK".equals(jbSrcBizType))
             {
-                PhidSchemeid = "315230704001502";
+                PhidSchemeid = "315230704004001";
 
-                mapInfo.put("ImpInfo", "{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBill\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704003503,\"SPk\":\"PhId\",\"SPkValue\":\""+user_lydjid+"\",\"STable\":\"cg_pay_m\"}");
+                mapInfo.put("ImpInfo", "{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBill\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704005512,\"SPk\":\"PhId\",\"SPkValue\":\""+user_lydjid+"\",\"STable\":\"cg_pay_m\"}");
                 QueryWrapper<Fg3Enterprise> queryEntWrapper = new QueryWrapper<>();
                 queryEntWrapper.eq("user_eas_supplycode",skf);
                 List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryEntWrapper);
@@ -372,7 +372,7 @@ public class PaybillService {
                     String ItemResource = "cg_pay_m";
                     String PhidSourcemid = user_lydjid;//零星付款单表phid
                     String PhidSourceid = user_lydjmxid;//零星付款单明细phid
-                    mapEnt.put("ImpInfo","{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704004003,\"SPk\":\"PhId\",\"SPkValue\":\""+SPkValue+"\",\"STable\":\"cg_pay_m\"}");
+                    mapEnt.put("ImpInfo","{\"SSign\":\"CgPayM\",\"SName\":\"采购付款申请主表\",\"TSign\":\"PayBillDet\",\"SchemePhId\":"+PhidSchemeid+",\"SOrgPhId\":315230704005513,\"SPk\":\"PhId\",\"SPkValue\":\""+SPkValue+"\",\"STable\":\"cg_pay_m\"}");
                     mapEnt.put("ResourceBillCode",ResourceBillCode);
                     mapEnt.put("ItemResource",ItemResource);
                     mapEnt.put("PhidSourcemid",PhidSourcemid);
