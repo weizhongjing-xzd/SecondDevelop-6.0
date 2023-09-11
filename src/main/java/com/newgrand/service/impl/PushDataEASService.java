@@ -67,6 +67,9 @@ public class PushDataEASService {
     @Value("${eas.url}")
     private String easUrl;
 
+    @Autowired
+    private Fc3RecTakeService fc3RecTakeService;
+
     public I8ReturnModel push(String jkdm, String phid) throws IOException {
         try {
             uipLog.info("pushdata", "产品参数:", "jkdm:" + jkdm + ",phid:" + phid);
@@ -265,6 +268,30 @@ public class PushDataEASService {
                 }).start();
                 return I8ResultUtil.success("推送成功.");
             }else{
+                if("fc3_rec_take".equals(tabname)){
+                    //更新同步标志
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(10000);
+                            Date nowTime = new Date();
+                            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                            String pushTime = sdf.format(nowTime);
+
+                            //更新同步标志
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("phid", phid);
+                            updateWrapper.set("user_push_eas_flag","0");
+                            updateWrapper.set("user_push_eas_time",pushTime);
+                            updateWrapper.set("user_push_eas_msg",rtnJO.getString("errMsg"));
+                            fc3RecTakeMapper.update(null,updateWrapper);
+
+
+                        } catch (Exception e) {
+                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                        }
+                    }).start();
+                }
+
                 return I8ResultUtil.error("推送失败:"+rtnJO.getString("errMsg"));
             }
         }catch (Exception ex){
@@ -294,8 +321,15 @@ public class PushDataEASService {
                 easId = cgPayM.getUserEasId();
                 api = "PayRequestFacade-audit";
             }else if("fc3_rec_take".equals(tabname)){
-                //收款单审核推送金蝶新增接口
-                return push("skrl_eas",phid);
+                //收款单审核时，先推送保融再推送金蝶,保融推送失败直接推送失败,返回失败消息,审核未成功;
+                //推送保融成功 金蝶失败 也返回失败消息  审核未成功
+                //重新审核  保融是进行的覆盖操作
+                I8ReturnModel i8ReturnModel = fc3RecTakeService.syncMBS(phid);
+                if(i8ReturnModel.getIsOk()){
+                    return push("skrl_eas",phid);
+                }else{
+                    return i8ReturnModel;
+                }
             }else if("ecc_payback".equals(tabname)){
                 //还款单审核推送金蝶新增接口
                 return push("fyhk",phid);

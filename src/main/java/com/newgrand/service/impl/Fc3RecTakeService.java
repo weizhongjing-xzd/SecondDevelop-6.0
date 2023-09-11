@@ -4,6 +4,8 @@ import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.http.webservice.SoapClient;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.newgrand.mapper.Fc3RecTakeMapper;
 import com.newgrand.mapper.PFormEasConfigMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.I8ReturnModel;
@@ -55,6 +57,8 @@ public class Fc3RecTakeService {
     @Autowired
     private PFormEasConfigMapper pFormEasConfigMapper;
 
+    @Autowired
+    private Fc3RecTakeMapper fc3RecTakeMapper;
 
     public I8ReturnModel syncMBS(String phid) {
         try
@@ -222,11 +226,48 @@ public class Fc3RecTakeService {
                     }else{
                         Node CLAIMESSAGES = documentRtn.selectSingleNode("//MBS//resp//list//detail//CLAIMESSAGES");
                         String resMsg = CLAIMESSAGES.getText();
+                        new Thread(() -> {
+                            try {
+                                Thread.sleep(1000);
+                                String pushTime = sdf.format(nowTime);
+
+                                //更新同步标志
+                                UpdateWrapper updateWrapper = new UpdateWrapper();
+                                updateWrapper.eq("phid", phid);
+                                updateWrapper.set("user_push_eas_flag","0");
+                                updateWrapper.set("user_push_eas_time",pushTime);
+                                updateWrapper.set("user_push_eas_msg",resMsg);
+                                fc3RecTakeMapper.update(null,updateWrapper);
+
+
+                            } catch (Exception e) {
+                                uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                            }
+                        }).start();
+
                         return I8ResultUtil.error("推送返回:"+resMsg);
                     }
                 }else{
                     Node respMsg = documentRtn.selectSingleNode("//MBS//pub//RESPMSG");
                     String resMsg = respMsg.getText();
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(1000);
+                            String pushTime = sdf.format(nowTime);
+
+                            //更新同步标志
+                            UpdateWrapper updateWrapper = new UpdateWrapper();
+                            updateWrapper.eq("phid", phid);
+                            updateWrapper.set("user_push_eas_flag","0");
+                            updateWrapper.set("user_push_eas_time",pushTime);
+                            updateWrapper.set("user_push_eas_msg",resMsg);
+                            fc3RecTakeMapper.update(null,updateWrapper);
+
+
+                        } catch (Exception e) {
+                            uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                        }
+                    }).start();
                     return I8ResultUtil.error("推送返回:"+resMsg);
                 }
             }else{
