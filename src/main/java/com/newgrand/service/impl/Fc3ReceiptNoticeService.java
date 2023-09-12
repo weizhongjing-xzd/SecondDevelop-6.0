@@ -150,6 +150,11 @@ public class Fc3ReceiptNoticeService {
             }
             JSONObject rtnJO = JSONObject.parseObject(i8rv);
             if (rtnJO.getString("Status").equals("success")) {
+                String newphId = rtnJO.getJSONArray("KeyCodes").getString(0);
+                List<NameValuePair> urlParameters2 = new ArrayList<>();
+                urlParameters2.add(new BasicNameValuePair("phidList", "[\""+newphId+"\"]"));
+                urlParameters2.add(new BasicNameValuePair("type", "1"));
+                i8Request.PostFormSync("/FC/EFM/ReceiptNotice/Verify", urlParameters2);
                 return I8ResultUtil.success("接收成功");
             }else{
                 return I8ResultUtil.error("接收失败:"+rtnJO.getString("Msg"));

@@ -222,6 +222,24 @@ public class Fc3RecTakeService {
                     //指令接收成功
                     Node CLAISTATE = documentRtn.selectSingleNode("//MBS//resp//list//detail//CLAISTATE");
                     if("1".equals(CLAISTATE.getText())){
+                        new Thread(() -> {
+                            try {
+                                Thread.sleep(1000);
+                                String pushTime = sdf.format(nowTime);
+
+                                //更新同步标志
+                                UpdateWrapper updateWrapper = new UpdateWrapper();
+                                updateWrapper.eq("phid", phid);
+                                updateWrapper.set("user_push_br_flag","1");
+                                updateWrapper.set("user_push_br_time",pushTime);
+                                updateWrapper.set("user_push_br_msg","");
+                                fc3RecTakeMapper.update(null,updateWrapper);
+
+
+                            } catch (Exception e) {
+                                uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
+                            }
+                        }).start();
                         return I8ResultUtil.success("推送成功.");
                     }else{
                         Node CLAIMESSAGES = documentRtn.selectSingleNode("//MBS//resp//list//detail//CLAIMESSAGES");
@@ -234,9 +252,9 @@ public class Fc3RecTakeService {
                                 //更新同步标志
                                 UpdateWrapper updateWrapper = new UpdateWrapper();
                                 updateWrapper.eq("phid", phid);
-                                updateWrapper.set("user_push_eas_flag","0");
-                                updateWrapper.set("user_push_eas_time",pushTime);
-                                updateWrapper.set("user_push_eas_msg",resMsg);
+                                updateWrapper.set("user_push_br_flag","0");
+                                updateWrapper.set("user_push_br_time",pushTime);
+                                updateWrapper.set("user_push_br_msg",resMsg);
                                 fc3RecTakeMapper.update(null,updateWrapper);
 
 
@@ -258,9 +276,9 @@ public class Fc3RecTakeService {
                             //更新同步标志
                             UpdateWrapper updateWrapper = new UpdateWrapper();
                             updateWrapper.eq("phid", phid);
-                            updateWrapper.set("user_push_eas_flag","0");
-                            updateWrapper.set("user_push_eas_time",pushTime);
-                            updateWrapper.set("user_push_eas_msg",resMsg);
+                            updateWrapper.set("user_push_br_flag","0");
+                            updateWrapper.set("user_push_br_time",pushTime);
+                            updateWrapper.set("user_push_br_msg",resMsg);
                             fc3RecTakeMapper.update(null,updateWrapper);
 
 

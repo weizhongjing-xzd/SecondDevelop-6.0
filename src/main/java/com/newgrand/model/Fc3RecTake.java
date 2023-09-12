@@ -38,6 +38,15 @@ public class Fc3RecTake implements Serializable {
     @TableField("user_eas_id")
     private String userEasId;
 
+    @TableField("user_push_eas_msg")
+    private String userPushEasMsg;
 
+    @TableField("user_push_br_flag")
+    private String userPushBrFlag;
 
+    @TableField("user_push_br_time")
+    private String userPushBrTime;
+
+    @TableField("user_push_br_msg")
+    private String userPushBrMsg;
 }
