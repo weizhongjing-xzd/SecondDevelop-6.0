@@ -168,6 +168,12 @@ public class OrgService {
                         }else{
                             orgtype = "N";
                         }
+                        String pkfather = item.getString("parentadminid");
+                        if((!isadminorgunit)&&iscompanyorgunit){
+                            //财务组织 不是行政组织
+                            orgtype = "Y";
+                            pkfather = item.getString("parentcompanyid");
+                        }
                         oname = item.getString("name");
                         String lastupdatetime = item.getString("lastupdatetime");
                         HROrgDept hrOrgDept = HROrgDept.builder()
@@ -175,7 +181,7 @@ public class OrgService {
                                 .pk(item.getString("id"))
                                 .code(item.getString("number"))
                                 .name(oname)
-                                .pkfather(item.getString("parentadminid"))
+                                .pkfather(pkfather)
                                 .isactive(isactive)
                                 .orgtype(orgtype).userBrId(item.getString("brorgnumber"))
                                 .isadminorgunit(isadminorgunit==true?"1":"0")
@@ -203,7 +209,7 @@ public class OrgService {
                     Date modifiedDate = bartDateFormat.parse(modified);
                     Date flastUpdateDate = bartDateFormat.parse(flastUpdateTime);
                     if(flastUpdateDate.before(modifiedDate)){
-                        continue;
+                        //continue;
                     }
 
                     OrgInfo orgInfo = new OrgInfo();
@@ -491,7 +497,7 @@ public class OrgService {
                     }
 
                     if("1".equals(orgInfo.iscostcenterorgunit)){
-                        //财务组织
+                        //成本中心
                         if("0".equals(orgInfo.issealupcost)){
                             //未封存
                             //勾选组织属性 结算
