@@ -64,6 +64,18 @@ public class PushDataEASService {
     @Autowired
     private CgPayMMapper cgPayMMapper;
 
+    @Autowired
+    private EccReimburseDetialMapper eccReimburseDetialMapper;
+
+    @Autowired
+    private EccLoanDetailMapper eccLoanDetailMapper;
+
+    @Autowired
+    private Pcm3CntProjbalDMapper pcm3CntProjbalDMapper;
+
+    @Autowired
+    private CgPayDMapper cgPayDMapper;
+
     @Value("${eas.url}")
     private String easUrl;
 
@@ -426,6 +438,204 @@ public class PushDataEASService {
             }
         }catch (Exception ex){
             return I8ResultUtil.error("推送异常:"+ex.getMessage());
+        }
+    }
+
+    public I8ReturnModel queryBudget(String jkdm, String phid) {
+        try {
+            uipLog.info("queryBudget", "产品参数:", "jkdm:" + jkdm + ",phid:" + phid);
+
+            QueryWrapper<PFormEasConfig> pFormEasConfigQueryWrapper = new QueryWrapper<>();
+            pFormEasConfigQueryWrapper.eq("u_uid", jkdm);
+            List<PFormEasConfig> pFormEasConfigList = pFormEasConfigMapper.selectList(pFormEasConfigQueryWrapper);
+            if (pFormEasConfigList == null || pFormEasConfigList.size() == 0) {
+                return I8ResultUtil.error("未查询到:" + jkdm + ",相关取数配置信息.");
+            }
+            PFormEasConfig pFormEasConfig = pFormEasConfigList.get(0);
+
+            String mainQuery = pFormEasConfig.getUMainsql();
+            String detailQuery = pFormEasConfig.getUDetailsql();
+            String detailQuery2 = pFormEasConfig.getUDetailsql2();
+            String detailQuery3 = pFormEasConfig.getUDetailsql3();
+            String easapi = pFormEasConfig.getUEasapi();
+            String tabname = pFormEasConfig.getUTabname();
+
+            String easId = "";
+            //查询时业务报文和新增一致
+            if("pcm3_cnt_projbal".equals(tabname)){
+                easapi = "PayRequestFacade-queryBudget";
+            }else if("ecc_loan".equals(tabname)){
+                easapi = "DailyLoanFacade-queryBudget";
+            }else if("ecc_reimbursement".equals(tabname)){
+                easapi = "BizAccountFacade-queryBudget";
+            }else if("fc3_rec_take".equals(tabname)){
+                easapi = "";
+            }else if("ecc_payback".equals(tabname)){
+                easapi = "";
+            }else if("cg_pay_m".equals(tabname)){
+                easapi = "PayRequestFacade-queryBudget";
+            }
+
+
+            List<Map<String, Object>> queryMainList = pFormEasConfigMapper.getQueryDataForSql(mainQuery+" and temp.phid='"+phid+"'");
+            if (queryMainList == null || queryMainList.size() == 0) {
+                return I8ResultUtil.error("主表未查询到数据.");
+            }
+
+            JSONObject pushJO = new JSONObject();
+            pushJO.put("api",easapi);
+            Map<String,Object> mainData = queryMainList.get(0);
+
+            if(!StringUtils.isEmpty(detailQuery)){
+                List<Map<String, Object>> queryDetailList = pFormEasConfigMapper.getQueryDataForSql(detailQuery+" and temp.phid='"+phid+"'");
+                if (queryDetailList == null || queryDetailList.size() == 0) {
+                    return I8ResultUtil.error("明细未查询到数据.");
+                }
+                //子明细内容
+                if(!StringUtils.isEmpty(detailQuery2)){
+                    List<Map<String, Object>> queryDetailList2 = pFormEasConfigMapper.getQueryDataForSql(detailQuery2+" and temp.phid='"+phid+"'");
+                    if (queryDetailList2 != null && queryDetailList2.size() > 0) {
+                        if("ecc_loan".equals(tabname)){
+                            //借款单推送金蝶
+                            mainData.put("accountEntries",queryDetailList2);
+                        }else if("ecc_reimbursement".equals(tabname)){
+                            //费用报销单推送金蝶
+                            mainData.put("loanEntries",queryDetailList2);
+                        }
+                        else{
+                            //明细嵌套明细
+                            int detailCount = queryDetailList.size();
+                            for(int k=0;k<detailCount;k++){
+                                Map<String, Object> map = queryDetailList.get(k);
+                                List<Map<String, Object>> subEntries = queryDetailList2.stream().filter(item -> item.get("dtlphid") !=null && (item.get("dtlphid").toString()).equals(map.get("dtlphid").toString())).collect(Collectors.toList());
+                                map.put("subEntries",subEntries);
+                            }
+                        }
+                    }
+                }
+                if(!StringUtils.isEmpty(detailQuery3)){
+                    List<Map<String, Object>> queryDetailList3 = pFormEasConfigMapper.getQueryDataForSql(detailQuery3+" and temp.phid='"+phid+"'");
+                    if (queryDetailList3 == null || queryDetailList3.size() == 0) {
+                        return I8ResultUtil.error("明细表3未查询到数据.");
+                    }
+                    if("ecc_reimbursement".equals(tabname)){
+                        //费用报销单推送金蝶
+                        mainData.put("accountEntries",queryDetailList3);
+                    }
+                }
+                if("fc3_rec_take".equals(tabname)){
+                    //收款认领推送金蝶
+                    mainData.put("recEntries",queryDetailList);
+                }else if("ecc_loan".equals(tabname)){
+                    //借款单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }else if("ecc_payback".equals(tabname)){
+                    //还款单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }else if("ecc_reimbursement".equals(tabname)){
+                    //费用报销单推送金蝶
+                    mainData.put("expenseEntries",queryDetailList);
+                }
+                else{
+                    mainData.put("entries",queryDetailList);
+                }
+
+            }
+
+            JSONArray dataJA = new JSONArray();
+            dataJA.add(mainData);
+            pushJO.put("data",dataJA);
+
+            StringEntity entity = new StringEntity(pushJO.toJSONString(), Charset.forName("UTF-8"));
+            entity.setContentType("application/json");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/json")
+            };
+            String token = easTokenHelper.GetToken().replaceAll("\\n","");
+            uipLog.info("queryBudget", "查询金蝶","jkdm:" + jkdm + ",phid:" + phid+",推送:"+pushJO.toJSONString());
+            String url = easUrl+"/easportal/openapi/api?token="+token;
+            String rtnMsg = HttpHelper.Post(url,entity,headers);
+            uipLog.info("queryBudget", "查询金蝶","jkdm:" + jkdm + ",phid:" + phid+",返回:"+rtnMsg);
+            JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
+            if("0".equals(rtnJO.getString("errCode"))){
+                JSONObject rtndataJO = JSONObject.parseObject(rtnJO.getString("data"));
+                JSONArray resultJA = rtndataJO.getJSONArray("result");
+                //金蝶id  金蝶编码
+                Date nowTime = new Date();
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                String pushTime = sdf.format(nowTime);
+                //更新同步预算数、实际数、余额
+                int count = resultJA.size();
+                for(int i=0;i<count;i++)
+                {
+                    JSONObject resultJO = resultJA.getJSONObject(i);
+                    String budget = resultJO.getString("budget");//预算数
+                    String actual = resultJO.getString("actual");//实际数
+                    String balance = resultJO.getString("balance");//余额
+                    //预算主体
+                    JSONArray reqOrgUnit = resultJO.getJSONArray("reqOrgUnit");//["PjgAAAJS2RDM567U", "01011801", "RAJG润安建筑"]
+                    String yszt = reqOrgUnit.getString(1);
+                    //预算维度（含科目、项目等）
+                    JSONArray reqItem = resultJO.getJSONArray("reqItem");//["Acc:CBZC.02.06.06", "其他支出（工程支出）,润安建筑公司", "Acc:CBZC.02.06.06,01D:167"],
+                    String yswd = reqItem.getString(2);
+                    String[] yswds = yswd.split(",");
+                    String yskm = yswds[0].replace("Acc:","");
+                    String ysxm = yswds[1].replace("01D:","");
+
+                    if("pcm3_cnt_projbal".equals(tabname)){
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("pphid", phid);
+                        updateWrapper.eq("user_yszt",yszt);
+                        updateWrapper.eq("user_ysxm",ysxm);
+                        updateWrapper.eq("user_yskm",yskm);
+                        updateWrapper.set("user_ysyss",budget);
+                        updateWrapper.set("user_yssjs",actual);
+                        updateWrapper.set("user_ysye",balance);
+                        pcm3CntProjbalDMapper.update(null,updateWrapper);
+                    }else if("ecc_loan".equals(tabname)){
+                        //借款单
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("phid_mst", phid);
+                        updateWrapper.eq("user_yszt",yszt);
+                        updateWrapper.eq("user_ysxm",ysxm);
+                        updateWrapper.eq("user_yskm",yskm);
+                        updateWrapper.set("user_ysyss",budget);
+                        updateWrapper.set("user_yssjs",actual);
+                        updateWrapper.set("user_ysye",balance);
+                        eccLoanDetailMapper.update(null,updateWrapper);
+                    }else if("ecc_reimbursement".equals(tabname)){
+                        //费用报销单 更新明细
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("phid_mst", phid);
+                        updateWrapper.eq("user_yszt",yszt);
+                        updateWrapper.eq("user_ysxm",ysxm);
+                        updateWrapper.eq("user_yskm",yskm);
+                        updateWrapper.set("user_ysyss",budget);
+                        updateWrapper.set("user_yssjs",actual);
+                        updateWrapper.set("user_ysye",balance);
+                        eccReimburseDetialMapper.update(null,updateWrapper);
+                    }else if("fc3_rec_take".equals(tabname)){
+
+                    }else if("ecc_payback".equals(tabname)){
+
+                    }else if("cg_pay_m".equals(tabname)){
+                        UpdateWrapper updateWrapper = new UpdateWrapper();
+                        updateWrapper.eq("pphid", phid);
+                        updateWrapper.eq("user_yszt",yszt);
+                        updateWrapper.eq("user_ysxm",ysxm);
+                        updateWrapper.eq("user_yskm",yskm);
+                        updateWrapper.set("user_ysyss",budget);
+                        updateWrapper.set("user_yssjs",actual);
+                        updateWrapper.set("user_ysye",balance);
+                        cgPayDMapper.update(null,updateWrapper);
+                    }
+                }
+                return I8ResultUtil.success("查询成功.");
+            }else{
+                return I8ResultUtil.error("查询失败:"+rtnJO.getString("errMsg"));
+            }
+        }catch (Exception ex){
+            return I8ResultUtil.error("查询异常:"+ex.getMessage());
         }
     }
 }

@@ -35,6 +35,12 @@ public class PushDataToEasController {
         return pushDataEASService.push(jkdm,phid);
     }
 
+    @RequestMapping(value = "/queryBudget/{jkdm}", method = RequestMethod.GET)
+    public @ResponseBody
+    I8ReturnModel queryBudget(@PathVariable("jkdm") String jkdm, String phid) throws Exception {
+        return pushDataEASService.queryBudget(jkdm,phid);
+    }
+
     /**
      * i8审核单据调用金蝶审核接口
      * @param tabname

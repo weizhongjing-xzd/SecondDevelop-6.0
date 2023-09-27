@@ -210,7 +210,7 @@ public class Fc3RecTakeService {
                     new BasicHeader("Content-type","application/xml")
             };
             // 调用webservice接口
-            String xmlValue = HttpHelper.Post(mbsUrl+"/ws/outService.ws",stringEntity,headers);
+            String xmlValue = HttpHelper.Post(mbsUrl+"/outService.ws",stringEntity,headers);
             if (org.apache.commons.lang3.StringUtils.isNotBlank(xmlValue)) {
                 xmlValue = xmlValue.substring(xmlValue.indexOf("<ns1:out>")+9,xmlValue.indexOf("</ns1:out>"));
                 xmlValue = xmlValue.replaceAll("&lt;","<");
