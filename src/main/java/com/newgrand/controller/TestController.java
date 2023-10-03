@@ -18,6 +18,7 @@ import org.dom4j.Element;
 import org.dom4j.Node;
 import org.dom4j.io.SAXReader;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -52,6 +53,9 @@ public class TestController {
     @Autowired
     private EASTokenHelper easTokenHelper;
 
+
+    @Value("${i8.database}")
+    private String i8Database;
 
     @RequestMapping(value = "/getdatatest", method = RequestMethod.GET)
     public @ResponseBody
@@ -146,4 +150,15 @@ public class TestController {
         }
         return null;
     }
+
+    @RequestMapping(value = "/getParam", method = RequestMethod.GET)
+    public @ResponseBody
+    Object getParam() throws Exception {
+        try{
+            return "当前i8账套:"+i8Database;
+        }catch (Exception ex){
+        }
+        return null;
+    }
+
 }
