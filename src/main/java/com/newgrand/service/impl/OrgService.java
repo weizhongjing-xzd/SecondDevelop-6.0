@@ -175,6 +175,8 @@ public class OrgService {
                             pkfather = item.getString("parentcompanyid");
                         }
                         oname = item.getString("name");
+                        String code = item.getString("code");//助记码
+                        oname = StringUtils.isEmpty(code)?oname:code;
                         String lastupdatetime = item.getString("lastupdatetime");
                         HROrgDept hrOrgDept = HROrgDept.builder()
                                 .uuid(UUID.randomUUID().toString())
@@ -209,7 +211,7 @@ public class OrgService {
                     Date modifiedDate = bartDateFormat.parse(modified);
                     Date flastUpdateDate = bartDateFormat.parse(flastUpdateTime);
                     if(flastUpdateDate.before(modifiedDate)){
-                        //continue;
+                        continue;
                     }
 
                     OrgInfo orgInfo = new OrgInfo();
