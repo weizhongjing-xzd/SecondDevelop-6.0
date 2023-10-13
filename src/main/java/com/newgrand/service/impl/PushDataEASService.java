@@ -368,7 +368,7 @@ public class PushDataEASService {
                 return I8ResultUtil.success("审核成功");
             }else{
                 String errMsg = rtnJO.getString("errMsg");
-                if(errMsg.contains("不存在单据")){
+                if(errMsg.contains("不存在单据")||errMsg.contains("MissingRecord")){
                     return I8ResultUtil.success("审核成功");
                 }
                 return I8ResultUtil.error("返回:"+errMsg);
@@ -431,7 +431,7 @@ public class PushDataEASService {
                 return I8ResultUtil.success("反审核成功");
             }else{
                 String errMsg = rtnJO.getString("errMsg");
-                if(errMsg.contains("不存在单据")){
+                if(errMsg.contains("不存在单据")||errMsg.contains("MissingRecord")){
                     return I8ResultUtil.success("反审核成功");
                 }
                 return I8ResultUtil.error("返回:"+errMsg);
