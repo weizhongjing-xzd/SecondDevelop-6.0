@@ -46,4 +46,7 @@ public class EccLoan implements Serializable {
 
     @TableField("user_eas_id")
     private String userEasId;
+
+    @TableField("user_bxzl")
+    private String userBxzl;
 }

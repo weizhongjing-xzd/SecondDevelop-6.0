@@ -32,6 +32,9 @@ public class EccReimbursement implements Serializable {
     @TableField("bill_name")
     private String billName;
 
+    @TableField("bill_type")
+    private String billType;
+
     @TableField("phid_org")
     private String phidOrg;
 
@@ -46,4 +49,7 @@ public class EccReimbursement implements Serializable {
 
     @TableField("user_eas_id")
     private String userEasId;
+
+    @TableField("user_bxzl")
+    private String userBxzl;
 }

@@ -170,19 +170,35 @@ public class PaybillService {
                 }
                 PhidProj = eccLoan.getPhidProject();
                 ResourceBillCode = eccLoan.getBillcode();
-                mapInfo.put("InputSource", "1");
-                mapInfo.put("PhidRecEntGYS", "");
-                mapInfo.put("RecPsnType", "1");
+                String bxlx = eccLoan.getUserBxzl();
+                if("315220613007009".equals(bxlx)){
+                    //对公报销
+                    QueryWrapper<Fg3Enterprise> queryEntWrapper = new QueryWrapper<>();
+                    queryEntWrapper.eq("user_eas_supplycode",skf);
+                    List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryEntWrapper);
+                    if(fg3EnterpriseList==null||fg3EnterpriseList.size()==0){
+                        return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    }
+                    Fg3Enterprise fg3Enterprise = fg3EnterpriseList.get(0);
+                    mapInfo.put("InputSource", "2");
+                    mapInfo.put("PhidRecEntGYS", fg3Enterprise.getPhid());
+                    mapInfo.put("PhidRecEnt",fg3Enterprise.getPhid());
+                }else{
+                    mapInfo.put("InputSource", "1");
+                    mapInfo.put("PhidRecEntGYS", "");
+                    mapInfo.put("RecPsnType", "1");
 
-                QueryWrapper<HrEpmMain> queryEntWrapper = new QueryWrapper<>();
-                queryEntWrapper.eq("cno",skf);
-                List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(queryEntWrapper);
-                if(hrEpmMainList1==null||hrEpmMainList1.size()==0){
-                    return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    QueryWrapper<HrEpmMain> queryEntWrapper = new QueryWrapper<>();
+                    queryEntWrapper.eq("cno",skf);
+                    List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(queryEntWrapper);
+                    if(hrEpmMainList1==null||hrEpmMainList1.size()==0){
+                        return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    }
+                    HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
+                    mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
+                    mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
                 }
-                HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
-                mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
-                mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
+
 
             }
             else if("FYBXD".equals(jbSrcBizType))
@@ -195,19 +211,35 @@ public class PaybillService {
                 }
                 PhidProj = eccReimbursement.getPhidProject();
                 ResourceBillCode = eccReimbursement.getBillCode();
-                mapInfo.put("InputSource", "1");
-                mapInfo.put("PhidRecEntGYS", "");
-                mapInfo.put("RecPsnType", "1");
+                String bxlx = eccReimbursement.getUserBxzl();
+                if("315220613007009".equals(bxlx)){
+                    //对公报销
+                    QueryWrapper<Fg3Enterprise> queryEntWrapper = new QueryWrapper<>();
+                    queryEntWrapper.eq("user_eas_supplycode",skf);
+                    List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryEntWrapper);
+                    if(fg3EnterpriseList==null||fg3EnterpriseList.size()==0){
+                        return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    }
+                    Fg3Enterprise fg3Enterprise = fg3EnterpriseList.get(0);
+                    mapInfo.put("InputSource", "2");
+                    mapInfo.put("PhidRecEntGYS", fg3Enterprise.getPhid());
+                    mapInfo.put("PhidRecEnt",fg3Enterprise.getPhid());
+                }else{
+                    mapInfo.put("InputSource", "1");
+                    mapInfo.put("PhidRecEntGYS", "");
+                    mapInfo.put("RecPsnType", "1");
 
-                QueryWrapper<HrEpmMain> queryEntWrapper = new QueryWrapper<>();
-                queryEntWrapper.eq("cno",skf);
-                List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(queryEntWrapper);
-                if(hrEpmMainList1==null||hrEpmMainList1.size()==0){
-                    return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    QueryWrapper<HrEpmMain> queryEntWrapper = new QueryWrapper<>();
+                    queryEntWrapper.eq("cno",skf);
+                    List<HrEpmMain> hrEpmMainList1 = hrEpmMainMapper.selectList(queryEntWrapper);
+                    if(hrEpmMainList1==null||hrEpmMainList1.size()==0){
+                        return I8ResultUtil.error("收款方:"+skf+"未查询到数据.");
+                    }
+                    HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
+                    mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
+                    mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
                 }
-                HrEpmMain hrEpmMain1 = hrEpmMainList1.get(0);
-                mapInfo.put("PhidRecEntSKF",hrEpmMain1.getPhid());
-                mapInfo.put("PhidRecEnt",hrEpmMain1.getPhid());
+
 
             }
             else if("LXFK".equals(jbSrcBizType))
