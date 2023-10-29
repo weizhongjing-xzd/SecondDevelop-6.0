@@ -22,6 +22,7 @@ import org.apache.http.message.BasicHeader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
@@ -172,7 +173,7 @@ public class WorkFlowService {
                             }//统一去掉第一个斜杠
                             String base64openUrl = URLEncoder.encode(url, "UTF-8");
                             //Sup/NG3WebLogin/SignLogin
-                            String pcurl = i8Url + "/Sdra/TaskMsg/wfmsg?logid=" + receiver+ "&pwd=" + URLEncoder.encode(pwd, "UTF-8") + "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
+                            String pcurl = i8Url + "/Sdra/TaskMsg/wfmsg?logid=" + receiver+ "&database=" + i8DbName + "&orgid=" + org + "&openUrl=" + base64openUrl + "&urlTitle=" + URLEncoder.encode(title, "UTF-8") + "&openAlone=true";
 
                             root_push.put("pcurl",pcurl);//PC穿透地址
                             //组装app链接地址
@@ -374,6 +375,153 @@ public class WorkFlowService {
             }
         }
         return map;
+    }
+
+
+    /**
+     * 定时推送新增待办接口
+     */
+    //@Scheduled(cron = "0 0/5 * * * ?")
+    public void pushAddNew(){
+        try{
+            List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
+                    "SELECT i8task.taskid,i8task.userid,i8task.title,i8task.compurl,\n" +
+                            "                                            i8task.bizurl,i8task.COMPONENTID,i8task.instcode,i8task.billid FROM (\n" +
+                            "                            select art.ID_ taskid, COALESCE(art.ASSIGNEE_, ari.USER_ID_) userid,ahp.ID_ as instcode,\n" +
+                            "                            ahp.BUSINESS_KEY_ AS title,anb.URL AS compurl,biz.URL AS bizurl,anp.pk1 as billid,anb.COMPONENTID\n" +
+                            "                            from ACT_RU_TASK art\n" +
+                            "                            left join ACT_RU_IDENTITYLINK ari on art.ID_ = ari.TASK_ID_\n" +
+                            "                            LEFT JOIN act_hi_taskinst aha ON art.id_=aha.ID_\n" +
+                            "                            LEFT JOIN ACT_NG_BIZCOMPONENT anb ON aha.FORM_RESOURCE_KEY_=anb.COMPONENTID\n" +
+                            "                            LEFT JOIN act_ng_bizinfo biz ON biz.BIZID=anb.BIZID\n" +
+                            "                            LEFT JOIN ACT_HI_PROCINST ahp ON ahp.ID_=aha.PROC_INST_ID_\n" +
+                            "                            left join act_ng_processtrace anp on anp.instcode=ahp.ID_\n" +
+                            "                            ) i8task\n" +
+                            "                            WHERE i8task.billid is not null and i8task.userid is not null and NOT exists(\n" +
+                            "                            SELECT phid FROM (SELECT phid,taskid,userid FROM sec_dev_task_msg WHERE pushadd='1') sdtm WHERE sdtm.taskid=i8task.taskid AND sdtm.userid=i8task.userid\n" +
+                            "                            )");
+            if (wfInfo != null && wfInfo.size() > 0) {
+                int count = wfInfo.size();
+                dbLog.info("pushAddNew", "推送新增待办异常", "满足条件条数:"+count);
+                for(int i=0;i<count;i++){
+                    Map<String, Object> workFlow = wfInfo.get(i);
+
+                    JSONObject jo = new JSONObject();
+                    JSONArray pushJA = new JSONArray();
+                    String taskid = StringHelper.nullToEmpty(workFlow.get("taskid"));
+                    String userid = StringHelper.nullToEmpty(workFlow.get("userid"));
+                    if (StringUtils.isEmpty(userid)) continue;
+                    String compurl = StringHelper.nullToEmpty(workFlow.get("compurl"));
+                    String bizurl = StringHelper.nullToEmpty(workFlow.get("bizurl"));
+                    String instcode = StringHelper.nullToEmpty(workFlow.get("instcode"));
+                    String billid = StringHelper.nullToEmpty(workFlow.get("billid"));
+                    if (StringUtils.isEmpty(billid)) continue;
+                    String funUrl = "";
+                    String url = StringUtils.isEmpty(compurl) ? bizurl : compurl;
+                    url = url.startsWith("/")?url.substring(1) : url;
+                    String templateUrl = "wfpiid="+instcode+"&wftaskid="+taskid+"&wfotype=taskhandle&id="+billid+"&otype=edit";
+                    if (url.contains("?"))
+                    {
+                        funUrl = url + "&";
+                    }
+                    else
+                    {
+                        funUrl = url + "?";
+                    }
+                    funUrl = funUrl + templateUrl;
+                    jo.put("taskid", taskid);
+                    jo.put("title", StringHelper.nullToEmpty(workFlow.get("title")));
+                    jo.put("url", funUrl);
+                    jo.put("dbName", i8DbName);
+                    jo.put("currentUser", userid);
+                    JSONArray users = new JSONArray();
+                    users.add(userid);
+                    jo.put("users", users);
+                    jo.put("status", "addNew");
+                    pushJA.add(jo);
+
+                    Send(pushJA.toString());
+                }
+            }
+        }catch (Exception ex){
+            dbLog.info("pushAddNew", "推送新增待办异常", ex.getMessage());
+        }
+    }
+
+
+    /**
+     * 定时推送已办或删除待办接口
+     */
+    //@Scheduled(cron = "0 0/5 * * * ?")
+    public void pushDoneDel(){
+        try{
+            List<Map<String, Object>> wfInfo = jdbcTemplate.queryForList(
+                    "SELECT sdtm.taskid,sdtm.userid,sdtm.url,ahp.ID_ as instcode,aht.ID_ AS i8taskid,\n" +
+                            "                            aht.ASSIGNEE_ AS i8userid,\n" +
+                            "                            aht.DELETE_REASON_ AS i8status,\n" +
+                            "                            ahp.BUSINESS_KEY_ AS title,anb.URL AS compurl,biz.URL AS bizurl,anp.pk1 as billid \n" +
+                            "                            FROM sec_dev_task_msg sdtm\n" +
+                            "                            LEFT JOIN act_hi_taskinst aht ON aht.ID_=sdtm.taskid\n" +
+                            "                            LEFT JOIN ACT_NG_BIZCOMPONENT anb ON aht.FORM_RESOURCE_KEY_=anb.COMPONENTID\n" +
+                            "                            LEFT JOIN act_ng_bizinfo biz ON biz.BIZID=anb.BIZID\n" +
+                            "                            LEFT JOIN ACT_HI_PROCINST ahp ON ahp.ID_=aht.PROC_INST_ID_\n" +
+                            "                            left join act_ng_processtrace anp on anp.instcode=ahp.ID_\n" +
+                            "                            WHERE (sdtm.pushadd='1' AND sdtm.pushdone<>'1' AND sdtm.pushdel<>'1')\n" +
+                            "                            AND aht.DELETE_REASON_ IN ('completed','process terminated','deleted')");
+            if (wfInfo != null && wfInfo.size() > 0) {
+                int count = wfInfo.size();
+                dbLog.info("pushDoneDel", "推送已办删除待办异常", "满足条件条数:"+count);
+                for(int i=0;i<count;i++){
+                    Map<String, Object> workFlow = wfInfo.get(i);
+
+                    JSONObject jo = new JSONObject();
+                    JSONArray pushJA = new JSONArray();
+                    String taskid = StringHelper.nullToEmpty(workFlow.get("taskid"));
+                    String userid = StringHelper.nullToEmpty(workFlow.get("userid"));
+                    if (StringUtils.isEmpty(userid)) continue;
+                    String compurl = StringHelper.nullToEmpty(workFlow.get("compurl"));
+                    String bizurl = StringHelper.nullToEmpty(workFlow.get("bizurl"));
+                    String instcode = StringHelper.nullToEmpty(workFlow.get("instcode"));
+                    String billid = StringHelper.nullToEmpty(workFlow.get("billid"));
+                    if (StringUtils.isEmpty(billid)) continue;
+                    String funUrl = "";
+                    String url = StringUtils.isEmpty(compurl) ? bizurl : compurl;
+                    url = url.startsWith("/")?url.substring(1) : url;
+                    String templateUrl = "wfpiid="+instcode+"&wftaskid="+taskid+"&wfotype=taskhandle&id="+billid+"&otype=view";
+                    if (url.contains("?"))
+                    {
+                        funUrl = url + "&";
+                    }
+                    else
+                    {
+                        funUrl = url + "?";
+                    }
+                    funUrl = funUrl + templateUrl;
+                    jo.put("taskid", taskid);
+                    jo.put("title", StringHelper.nullToEmpty(workFlow.get("title")));
+                    jo.put("url", funUrl);
+                    jo.put("dbName", i8DbName);
+                    jo.put("currentUser", userid);
+                    JSONArray users = new JSONArray();
+                    users.add(userid);
+                    jo.put("users", users);
+                    String i8taskid = StringHelper.nullToEmpty(workFlow.get("i8taskid"));
+                    String i8userid = StringHelper.nullToEmpty(workFlow.get("i8userid"));
+                    String i8status = StringHelper.nullToEmpty(workFlow.get("i8status"));
+                    String status = "delete";
+                    if (i8userid==userid && "completed".equals(i8status)) {
+                        status = "done";
+                    }
+
+                    jo.put("status", status);
+                    pushJA.add(jo);
+
+                    Send(pushJA.toString());
+                }
+            }
+        }catch (Exception ex){
+            dbLog.info("pushDoneDel", "推送已办删除待办异常", ex.getMessage());
+        }
     }
 
 

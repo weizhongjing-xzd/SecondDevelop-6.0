@@ -25,7 +25,7 @@ import java.util.Map;
  * @Description: TODO
  */
 @Slf4j
-@Api(tags = "i8工作流待办推送BIP系统")
+@Api(tags = "i8工作流待办推送OA系统")
 @RestController
 @RequestMapping("/TaskMsg")
 public class WorkFlowController {
