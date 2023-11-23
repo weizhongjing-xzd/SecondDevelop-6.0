@@ -21,4 +21,5 @@ public class OrgModel {
     public String curPhId;
 
     public String parentPhId;
+    public String orderType;
 }

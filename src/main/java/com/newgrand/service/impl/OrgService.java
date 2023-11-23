@@ -11,6 +11,7 @@ import com.newgrand.utils.i8util.StringHelper;
 import org.apache.http.NameValuePair;
 import org.apache.http.message.BasicNameValuePair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
@@ -28,11 +29,10 @@ public class OrgService {
     private UIPCommonMapper uipCommonMapper;
     @Autowired
     private I8Request i8Request;
-
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @Autowired
     private EntityConverter entityConverter;
-
-
     @Autowired
     private UipLog uipLog;
 
@@ -162,7 +162,7 @@ public class OrgService {
             if (listBelo.size() > 0) {
                 BeloCuid = StringHelper.nullToEmpty(listBelo.get(0).get("belongto_cuid"));
             }
-            List<Map<String, Object>> listOcode = uipCommonMapper.dynamicSql("select phid as \"phid\" from fg_orglist where ocode='" + orgInfo.ocode + "'");
+            List<Map<String, Object>> listOcode = uipCommonMapper.dynamicSql("select phid as \"phid\",oname as \"oname\" from fg_orglist where ocode='" + orgInfo.ocode + "'");
 
             if (listOcode.size() == 0) {//新增
                 List<NameValuePair> urlParameters = new ArrayList<>();
@@ -214,6 +214,7 @@ public class OrgService {
                     orgModel.codevalue = orgInfo.codevalue;
                     orgModel.isactive = "1";
                     orgModel.orgtype = systemOrgType;
+                    orgModel.orderType = orgType;
                     orgModel.curPhId = BeloCuid;
                     orgModel.parentPhId = parentOrg;
 
@@ -230,6 +231,10 @@ public class OrgService {
                     return codeMsg;
                 }
             } else {//更新
+                Map<String, Object> map = listOcode.get(0);
+                String phid = StringHelper.nullToEmpty(map.get("phid"));
+                String oname = StringHelper.nullToEmpty(map.get("oname"));
+
                 //如果是组织数据  需要更新往来单位名称
                 if ("ORG".equals(systemOrgType)) {
                     uipCommonMapper.dynamicSql("update FG3_ENTERPRISE set COMPNAME='" + orgInfo.oname + "' where COMPNO='" + orgInfo.ocode + "'");
@@ -242,7 +247,12 @@ public class OrgService {
                 SimpleDateFormat bartDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 String nowTime = bartDateFormat.format(now);
                 uipCommonMapper.dynamicSql("update fg_orglist set oname='" + orgInfo.oname + "',ng_update_dt=to_date('" + nowTime + "','yyyy-MM-dd hh24:mi:ss'),system_orgType ='" + systemOrgType + "',parent_orgid='" + parent_orgid + "',isActive='" + orgInfo.isactive + "' where ocode='" + orgInfo.ocode + "'");
-
+                if (!oname.equals(orgInfo.oname)) {
+                    String alldeptName = "Y".equals(orgType) ? "" : orgInfo.oname;
+                    List<String> allnames = jdbcTemplate.queryForList("select allname from fg_orgrelatitem where ocode = ?", String.class, orgInfo.ocode);
+                    String allname = allnames.get(0).replaceAll(oname, orgInfo.oname);
+                    jdbcTemplate.update("update fg_orgrelatitem set allname = ?,alldeptname = ? where ocode = ?", allname, alldeptName, orgInfo.getOcode());
+                }
                 //添加树节点
                 OrgModel orgModel = new OrgModel();
                 orgModel.ocode = orgInfo.ocode;
@@ -251,12 +261,12 @@ public class OrgService {
                 orgModel.codevalue = orgInfo.codevalue;
                 orgModel.isactive = "1";
                 orgModel.orgtype = systemOrgType;
+                orgModel.orderType = orgType;
                 orgModel.curPhId = BeloCuid;
                 orgModel.parentPhId = parentOrg;
-                String orgPhid1 = StringHelper.nullToEmpty(listOcode.get(0).get("phid"));
-                AddTree(orgModel, orgPhid1, "lg", RelatLgPhid);
-                AddTree(orgModel, orgPhid1, "18", Relat18Phid);
-                AddTree(orgModel, orgPhid1, "23", Relat23Phid);
+                AddTree(orgModel, phid, "lg", RelatLgPhid);
+                AddTree(orgModel, phid, "18", Relat18Phid);
+                AddTree(orgModel, phid, "23", Relat23Phid);
 
                 codeMsg.code = "S";
                 codeMsg.msg = "修改成功";
@@ -286,7 +296,7 @@ public class OrgService {
             treeNode.ParentOrg = model.parentocode;
             treeNode.OName = model.oname;
             treeNode.OrgType = model.orgtype;
-            treeNode.OrderType = model.orgtype;
+            treeNode.OrderType = model.orderType;
             treeNode.AttrCode = relatid;
             treeNode.RelatId = relatid;
             treeNode.PhId = relatPhid;
@@ -377,13 +387,13 @@ public class OrgService {
                     nodedataDict.put("depth", "");
                     nodedataDict.put("BelongCuid", treeNode.curPhId);//所属单元
                     if (treeNode.OrgType.equals("DEPT")) {
-                        nodedataDict.put("SystemOrgType", "DEPT");//组织ORG,部门DEPT
+                        nodedataDict.put("SystemOrgtype", "DEPT");//组织ORG,部门DEPT
                     } else {
-                        nodedataDict.put("SystemOrgType", "ORG");//组织ORG,部门DEPT
+                        nodedataDict.put("SystemOrgtype", "ORG");//组织ORG,部门DEPT
                     }
                     nodedataDictList.add(nodedataDict);
                     String orgrelatfromStr = "{\"form\":{\"key\":\"PhId\",\"modifiedRow\":{\"RelatId\":\"\",\"RelatName\":\"\",\"EbDt\":\"\",\"EeDt\":\"\",\"Descript\":\"\",\"AttrCode\":\"\",\"ShowModel\":\"Y\",\"PhId\":\"\",\"key\":\"\"}}}";
-                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgType\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"207210927000001\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
+                    String nodedataStr = "[{\"row\":{\"PhId\":\"\",\"RelatId\":\"\",\"SystemOrgtype\":\"CU\",\"OCode\":\"\",\"ParentOrg\":\"\",\"RelaIndex\":\"\",\"index\":\"\",\"OrderType\":\"\",\"OrgId\":\"\",\"ParentOrgId\":\"\",\"NgRecordVer\":0,\"OName\":\"\",\"text\":\"\",\"IfCorp\":\"\",\"Selected\":\"\",\"DeptBelongOrg\":\"\",\"IsEnd\":\"\",\"OrgType\":\"\",\"BelongCuid\":\"207210927000001\",\"parentId\":\"\",\"depth\":\"\",\"expanded\":false,\"expandable\":true,\"checked\":null,\"leaf\":true,\"cls\":\"\",\"iconCls\":\"no-icon\",\"icon\":\"\",\"root\":false,\"isLast\":true,\"isFirst\":false,\"allowDrop\":true,\"allowDrag\":true,\"loaded\":false,\"loading\":false,\"href\":\"\",\"hrefTarget\":\"\",\"qtip\":\"\",\"qtitle\":\"\",\"qshowDelay\":0,\"children\":null,\"key\":null}}]";
 
                     List<NameValuePair> urlParameters = new ArrayList<>();
                     urlParameters.add(new BasicNameValuePair("orgrelatfromData", entityConverter.SetFieldForm(orgrelatfromStr, orgrelatfromDataDict)));
