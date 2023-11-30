@@ -86,7 +86,7 @@ public class WorkFlowController {
             } else {
                 userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
             }
-            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid="+orgid+"&openUrl="+openUrl+"&urlTitle="+urlTitle+"&openAlone="+openAlone;
+            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + database + "&orgid="+orgid+"&openUrl="+openUrl+"&urlTitle=&openAlone="+openAlone;
             //dbLog.info("wfmsg", "单点返回url：" + url);
             response.sendRedirect(url);
         }
