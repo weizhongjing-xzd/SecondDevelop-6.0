@@ -434,6 +434,14 @@ public class PaybillService {
                 updateWrapper.eq("phid", newphId);
                 updateWrapper.set("bill_code",bill_code);
                 fc3PayBillMapper.update(null,updateWrapper);
+
+                //再调用审核按钮 触发审核并付款动作
+                List<NameValuePair> urlParameters2 = new ArrayList<>();
+                urlParameters2.add(new BasicNameValuePair("phid", newphId));
+                urlParameters2.add(new BasicNameValuePair("phids", newphId));
+                urlParameters2.add(new BasicNameValuePair("verifyType", "verify"));
+                String i8rv2 = i8Request.PostFormSync("/FC/SC/PayBill/saveVerify", urlParameters2);
+
                 return I8ResultUtil.success("接收成功.");
             }else{
                 return I8ResultUtil.error("接收失败:"+i8rvJson.getString("Msg"));
