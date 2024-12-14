@@ -21,7 +21,18 @@ public class I8ResultUtil {
         dateResult.setCode("0");
         dateResult.setIsOk(true);
         dateResult.setErrorCode("S");
-        dateResult.setMessage(data.toString());
+        dateResult.setMessage("");
+        dateResult.setData(data);
+        return dateResult;
+    }
+
+    public static <T> I8Result<T> success(String message, T data) {
+        I8Result<T> dateResult = new I8Result();
+        dateResult.setCode("0");
+        dateResult.setIsOk(true);
+        dateResult.setErrorCode("S");
+        dateResult.setMessage(message);
+        dateResult.setData(data);
         return dateResult;
     }
 
