@@ -20,11 +20,11 @@ import java.util.Map;
 @Resource
 @Mapper
 public interface PFormUipConfigMapper extends BaseMapper<PFormUipConfig> {
-    @Update("update ${tableQuery} set user_push_flag=#{userNcFlag},user_push_time=#{userNcTime},user_push_msg=#{userNcMsg} where phid=#{billphid}")
-    int updateSystemTabInfoByPhid(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid, @Param("userNcFlag") String userNcFlag, @Param("userNcTime") String userNcTime, @Param("userNcMsg") String userNcMsg);
+    @Update("update ${tableQuery} set user_push_flag=#{userNcFlag},user_push_time=#{userNcTime},user_push_msg=#{userNcMsg},user_ncpk_bill=#{userNcpkBill},user_nc_billno=#{userNcBillno} where phid=#{billphid}")
+    int updateSystemTabInfoByPhid(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid, @Param("userNcFlag") String userNcFlag, @Param("userNcTime") String userNcTime, @Param("userNcMsg") String userNcMsg, @Param("userNcpkBill") String userNcpkBill, @Param("userNcBillno") String userNcBillno);
 
-    @Update("update ${tableQuery} set u_push_flag=#{userNcFlag},u_push_time=#{userNcTime},u_push_msg=#{userNcMsg} where phid=#{billphid}")
-    int updatePformTabInfoByPhid(@Param("tableQuery") String tableQuery,@Param("billphid") String billphid, @Param("userNcFlag") String userNcFlag, @Param("userNcTime") String userNcTime, @Param("userNcMsg") String userNcMsg);
+    @Update("update ${tableQuery} set u_push_flag=#{userNcFlag},u_push_time=#{userNcTime},u_push_msg=#{userNcMsg},u_ncpk_bill=#{userNcpkBill},u_nc_billno=#{userNcBillno} where phid=#{billphid}")
+    int updatePformTabInfoByPhid(@Param("tableQuery") String tableQuery,@Param("billphid") String billphid, @Param("userNcFlag") String userNcFlag, @Param("userNcTime") String userNcTime, @Param("userNcMsg") String userNcMsg, @Param("userNcpkBill") String userNcpkBill, @Param("userNcBillno") String userNcBillno);
 
     @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
     List<Map<String,Object>> getQueryData(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);

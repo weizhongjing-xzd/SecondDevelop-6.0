@@ -142,8 +142,8 @@ public class PushDataService {
                 if (rtnJO.getBooleanValue("success")) {
                     if(rtnJO.containsKey("data")){
                         JSONObject dataJO =rtnJO.getJSONObject("data");
-                        String pk_bill = dataJO.getString("pk_bill");
-                        String billno = dataJO.getString("billno");
+                        String userNcpkBill = dataJO.getString("pk_bill");
+                        String userNcBillno = dataJO.getString("billno");
                         ExecutorService executor = Executors.newCachedThreadPool();
                         // 提交任务到线程池
                         executor.execute(new Runnable() {
@@ -155,13 +155,10 @@ public class PushDataService {
                                     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                                     String pushTime = sdf.format(nowTime);
                                     String content = "";
-                                    String userNcCode = "";
-                                    String userNcPk = "";
-                                    String userNcid = "";
                                     if(tabname.startsWith("p_form")){
-                                        //pFormUipConfigMapper.updatePformTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
+                                        pFormUipConfigMapper.updatePformTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功",userNcpkBill,userNcBillno);
                                     }else{
-                                        //pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
+                                        pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功",userNcpkBill,userNcBillno);
                                     }
                                 } catch (Exception e) {
                                     uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
