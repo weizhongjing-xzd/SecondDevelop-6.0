@@ -48,6 +48,6 @@ public class PFormUipConfig implements Serializable {
     private String uTabname;
 
     @TableField("u_url")
-    private String u_url;
+    private String uUrl;
 
 }

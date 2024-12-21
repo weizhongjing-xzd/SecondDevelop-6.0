@@ -91,7 +91,7 @@ public class PushDataService {
             String detailQuery1 = pFormUIPConfig.getUDetailsql1();
             String detailQuery2 = pFormUIPConfig.getUDetailsql2();
             String detailQuery3 = pFormUIPConfig.getUDetailsql3();
-            String dataUrl = pFormUIPConfig.getU_url();
+            String dataUrl = pFormUIPConfig.getUUrl();
             String tabname = pFormUIPConfig.getUTabname();
 
             List<Map<String,Object>> queryMainList = pFormUipConfigMapper.getQueryData(mainQuery,phid);
@@ -104,6 +104,7 @@ public class PushDataService {
             Map<String, Object> mainFieldValue = queryMainList.get(0);
             List<Map<String,Object>> details = pFormUipConfigMapper.getQueryData(detailQuery,phid);
             if(details!=null&&details.size()>0){
+                details.forEach(map -> map.remove("phid"));
                 mainFieldValue.put("items",details);
             }
             //附件要特殊处理下
@@ -120,7 +121,7 @@ public class PushDataService {
                     mainFieldValue.put("fileList",fileJA);
                 }
             }
-
+            mainFieldValue.remove("phid");
             pushData = JSONObject.toJSONString(mainFieldValue);
 
             uipLog.info("pushdata","接口唯一标识:"+jkdm+"推送:",pushData);
@@ -135,48 +136,52 @@ public class PushDataService {
             String rtnMsg = HttpHelper.Post(dataUrl,entity,headers);
             */
             String rtnMsg = nccUtils.PostMethod(dataUrl,pushData);
-            uipLog.info("pushdata","接口唯一标识:"+jkdm+"返回:",rtnMsg);
-
-            JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
-            if (rtnJO.getBooleanValue("success")) {
-                if(rtnJO.containsKey("data")){
-                    JSONObject dataJO =rtnJO.getJSONObject("data");
-                    String pk_bill = dataJO.getString("pk_bill");
-                    String billno = dataJO.getString("billno");
-                    ExecutorService executor = Executors.newCachedThreadPool();
-                    // 提交任务到线程池
-                    executor.execute(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                Thread.sleep(8000);
-                                Date nowTime = new Date();
-                                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                                String pushTime = sdf.format(nowTime);
-                                String content = "";
-                                String userNcCode = "";
-                                String userNcPk = "";
-                                String userNcid = "";
-                                if(tabname.startsWith("p_form")){
-                                    //pFormUipConfigMapper.updatePformTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
-                                }else{
-                                    //pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
+            uipLog.info("pushdata","接口唯一标识:"+jkdm+"推送地址:"+dataUrl,rtnMsg);
+            if(JSONObject.isValid(rtnMsg)){
+                JSONObject rtnJO = JSONObject.parseObject(rtnMsg);
+                if (rtnJO.getBooleanValue("success")) {
+                    if(rtnJO.containsKey("data")){
+                        JSONObject dataJO =rtnJO.getJSONObject("data");
+                        String pk_bill = dataJO.getString("pk_bill");
+                        String billno = dataJO.getString("billno");
+                        ExecutorService executor = Executors.newCachedThreadPool();
+                        // 提交任务到线程池
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    Thread.sleep(8000);
+                                    Date nowTime = new Date();
+                                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                                    String pushTime = sdf.format(nowTime);
+                                    String content = "";
+                                    String userNcCode = "";
+                                    String userNcPk = "";
+                                    String userNcid = "";
+                                    if(tabname.startsWith("p_form")){
+                                        //pFormUipConfigMapper.updatePformTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
+                                    }else{
+                                        //pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功");
+                                    }
+                                } catch (Exception e) {
+                                    uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
                                 }
-                            } catch (Exception e) {
-                                uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
                             }
-                        }
-                    });
-                    // 关闭线程池（这将导致线程池不再接受新任务，但会继续执行完已提交的任务）
-                    executor.shutdown();
+                        });
+                        // 关闭线程池（这将导致线程池不再接受新任务，但会继续执行完已提交的任务）
+                        executor.shutdown();
+                    }
+
+                    return I8ResultUtil.success("推送成功.");
+
+                } else {
+                    String errorMsg = rtnJO.getString("message");
+                    return I8ResultUtil.error("推送返回错误:"+errorMsg);
                 }
-
-                return I8ResultUtil.success("推送成功.");
-
-            } else {
-                String errorMsg = rtnJO.getString("message");
-                return I8ResultUtil.error("推送返回错误:"+errorMsg);
+            }else {
+                return I8ResultUtil.error("推送返回提示错误:"+rtnMsg);
             }
+
         }catch (Exception ex){
             return I8ResultUtil.error("推送接口异常:"+ex.getMessage());
         }

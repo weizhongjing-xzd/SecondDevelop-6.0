@@ -1,10 +1,12 @@
 package com.newgrand.utils;
 
 import ch.qos.logback.classic.Logger;
+import com.newgrand.service.impl.UipLog;
 import com.newgrand.utils.i8util.HttpHelper;
 import nccloud.open.api.auto.token.cur.utils.APICurUtils;
 import nccloud.open.api.auto.token.itf.IAPIUtils;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -44,11 +46,15 @@ public class NccUtils {
     @Value("${ncc.password}")
     private String nccPassword;
 
+    @Autowired
+    private UipLog uipLog;
+
     public String PostMethod(String url, String body) throws Exception {
         IAPIUtils util = null;
         util = new APICurUtils();//2021.05版本及以后版本
         util.init(nccIp, nccPort, nccBizCenter, nccClientId, nccClientSecret, nccPubKey, nccUsername, null);//初始化参数
         String token = util.getToken();
+        //uipLog.info("pushdata","token:",token);
         //"nccloud/api/riaorg/orgmanage/org/queryOrgByCode"
         util.setApiUrl(url);
         return util.getAPIRetrun(token, body);

@@ -74,14 +74,14 @@ public class TestController {
     Object GetDataTest() throws Exception {
         try{
             JSONObject jo = new JSONObject();
-            //String rtn = "{\"errCode\":0,\"errMsg\":null,\"errStackTrace\":null,\"data\":\"{\\\"taskId\\\":null,\\\"result\\\":\\\"{\\\\\\\"analysisTime\\\\\\\":173,\\\\\\\"errs\\\\\\\":{2:{\\\\\\\"col\\\\\\\":\\\\\\\"creator\\\\\\\",\\\\\\\"msg\\\\\\\":\\\\\\\"应为制单人，当前为空\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"c\\\\\\\",\\\\\\\"val\\\\\\\":\\\\\\\"\\\\\\\"}},\\\\\\\"prepareTime\\\\\\\":0,\\\\\\\"saveTime\\\\\\\":0,\\\\\\\"sucs\\\\\\\":{},\\\\\\\"totalTime\\\\\\\":173}\\\"}\",\"description\":null,\"description_cn\":null}";
+            String pushdata = "{\"pk_group\":\"1\",\"scomment\":\"API输入\",\"pk_deptid\":\"9999-01\",\"isflowbill\":\"\",\"approvestatus\":\"-1\",\"isinit\":\"N\",\"pk_currtype\":\"CNY\",\"billclass\":\"fk\",\"pk_org\":\"9999\",\"syscode\":\"0\",\"accessorynum\":10,\"def30\":\"\",\"settleflag\":\"\",\"rate\":\"1\",\"supplier\":\"00412\",\"globalrate\":\"1\",\"local_money\":\"7198.000000\",\"creator\":\"tsj\",\"globallocal\":\"7198.000000\",\"pk_tradetype\":\"F3-Cxx-YFFK-F3-04\",\"billstatus\":\"-1\",\"grouplocal\":\"7198.000000\",\"objtype\":\"1\",\"effectstatus\":\"0\",\"pk_psndoc\":\"tsj\",\"money\":\"7198.000000\",\"billmaker\":\"tsj\",\"grouprate\":\"1\",\"def47\":\"\",\"billdate\":\"2024-12-11\",\"pk_deptid_v\":\"\",\"pk_org_v\":\"\",\"billno\":\"\",\"items\":[{\"pk_group\":\"1\",\"recaccount\":\"\",\"pk_deptid\":\"9999-01\",\"def80\":\"\",\"def32\":\"1001C1100000001VIXRQ\",\"price\":\"7198.000000\",\"supplier\":\"00036\",\"def37\":\"\",\"pk_balatype\":\"13\",\"pk_subjcode\":\"029503\",\"taxrate\":9,\"objtype\":\"1\",\"ocal_tax_cr\":\"594.330000000000\",\"def70\":\"\",\"def61\":\"\",\"def62\":\"\",\"def68\":\"\",\"def26\":\"\",\"src_billtype\":\"\",\"globaldebit\":\"7198.000000\",\"scomment\":\"API输入\",\"pk_currtype\":\"CNY\",\"taxcodeid\":\"CN09\",\"billclass\":\"fk\",\"def60\":\"\",\"money_de\":\"7198.000000\",\"def50\":\"\",\"payaccount\":\"\",\"rate\":\"1\",\"def55\":\"\",\"def57\":\"\",\"local_notax_de\":\"6603.6700000000\",\"def59\":\"\",\"def18\":\"\",\"globalrate\":\"1\",\"contractno\":\"\",\"def40\":\"\",\"def41\":\"\",\"def42\":\"\",\"pk_psndoc\":\"tsj\",\"material\":\"\",\"def43\":\"\",\"grouprate\":\"1\",\"checkno\":\"\",\"quantity_de\":\"1\",\"pk_deptid_v\":\"\",\"local_money_de\":\"7198.000000\",\"invoiceno\":\"\",\"groupdebit\":\"7198.000000\",\"customer\":\"00412\",\"def6\":\"53010201\"}],\"pk_billtype\":\"F3\"}";
             IAPIUtils util = null;
             util = new APICurUtils();//2021.05版本及以后版本
             util.init(nccIp, nccPort, nccBizCenter, nccClientId, nccClientSecret, nccPubKey, nccUsername, null);//初始化参数
             String token = util.getToken();
-            util.setApiUrl("nccloud/api/riaorg/orgmanage/org/queryOrgByCode");
-            String result = util.getAPIRetrun(token, "");
-            return jo;
+            util.setApiUrl("nccloud/api/arap/recbill/insert");
+            String result = util.getAPIRetrun(token, pushdata);
+            return result;
         }catch (Exception ex){
             return ex.getMessage();
         }
