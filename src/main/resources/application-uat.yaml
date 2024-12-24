@@ -114,3 +114,5 @@ ncc:
   biz_center: "001"
   username: xzd
   password:
+  dsname: jkdata
+  clientSecurity: dee656e3c1

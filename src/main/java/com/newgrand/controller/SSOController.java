@@ -1,5 +1,6 @@
 package com.newgrand.controller;
 
+import cn.hutool.core.codec.Base64Decoder;
 import com.alibaba.druid.util.StringUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
@@ -9,11 +10,15 @@ import com.newgrand.model.Fg3User;
 import com.newgrand.mapper.Fg3UserMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.PFormSSOConfig;
+import com.newgrand.model.SSOLoginParam;
 import com.newgrand.service.impl.UipLog;
+import com.newgrand.utils.SignatureTookKit;
+import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.security.AESECBPKCS5Padding;
 import com.newgrand.utils.security.OaAES;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.codec.binary.Base64;
 import org.apache.http.Header;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -31,7 +36,6 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +68,20 @@ public class SSOController {
     @Autowired
     private UipLog uipLog;
 
+    @Value("${ncc.biz_center}")
+    private String nccBizCenter;
 
+    @Value("${ncc.client_id}")
+    private String nccClientId;
+
+    @Value("${ncc.dsname}")
+    private String nccDsname;
+
+    @Value("${ncc.clientSecurity}")
+    private String nccClientSecurity;
+
+    @Value("${ncc.url}")
+    private String nccUrl;
     @Autowired
     private PFormSSOConfigMapper pFormSSOConfigMapper;
 
@@ -196,4 +213,48 @@ public class SSOController {
 
     }
 
+    @RequestMapping("/nccView")
+    public void NCCView(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        try {
+            String user_code = request.getParameter("user_code");
+            String billid = request.getParameter("billid");
+            String billtype = request.getParameter("billtype");
+
+            uipLog.info("login", "单点登录:","user_code:"+user_code+";billid:"+billid+";billtype:"+billtype);
+
+            //String security = getWriteStr(user_code);
+            String tokenUrl = nccUrl+"/service/genThirdPartyAccessToken?type=default&dsname=" + nccDsname
+                    + "&usercode=" + user_code
+                    + "&client_id=" + nccClientId
+                    + "&security=" + URLEncoder.encode(getSecurity(user_code), "UTF-8")
+                    + "&busicentercode=" + nccBizCenter;;
+            uipLog.info("login", "单点登录tokenUrl:",tokenUrl);
+            String token = HttpHelper.Get(tokenUrl,null);
+            String url = nccUrl + "/service/ssologin?user_code="+user_code+"&billid="+billid+"&billtype="+billtype+"&token="+token ;
+            //
+            uipLog.info("login", "单点登录url:",url);
+            response.sendRedirect(url);
+
+        }catch (Exception ex){
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("单点登录NCC异常:"+ex.getMessage());
+            return;
+        }
+
+    }
+
+    public String getSecurity(String usercode) throws Exception {
+        String ts = (System.currentTimeMillis() + "").substring(0, 6);
+        String keys = usercode + nccClientSecurity + ts;
+        String security = new Base64().encodeToString(SignatureTookKit.digestSign(usercode.getBytes("UTF-8"), keys.getBytes("UTF-8")));
+
+        boolean isPass = SignatureTookKit.digestVerify(usercode.getBytes("UTF-8"), keys.getBytes("UTF-8"), Base64Decoder.decode(security));
+        if (!isPass) {
+            throw new Exception("security验证失败，请重试或者联系管理员！");
+        }
+        return security;
+
+        //return param.replaceAll("\\+", "%2B");
+    }
 }
