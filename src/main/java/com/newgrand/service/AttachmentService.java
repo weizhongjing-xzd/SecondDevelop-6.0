@@ -11,5 +11,5 @@ import java.io.IOException;
 public interface AttachmentService {
 
     void downLoad(HttpServletResponse httpServletResponse, String asr_code, String asr_table, String asr_attach_table, String asr_filename) throws IOException;
-
+    String GetFile(String asr_code, String asr_table, String asr_attach_table, String asr_filename);
 }

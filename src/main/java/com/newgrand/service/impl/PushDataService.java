@@ -6,15 +6,21 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.newgrand.mapper.*;
 import com.newgrand.model.*;
+import com.newgrand.service.AttachmentService;
 import com.newgrand.utils.NccUtils;
 import com.newgrand.utils.StringUtils;
 import com.newgrand.utils.i8util.HttpHelper;
 import com.newgrand.utils.i8util.I8Request;
 import com.newgrand.utils.i8util.I8ResultUtil;
+import org.apache.http.Header;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.message.BasicHeader;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import sun.misc.BASE64Decoder;
+
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -56,6 +62,9 @@ public class PushDataService {
     @Value("${i8.url}")
     private String i8Url;
 
+    @Value("${ncc.yxUrl}")
+    private String yxUrl;
+
     @Autowired
     private AttachmentRecordMapper attachmentRecordMapper;
 
@@ -73,6 +82,9 @@ public class PushDataService {
 
     @Autowired
     private Fg3UserMapper fg3UserMapper;
+
+    @Autowired
+    private AttachmentService attachmentService;
 
     public I8ReturnModel push(String jkdm, String phid) {
         try{
@@ -107,20 +119,7 @@ public class PushDataService {
                 details.forEach(map -> map.remove("phid"));
                 mainFieldValue.put("items",details);
             }
-            //附件要特殊处理下
-            if(!StringUtils.isEmpty(detailQuery3)){
-                List<I8FileInfo> fileInfoList = pFormUipConfigMapper.getQueryFileData(detailQuery3,phid);
-                if(fileInfoList!=null&&fileInfoList.size()>0){
-                    JSONArray fileJA = new JSONArray();
-                    for(I8FileInfo fileInfo:fileInfoList){
-                        JSONObject fileJO = new JSONObject();
-                        fileJO.put("url",i8Url+"/Xzgonglu/Attach/download/"+fileInfo.getAsr_code()+"/"+fileInfo.getAsr_table()+"/"+fileInfo.getAsr_attach_table()+"/"+fileInfo.getAsr_filename());
-                        fileJO.put("name",fileInfo.getAsr_filename());
-                        fileJA.add(fileJO);
-                    }
-                    mainFieldValue.put("fileList",fileJA);
-                }
-            }
+
             mainFieldValue.remove("phid");
             pushData = JSONObject.toJSONString(mainFieldValue);
 
@@ -160,6 +159,42 @@ public class PushDataService {
                                     }else{
                                         pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"1",pushTime,"推送成功",userNcpkBill,userNcBillno);
                                     }
+
+                                    //上传影像资料数据
+                                    //附件要特殊处理下
+                                    if(!StringUtils.isEmpty(detailQuery3)){
+                                        List<I8FileInfo> fileInfoList = pFormUipConfigMapper.getQueryFileData(detailQuery3,phid);
+                                        if(fileInfoList!=null&&fileInfoList.size()>0){
+                                            JSONArray fileJA = new JSONArray();
+                                            Header[] headers = new BasicHeader[]{
+                                                    new BasicHeader("Content-type","application/json")
+                                            };
+
+                                            for(I8FileInfo fileInfo:fileInfoList){
+                                                String asr_code = fileInfo.getAsr_code();
+                                                String asr_table= fileInfo.getAsr_table();
+                                                String asr_attach_table = fileInfo.getAsr_attach_table();
+                                                String asr_filename= fileInfo.getAsr_filename();
+                                                //uipLog.info("pushdata","上传影像系统返回","推送asr_code:"+asr_code+";fileName:"+asr_filename+";asr_table:"+asr_table+";asr_attach_table:"+asr_attach_table);
+                                                //获取文件
+                                                String fileData = attachmentService.GetFile(asr_code,asr_table,asr_attach_table,asr_filename);
+                                                JSONObject fileJO = new JSONObject();
+                                                fileJO.put("fileName",asr_filename);
+                                                fileJO.put("businessSerialNo",userNcpkBill);
+                                                fileJO.put("source","XZD");
+                                                //uipLog.info("pushdata","上传影像系统返回","推送:"+userNcpkBill+";fileName:"+asr_filename+";contents:"+fileData.length());
+                                                //BASE64Decoder decoder = new BASE64Decoder();
+                                                //byte[] bytes =  decoder.decodeBuffer(fileData);
+                                                fileJO.put("contents",fileData);//Arrays.toString(bytes)
+                                                //上传文件
+                                                StringEntity stringEntityFile = new StringEntity(fileJO.toJSONString(),"UTF-8");
+                                                String rtnMsgFile = HttpHelper.Post(yxUrl+"/imageUploadServices/imagesByOthers",stringEntityFile,headers);
+                                                uipLog.info("pushdata","上传影像系统返回","推送:"+userNcpkBill+";返回:"+rtnMsgFile);
+                                            }
+
+                                        }
+                                    }
+
                                 } catch (Exception e) {
                                     uipLog.info("pushdata","更新同步标记异常:",e.getMessage());
                                 }

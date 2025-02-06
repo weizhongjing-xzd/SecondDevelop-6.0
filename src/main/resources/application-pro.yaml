@@ -77,10 +77,10 @@ mybatis-plus:
 
 
 oa:
-  url: http://220.168.30.183:8088
-  registerCode: 3002
-  username: xmgl
-  password: a9a4dba5-e6d9-444d-8903-d0d91823fab2
+  url:
+  registerCode:
+  username:
+  password:
 
 hr:
   driver-class-name: oracle.jdbc.OracleDriver

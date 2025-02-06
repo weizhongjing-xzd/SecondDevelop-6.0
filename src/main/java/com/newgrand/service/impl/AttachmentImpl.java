@@ -3,8 +3,10 @@ package com.newgrand.service.impl;
 import com.alibaba.fastjson.JSONObject;
 import com.newgrand.config.ConfigValue;
 import com.newgrand.service.AttachmentService;
+import com.newgrand.utils.i8util.HttpHelper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.Header;
 import org.apache.http.HttpEntity;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -12,6 +14,7 @@ import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.message.BasicHeader;
 import org.apache.http.util.EntityUtils;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +25,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -111,6 +115,47 @@ public class AttachmentImpl implements AttachmentService {
         servletOutputStream.flush();
         servletOutputStream.close();
     }
+
+
+    @Override
+    public String GetFile(String asr_code, String asr_table, String asr_attach_table, String asr_filename){
+        String file = "";
+        try {
+            String fileServiceUrl = configValue.i8Url + "/filesrv/UploadFileService.asmx";
+            String xmlTemplate = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tem=\"http://tempuri.org/\">\n" +
+                    "   <soapenv:Header/>\n" +
+                    "   <soapenv:Body>\n" +
+                    "      <tem:Get>\n" +
+                    "         <tem:asr_guid></tem:asr_guid>\n" +
+                    "         <tem:asr_code>"+asr_code+"</tem:asr_code>\n" +
+                    "         <tem:asr_table>"+asr_table+"</tem:asr_table>\n" +
+                    "         <tem:asr_attach_table>"+asr_attach_table+"</tem:asr_attach_table>\n" +
+                    "         <tem:asr_filename>"+asr_filename+"</tem:asr_filename>\n" +
+                    "         <tem:asr_dbconn>"+configValue.dbConnect+"</tem:asr_dbconn>\n" +
+                    "      </tem:Get>\n" +
+                    "   </soapenv:Body>\n" +
+                    "</soapenv:Envelope>";
+            StringEntity entity = new StringEntity(xmlTemplate, Charset.forName("UTF-8"));
+            entity.setContentType("application/xml");
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type","application/xml")
+            };
+            String rtnMsg = HttpHelper.Post(fileServiceUrl,entity,headers);
+            if(com.alibaba.druid.util.StringUtils.isEmpty(rtnMsg)){
+                return file;
+            }
+            int start = rtnMsg.indexOf("<GetResult>");
+            int end = rtnMsg.indexOf("</GetResult>");
+            if (start == -1 || end == -1) {
+                return null;
+            } else {
+                file = rtnMsg.substring(start + 11, end);
+            }
+        }catch (Exception ex){
+        }
+        return file;
+    }
+
 
     public static byte[] addBytes(byte[] data1, byte[] data2) {
         byte[] data3 = new byte[data1.length + data2.length];

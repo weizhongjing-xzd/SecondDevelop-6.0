@@ -116,3 +116,4 @@ ncc:
   password:
   dsname: jkdata
   clientSecurity: dee656e3c1
+  yxUrl: http://10.10.10.14:8080
