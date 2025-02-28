@@ -22,12 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
 
-/**
- * @Author: zhanglixin
- * @Data: 2024/1/24 14:05
- * @Description: TODO
- *               这个接口sgms:url: <a href="http://xzgl.zhinengjianshe.com"></a> 前面加上http://,返回数据可以接收到，但是数据显示未登录
- */
+
 @Slf4j
 @Api(tags = "飞博接口")
 @RestController

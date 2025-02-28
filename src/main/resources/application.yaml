@@ -58,7 +58,7 @@ server:
   port: 18080
   servlet:
     # 应用的访问路径
-    context-path: /Sdra
+    context-path: /Xzgonglu
   #tomcat
   tomcat:
     # Maximum number of connections that the server accepts and processes at any given time.\
@@ -83,3 +83,18 @@ server:
 
 #时区（上海）
 #TZ: Asia/Shanghai
+
+#mybatis-plus
+mybatis-plus:
+  #mapper 路径
+  mapper-locations: classpath*:mapper/*.xml
+  #mapper 实体对象扫描路径
+  type-aliases-package: com.newgrand.mapper
+  configuration:
+    #是否开启驼峰功能
+    map-underscore-to-camel-case: true
+    #null字段是否在结果集中返回
+    call-setters-on-nulls: true
+    #工厂拓展
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl #开启sql日志
+    object-wrapper-factory: com.newgrand.config.MapWrapperFactory

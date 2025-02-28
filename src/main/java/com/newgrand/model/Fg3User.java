@@ -54,7 +54,7 @@ public class Fg3User implements Serializable {
     private String status;
 
 
-    @TableField("user_easloginid")
-    private String userEasloginid;
+    //@TableField("user_easloginid")
+    //private String userEasloginid;
 
 }

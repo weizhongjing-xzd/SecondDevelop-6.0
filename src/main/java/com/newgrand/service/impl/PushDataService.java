@@ -15,11 +15,12 @@ import com.newgrand.utils.i8util.I8ResultUtil;
 import org.apache.http.Header;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.message.BasicHeader;
+import org.apache.ibatis.jdbc.Null;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import sun.misc.BASE64Decoder;
+//import sun.misc.BASE64Decoder;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -115,6 +116,8 @@ public class PushDataService {
             String pushData = "";
             Map<String, Object> mainFieldValue = queryMainList.get(0);
             List<Map<String,Object>> details = pFormUipConfigMapper.getQueryData(detailQuery,phid);
+
+            //uipLog.info("pushdata","接口唯一标识:"+jkdm+"推送:", details.toString());
             if(details!=null&&details.size()>0){
                 details.forEach(map -> map.remove("phid"));
                 mainFieldValue.put("items",details);
@@ -149,7 +152,7 @@ public class PushDataService {
                             @Override
                             public void run() {
                                 try {
-                                    Thread.sleep(8000);
+                                    Thread.sleep(3000);
                                     Date nowTime = new Date();
                                     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                                     String pushTime = sdf.format(nowTime);
@@ -191,7 +194,6 @@ public class PushDataService {
                                                 String rtnMsgFile = HttpHelper.Post(yxUrl+"/imageUploadServices/imagesByOthers",stringEntityFile,headers);
                                                 uipLog.info("pushdata","上传影像系统返回","推送:"+userNcpkBill+";返回:"+rtnMsgFile);
                                             }
-
                                         }
                                     }
 
@@ -205,8 +207,17 @@ public class PushDataService {
                     }
 
                     return I8ResultUtil.success("推送成功.");
-
                 } else {
+                    Date nowTime = new Date();
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    String pushTime = sdf.format(nowTime);
+                    String content = "";
+                    String pushmsg = rtnJO.getString("message");
+                    if(tabname.startsWith("p_form")){
+                        pFormUipConfigMapper.updatePformTabInfoByPhid(tabname,phid,"2",pushTime,"推送失败："+pushmsg,null,null);
+                    }else{
+                        pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname,phid,"2",pushTime,"推送失败："+pushmsg,null,null);
+                    }
                     String errorMsg = rtnJO.getString("message");
                     return I8ResultUtil.error("推送返回错误:"+errorMsg);
                 }

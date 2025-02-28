@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /Sdra
+    context-path: /Xzgonglu
     # 端口号
   port: 18080
 
@@ -18,14 +18,20 @@ spring:
       datasource:
         master:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001
+          #url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001;encrypt=false
+          url: jdbc:sqlserver://49.72.46.97:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
+#          url: jdbc:sqlserver://222.187.43.86:36968;DatabaseName=NG0001;encrypt=false
           username: sa
-          password: newgrand-2019
+          password: XZgl@123
+#          password: LiShan@123
         one:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001
+          #url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001;encrypt=false
+          url: jdbc:sqlserver://49.72.46.97:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
+#          url: jdbc:sqlserver://222.187.43.86:36968;DatabaseName=NG0001;encrypt=false
           username: sa
-          password: newgrand-2019
+          password: XZgl@123
+#          password: LiShan@123
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -34,17 +40,18 @@ spring:
 #i8相关
 i8:
   #外网ip地址或域名
-  url: http://127.0.0.1
+  url: http://121.228.2.38:8000
   #内网ip地址
-  ip: http://127.0.0.1
+  ip: http://127.0.0.1:8000
   #接口专用账号
   user: secdev
   #接口专用账号密码
   pwd:
-  #数据库账套号 （注意用双引号，0开头会被识别为数值，省略）
+  ##数据库账套号 （注意用双引号，0开头会被识别为数值，省略）
   database: "0001"
+  ##databaseName: NG0001
   #数据库连接串（用于请求i8提供的内部webservice）
-  dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
+  dblink: ConnectType=SqlClient;Server=192.168.0.154;Database=NG0001;User Id=sa;Password=XZgl@123
   #单点登录串
   ssoUrl: http://localhost
   ocode: "001"
@@ -98,22 +105,34 @@ eas:
 mbs:
   url:
 
-sgms:
-  url:
-  appid:
-  appSecret:
-
 
 ncc:
-  url: http://222.187.43.84:36925
+  url: https://222.187.43.84:36922
+  #url: http://222.187.43.84:443
+  #url: http://222.187.43.84:36925
+  #url: http://10.10.10.11:80
   ip: 222.187.43.84
-  port: 36925
+  port: 36922
   client_id: xzd
-  client_secret: 0115863ce61e436d8762
-  pubKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApyk56hmFNwBmcqL41kzUgGJ7RH7j6znd6/7XenMz8RYvfJD1AXv4StquafsS18rOO5vtkDPTGdCmU6RzIGAdOTTt+1w3nJ9rXLMDKi2YqRRP0UUNWGPOkR73t/zLXUKUs7LbnPmNw0uAVkUVuCIzgIfsaIIAtCazBS+p2fyBQFT4F8n8B6CCPEwUCovA/+7LaYuM2uvs27tQ1aswTRMGvmJIHd5sjroIgUYCA/g3grZrTnTDTegPpJyWnpfPQgC5bzxcdDhUoAmfbfWp4ISrMbufn55ukgznHJYGBVjgvU3M6BSHpKeRDNAfIUwDGAeFj5T0mh7yANzZhzTEmUsEKwIDAQAB
+  #client_secret: gZSGRp12wSBDuxrg%2Bvyot1Oz1jLQfPy341cwy8h0AmQwZu0GjJ8vvlTLVzWxVSfj8%2F%2F6PjVaxbEyOatTgzs8D6BqKm8dPm3ab%2FFYkaDJVyK%2FC%2FIj7shdFJCpxT7i8L2ZuK8u69V7mXXeRzqlBvzUSmMXoUkf0r9lRnwnOm%2BWqR4VH4cPKzxCPxLdjTtGcra8Zy5iP5ebFAcXnm%2BV7tCE7yMu01HpB754JwZrPXHyBtbmIKJuCbSQpfGhoUuhc96TwCsAtuNV4Qz97hrscx1hw9B%2BtWtJPw3Bu4KXgmBV8vUjsCwDWIJWWKb87YtmdMcGwGx11IhHlNOgP%2BiSe3esMw%3D%3D
+  client_secret: 38dfa7dc1259476e884c
+#  client_secret: 0115863ce61e436d8762
+  pubKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgZZ946kp/18HlE98N79tz76Oq1HQPWJ5WB67gyQP5P9BtUP7HE+yFedvUK9PwTiKH4huc8HhqHkUjlYGfYBKefhO4U5ht/siYgeExCtMGQNcjXtXq4PrWxlF6QKDc+JfC0jc6YhlNKrMR16BSkMLPhXSNH310betXHMgdc2nWDlQgbl+85rBOFv7cBvD4QnRb+9Opnu1/Fgml5jypDmpLjbu1HmxPO6gD+aJEv+1/gLZPQf2WHBaQy0A3aOdDZ+xjaMbZGM8k53a0BkrgNOii9BW8DCslEjNzlXTN1GDHx7eeibQakuVt5mTZ+vCMAYqEsmqkx8Ii3yoyWqkTZog4QIDAQAB
+#  pubKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApyk56hmFNwBmcqL41kzUgGJ7RH7j6znd6/7XenMz8RYvfJD1AXv4StquafsS18rOO5vtkDPTGdCmU6RzIGAdOTTt+1w3nJ9rXLMDKi2YqRRP0UUNWGPOkR73t/zLXUKUs7LbnPmNw0uAVkUVuCIzgIfsaIIAtCazBS+p2fyBQFT4F8n8B6CCPEwUCovA/+7LaYuM2uvs27tQ1aswTRMGvmJIHd5sjroIgUYCA/g3grZrTnTDTegPpJyWnpfPQgC5bzxcdDhUoAmfbfWp4ISrMbufn55ukgznHJYGBVjgvU3M6BSHpKeRDNAfIUwDGAeFj5T0mh7yANzZhzTEmUsEKwIDAQAB
   biz_center: "001"
   username: xzd
   password:
+#  dsname: JGPT
   dsname: jkdata
   clientSecurity: dee656e3c1
   yxUrl: http://10.10.10.14:8080
+  billdate: 2024-01-01，2029-12-31
+  yearmonth: 2024-01,2029-12
+  pk_org: 1031
+
+
+sgms:
+  url: https://xzgl.zhinengjianshe.com
+  appid: xzgl
+  #  appSecret: 9ee88ed27b3249adbcd1c0dbf832ks15
+  appSecret: 9ee88ed27b3249adbcd1c0dbf832ks15

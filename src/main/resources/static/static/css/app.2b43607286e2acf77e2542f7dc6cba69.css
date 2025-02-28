@@ -1,0 +1,48 @@
+.demo[data-v-dfd039f2] {
+    height: 100%;
+    width: 100%
+}
+
+.main[data-v-dfd039f2] {
+    width: 600px;
+    padding: 10px
+}
+
+.main li[data-v-dfd039f2] {
+    color: #1a71c6
+}
+
+.mainLeft[data-v-dfd039f2] {
+    width: 70%;
+    float: left;
+    font-size: 14px
+}
+
+.mainLeft a[data-v-dfd039f2] {
+    text-decoration: none;
+    white-space: nowrap;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.mainLeft a[data-v-dfd039f2]:link, .mainLeft a[data-v-dfd039f2]:visited {
+    color: #000
+}
+
+.mainLeft a[data-v-dfd039f2]:hover {
+    text-decoration: underline
+}
+
+.mainLeft a[data-v-dfd039f2]:active {
+    color: #00f
+}
+
+.mainRight[data-v-dfd039f2] {
+    width: 20%;
+    float: right;
+    color: #999;
+    font-size: 14px
+}
+
+/*# sourceMappingURL=app.2b43607286e2acf77e2542f7dc6cba69.css.map */

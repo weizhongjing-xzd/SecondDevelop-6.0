@@ -5,26 +5,19 @@ import com.alibaba.druid.util.StringUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.mapper.PFormSSOConfigMapper;
-import com.newgrand.model.CPfcBillnoRuleM;
 import com.newgrand.model.Fg3User;
 import com.newgrand.mapper.Fg3UserMapper;
 import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.model.PFormSSOConfig;
-import com.newgrand.model.SSOLoginParam;
 import com.newgrand.service.impl.UipLog;
 import com.newgrand.utils.SignatureTookKit;
 import com.newgrand.utils.i8util.HttpHelper;
-import com.newgrand.utils.security.AESECBPKCS5Padding;
+import com.newgrand.utils.i8util.HttpsHelper;
+import com.newgrand.utils.ncc.SSLUtil;
 import com.newgrand.utils.security.OaAES;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
-import org.apache.http.Header;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,11 +27,8 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.net.URLDecoder;
 import java.net.URLEncoder;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @Author: zhanglixin
@@ -53,6 +43,12 @@ public class SSOController {
 
     @Value("${i8.url}")
     private String i8Url;
+
+    @Value("${oa.url}")
+    private String oaUrl;
+
+    @Value("${sgms.url}")
+    private String sgmsUrl;
 
     @Value("${i8.databaseName}")
     private String databaseName;
@@ -213,6 +209,42 @@ public class SSOController {
 
     }
 
+    @RequestMapping("/loginSgms")
+    public void LoginSgms(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String userid = request.getParameter("userid");
+        uipLog.info("login", "获取到的userid",userid);
+        if(StringUtils.isEmpty(userid)){
+            response.sendRedirect(oaUrl);
+            return;
+        }
+
+        QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("userno",userid);
+        Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
+
+        if (fg3User == null) {
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("用户不存在");
+            return;
+        } else {
+            if("1".equals(fg3User.getMucpwd())){
+                UpdateWrapper updateWrapper = new UpdateWrapper();
+                updateWrapper.eq("phid", fg3User.getPhid());
+                updateWrapper.set("mucpwd",  0);
+                fg3UserMapper.update(null,updateWrapper);
+            }
+
+            String cellphone = fg3User.getMobileno();
+            String url = i8Url + "/Xzgonglu/static/index.html?cellphone=" + cellphone;
+            //dbLog.info("wfmsg", "单点返回url：" + url);
+
+//            String url = i8Url + "/Xzgonglu/Sgms/query?cellphone=" + cellphone;
+            response.sendRedirect(url);
+            return;
+        }
+    }
+
     @RequestMapping("/nccView")
     public void NCCView(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
@@ -220,19 +252,23 @@ public class SSOController {
             String billid = request.getParameter("billid");
             String billtype = request.getParameter("billtype");
 
-            uipLog.info("login", "单点登录:","user_code:"+user_code+";billid:"+billid+";billtype:"+billtype);
-
+            uipLog.info("login", "单点登录:", "user_code:" + user_code + ";billid:" + billid + ";billtype:" + billtype);
             //String security = getWriteStr(user_code);
-            String tokenUrl = nccUrl+"/service/genThirdPartyAccessToken?type=default&dsname=" + nccDsname
+            String tokenUrl = nccUrl + "/service/genThirdPartyAccessToken?type=default&dsname=" + nccDsname
                     + "&usercode=" + user_code
                     + "&client_id=" + nccClientId
                     + "&security=" + URLEncoder.encode(getSecurity(user_code), "UTF-8")
-                    + "&busicentercode=" + nccBizCenter;;
-            uipLog.info("login", "单点登录tokenUrl:",tokenUrl);
-            String token = HttpHelper.Get(tokenUrl,null);
-            String url = nccUrl + "/service/ssologin?user_code="+user_code+"&billid="+billid+"&billtype="+billtype+"&token="+token ;
-            //
-            uipLog.info("login", "单点登录url:",url);
+                    + "&busicentercode=" + nccBizCenter;
+            uipLog.info("login", "单点登录tokenUrl:", tokenUrl);
+
+            SSLUtil.disableSSLVerification();
+            String token = HttpsHelper.Get(tokenUrl, null);
+
+            uipLog.info("login", "登录token", token);
+            String url = nccUrl + "/service/ssologin?user_code=" + user_code +
+                    "&billid=" + billid + "&billtype=" + billtype + "&token=" + token;
+
+            uipLog.info("login", "单点登录url:", url);
             response.sendRedirect(url);
 
         }catch (Exception ex){
@@ -256,5 +292,46 @@ public class SSOController {
         return security;
 
         //return param.replaceAll("\\+", "%2B");
+    }
+
+    @RequestMapping({"/phoneOrgCodeLogin"})
+    public void phoneOrgCodeLogin(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String userid = request.getParameter("userid");
+        this.uipLog.info("login", "获取到的userid", userid);
+        if (StringUtils.isEmpty(userid)) {
+            response.sendRedirect(this.oaUrl);
+        } else {
+            QueryWrapper<Fg3User> fg3UserQueryWrapper = new QueryWrapper();
+            fg3UserQueryWrapper.eq("userno", userid);
+            Fg3User fg3User = (Fg3User)this.fg3UserMapper.selectOne(fg3UserQueryWrapper);
+            if (fg3User == null) {
+                response.setContentType("text/html;chatset=utf-8");
+                PrintWriter out = response.getWriter();
+                out.println("用户不存在！");
+            } else {
+                if ("1".equals(fg3User.getMucpwd())) {
+                    UpdateWrapper updateWrapper = new UpdateWrapper();
+                    updateWrapper.eq("phid", fg3User.getPhid());
+                    updateWrapper.set("mucped", 0);
+                    this.fg3UserMapper.update((Fg3User) null, updateWrapper);
+                }
+
+                String cellphone = fg3User.getMobileno();
+                String url = this.sgmsUrl + "/sgms/phoneOrgCodeLogin?cellphone=" + cellphone;
+                response.sendRedirect(url);
+            }
+        }
+    }
+
+    @RequestMapping({"/entityId"})
+    public void entityId(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String id = request.getParameter("id");
+        String cellphone = request.getParameter("cellphone");
+        if (StringUtils.isEmpty(id)) {
+            response.sendRedirect(this.oaUrl);
+        } else {
+            String url = this.sgmsUrl + "/sgms/phoneOrgCodeLogin?cellphone=" + cellphone + "&redirectUrl=" + this.sgmsUrl + "/sgms/device/detail?id=" + id;
+            response.sendRedirect(url);
+        }
     }
 }

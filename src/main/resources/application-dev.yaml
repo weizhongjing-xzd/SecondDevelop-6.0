@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /Sdra
+    context-path: /Xzgonglu
     # 端口号
   port: 18080
 
@@ -96,5 +96,22 @@ eas:
 
 mbs:
   url:
+
+ncc:
+  #url: https://cwgx.xzjtkg.com
+  url: http://10.10.10.11:9080
+  ip: 10.10.10.11
+  port: 9080
+  client_id: xzd
+  client_secret: gZSGRp12wSBDuxrg%2Bvyot1Oz1jLQfPy341cwy8h0AmQwZu0GjJ8vvlTLVzWxVSfj8%2F%2F6PjVaxbEyOatTgzs8D6BqKm8dPm3ab%2FFYkaDJVyK%2FC%2FIj7shdFJCpxT7i8L2ZuK8u69V7mXXeRzqlBvzUSmMXoUkf0r9lRnwnOm%2BWqR4VH4cPKzxCPxLdjTtGcra8Zy5iP5ebFAcXnm%2BV7tCE7yMu01HpB754JwZrPXHyBtbmIKJuCbSQpfGhoUuhc96TwCsAtuNV4Qz97hrscx1hw9B%2BtWtJPw3Bu4KXgmBV8vUjsCwDWIJWWKb87YtmdMcGwGx11IhHlNOgP%2BiSe3esMw%3D%3D
+  #pubKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApyk56hmFNwBmcqL41kzUgGJ7RH7j6znd6/7XenMz8RYvfJD1AXv4StquafsS18rOO5vtkDPTGdCmU6RzIGAdOTTt+1w3nJ9rXLMDKi2YqRRP0UUNWGPOkR73t/zLXUKUs7LbnPmNw0uAVkUVuCIzgIfsaIIAtCazBS+p2fyBQFT4F8n8B6CCPEwUCovA/+7LaYuM2uvs27tQ1aswTRMGvmJIHd5sjroIgUYCA/g3grZrTnTDTegPpJyWnpfPQgC5bzxcdDhUoAmfbfWp4ISrMbufn55ukgznHJYGBVjgvU3M6BSHpKeRDNAfIUwDGAeFj5T0mh7yANzZhzTEmUsEKwIDAQAB
+  biz_center: "001"
+  username: xzd
+  password:
+  dsname: jkdata
+  clientSecurity: dee656e3c1
+  yxUrl: http://10.10.10.14:8080
+  billdate: 2024-01-01，2029-12-31
+  yearmonth: 2024-01,2029-12
 
 

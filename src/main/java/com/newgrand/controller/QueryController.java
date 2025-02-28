@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @Api(tags ="公共查询接口")
 @RequestMapping("/Common")
 @RestController
-public class QueryController {
+public class QueryController{
 
     @Autowired
     private QueryService queryData;

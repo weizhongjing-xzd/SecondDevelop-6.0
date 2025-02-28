@@ -31,4 +31,10 @@ public interface PFormUipConfigMapper extends BaseMapper<PFormUipConfig> {
 
     @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
     List<I8FileInfo> getQueryFileData(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);
+
+    @Update("update ${tableQuery} set user_nc_approvestatus=#{approvestatus},user_nc_billstatus=#{billstatus},user_nc_settleflag=#{settleflag} where user_nc_billno=#{ncbillno}")
+    int updateSystemQueryDataByBillno(@Param("tableQuery") String tableQuery,@Param("ncbillno") String ncbillno,@Param("billstatus") String billstatus,@Param("approvestatus") String approvestatus,@Param("settleflag") String settleflag);
+
+    @Update("update ${tableQuery} set u_nc_approvestatus=#{approvestatus},u_nc_billstatus=#{billstatus},u_nc_settleflag=#{settleflag} where u_nc_billno=#{ncbillno}")
+    int updatePFormQueryDataByBillno(@Param("tableQuery") String tableQuery,@Param("ncbillno") String ncbillno,@Param("billstatus") String billstatus,@Param("approvestatus") String approvestatus,@Param("settleflag") String settleflag);
 }
