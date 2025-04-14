@@ -10,6 +10,7 @@ import com.newgrand.utils.NccUtils;
 import com.newgrand.utils.i8util.I8ResultUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
@@ -31,12 +32,9 @@ public class QueryNccService {
     @Autowired
     private PFormUipConfigMapper pFormUipConfigMapper;
 
-    @Value("${ncc.billdate}")
-    private String billdate;
-    @Value("${ncc.yearmonth}")
-    private String yearmonth;
-    @Value("${ncc.pk_org}")
-    private String pk_org;
+    @Value("${my.task.cron}")
+    private String cron;
+
     public I8ReturnModel query(String jkdm, String ncbillno, String nccpkorg){
 
         try{
@@ -69,7 +67,7 @@ public class QueryNccService {
             uipLog.info("querydata","接口唯一标识:"+jkdm+"查询参数：",queryParams);
 
             String rtnMsg = nccUtils.PostMethod(dataUrl,queryParams);
-            uipLog.info("querydata","接口唯一标识:"+jkdm+"查询地址:"+dataUrl,"查询成功");
+            //uipLog.info("querydata","接口唯一标识:"+jkdm+"查询地址:"+dataUrl,"查询成功");
             uipLog.info("querydata","接口唯一标识:"+jkdm+"查询地址:"+dataUrl,rtnMsg);
 
             if(JSONObject.isValid(rtnMsg)){
@@ -101,5 +99,15 @@ public class QueryNccService {
         } catch (Exception ex) {
             return I8ResultUtil.error("查询接口异常:"+ex.getMessage());
         }
+    }
+
+
+    //每小时定时查
+    @Scheduled(cron = "${my.task.cron}")
+    public void queryAll() {
+        String sql = "select * from glncc_hzcx";
+
+
+
     }
 }

@@ -26,8 +26,11 @@ public interface PFormUipConfigMapper extends BaseMapper<PFormUipConfig> {
     @Update("update ${tableQuery} set u_push_flag=#{userNcFlag},u_push_time=#{userNcTime},u_push_msg=#{userNcMsg},u_ncpk_bill=#{userNcpkBill},u_nc_billno=#{userNcBillno} where phid=#{billphid}")
     int updatePformTabInfoByPhid(@Param("tableQuery") String tableQuery,@Param("billphid") String billphid, @Param("userNcFlag") String userNcFlag, @Param("userNcTime") String userNcTime, @Param("userNcMsg") String userNcMsg, @Param("userNcpkBill") String userNcpkBill, @Param("userNcBillno") String userNcBillno);
 
-    @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
+    @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid} order by temp.xh")
     List<Map<String,Object>> getQueryData(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);
+
+    @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
+    List<Map<String,Object>> getQueryDataNoXh(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);
 
     @Select("select temp.* from (${tableQuery}) temp where temp.phid=#{billphid}")
     List<I8FileInfo> getQueryFileData(@Param("tableQuery") String tableQuery, @Param("billphid") String billphid);

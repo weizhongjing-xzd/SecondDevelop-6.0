@@ -10,6 +10,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.Objects;
 
 /**
  * @Author: zhanglixin
@@ -34,8 +35,14 @@ public class PushDataController {
      */
     @RequestMapping(value = "/push/{jkdm}", method = RequestMethod.GET)
     public @ResponseBody
-    I8ReturnModel PushData(@PathVariable("jkdm") String jkdm, String phid) throws Exception {
-        return pushDataService.push(jkdm,phid);
+    I8ReturnModel PushData(@PathVariable("jkdm") String jkdm, String phid, String nccbillno, String nccpkorg, String queryurl) throws Exception {
+        if(Objects.equals(jkdm, "xzjtd")){
+            return pushDataService.pushXz(jkdm,phid,nccbillno,nccpkorg,queryurl);
+        }else{
+            return pushDataService.push(jkdm,phid,nccbillno,nccpkorg,queryurl);
+        }
+
+
     }
 
 

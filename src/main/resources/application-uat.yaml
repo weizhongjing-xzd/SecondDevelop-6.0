@@ -130,9 +130,29 @@ ncc:
   yearmonth: 2024-01,2029-12
   pk_org: 1031
 
+request:
+  url:
+    #客商新增接口https://sjztks.xzjtkg.com:8443/api
+    customerUpload: https://sjztks.xzjtkg.com:8443/api/transform-push/customer/handle/push
+    customerBankUpload: https://sjztks.xzjtkg.com:8443/api/transform-push/customer/handle/push/bank
+    customerQuery: https://sjztks.xzjtkg.com:8443/api/transform-push/customer/handle/query
+
+inner:
+  jtkg:
+    sha1withrsa:
+      #publickey: MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCtwuCpa3PJlA7aRsjfRUFOMDlKBoZnUa0iqAIl4I1RsLxM0P7Is8yjdt6TBbOUfqR/IfeXdyLhQq/Ze6lNiEg4KkXKwjDFiCWu4iKPJyu+X0S2l8PiN70W6U0nk3KRCHmG6hnFYY8Y0uLkwmwYex+UyeAk0Ayb/NVUiI8eXwELOwIDAQAB
+      privatekey: MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAK3C4Klrc8mUDtpGyN9FQU4wOUoGhmdRrSKoAiXgjVGwvEzQ/sizzKN23pMFs5R+pH8h95d3IuFCr9l7qU2ISDgqRcrCMMWIJa7iIo8nK75fRLaXw+I3vRbpTSeTcpEIeYbqGcVhjxjS4uTCbBh7H5TJ4CTQDJv81VSIjx5fAQs7AgMBAAECgYAF7ln2znkkT052euYOYPHKtnCuKyzZR/tt7GguXMzWFf9Ha/bWaPS6O6t7Pz2S+wOoZ0NpQyLIp5sTBFqSD+3PFn/+tE6y07bS3MZY4aTvvxiaCmmswFEogL24zwCLd1rEj/uK9h+s7M9jez4J1bBUDukacEKHjRx8ccZBnmE0oQJBAOpBiWYIHKkeLmBmF0UgkfJGATJgJryKsSIVlnxL/0HBBg/kmaJfUvV3HMgnfh7GiMwgJYRu4WxmxHMFPf7SjMsCQQC949h/0VPLuqW+0pgn30x3BpbW1Md/jlAL2s7rR7QBSWSABIptD5wnUA22kza3MZgm0KpXEE3GGXiYJc/S3p1RAkAR7eIuRQCskPrLtgSh7dQ9zs3YpTNRyuuzyCM0cDyhM7zbCowXuWQIFY3GY/9rK5bcyLkWYcYvHc57XzNXhZXxAkAHwmW4Y19fNdNMBuL8zh0byAMl6C/2wGP4+An4h0eNvegDaywU5Mxmtti4my9jMP2cqG4tfJcQ/z10SidB4KLhAkEAmrjfbpW5HtE3HRLd1SRU1vDwwgOTkdH0N8OaBFXdJ98yiRZUAeRh1+4aNqlSXtW5oYfnC7oUEiWIIJWGSQuTpw==
+
+      merchantNo: 30300000 #新中大
+
+
 
 sgms:
   url: https://xzgl.zhinengjianshe.com
   appid: xzgl
   #  appSecret: 9ee88ed27b3249adbcd1c0dbf832ks15
   appSecret: 9ee88ed27b3249adbcd1c0dbf832ks15
+
+my:
+  task:
+    cron: "0 0 * * * ?"  # 每小时执行一次（整点）

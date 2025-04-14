@@ -21,4 +21,11 @@ public class QueryNccController {
     I8ReturnModel queryData(@PathVariable("jkdm") String jkdm, String ncbillno, String nccpkorg) throws Exception {
         return queryNccService.query(jkdm,ncbillno,nccpkorg);
     }
+
+    @GetMapping("/queryall")
+    String queryAllData() {
+        queryNccService.queryAll();
+        return "任务已手动触发";
+    }
+
 }

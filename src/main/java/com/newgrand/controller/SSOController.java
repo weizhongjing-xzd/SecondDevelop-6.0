@@ -28,6 +28,8 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -261,10 +263,10 @@ public class SSOController {
                     + "&busicentercode=" + nccBizCenter;
             uipLog.info("login", "单点登录tokenUrl:", tokenUrl);
 
-            SSLUtil.disableSSLVerification();
             String token = HttpsHelper.Get(tokenUrl, null);
 
             uipLog.info("login", "登录token", token);
+
             String url = nccUrl + "/service/ssologin?user_code=" + user_code +
                     "&billid=" + billid + "&billtype=" + billtype + "&token=" + token;
 

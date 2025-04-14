@@ -57,7 +57,7 @@ public class NccUtils {
         util =  new APICurUtils();//2021.05版本及以后版本
         util.init(nccIp, nccPort, nccBizCenter, nccClientId, nccClientSecret, nccPubKey, nccUsername, null);//初始化参数
         String token = util.getToken();
-        uipLog.info("pushdata","token:",token);
+        //uipLog.info("pushdata","token:",token);
         //"nccloud/api/riaorg/orgmanage/org/queryOrgByCode"
         util.setApiUrl(url);
         return util.getAPIRetrun(token, body);
