@@ -83,4 +83,5 @@ public class UipLog {
 
         logMapper.insert(build);
     }
+
 }

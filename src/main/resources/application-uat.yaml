@@ -19,7 +19,7 @@ spring:
         master:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
           #url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001;encrypt=false
-          url: jdbc:sqlserver://49.72.46.97:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
+          url: jdbc:sqlserver://203.110.233.163:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
 #          url: jdbc:sqlserver://222.187.43.86:36968;DatabaseName=NG0001;encrypt=false
           username: sa
           password: XZgl@123
@@ -27,7 +27,7 @@ spring:
         one:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
           #url: jdbc:sqlserver://125.124.187.9:14333;DatabaseName=NG0001;encrypt=false
-          url: jdbc:sqlserver://49.72.46.97:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
+          url: jdbc:sqlserver://203.110.233.163:1433;DatabaseName=NG0001;encrypt=false;useSSL=false
 #          url: jdbc:sqlserver://222.187.43.86:36968;DatabaseName=NG0001;encrypt=false
           username: sa
           password: XZgl@123
@@ -155,4 +155,5 @@ sgms:
 
 my:
   task:
-    cron: "0 0 * * * ?"  # 每小时执行一次（整点）
+    cron: "0 0 * * * ?"
+    enabled: true

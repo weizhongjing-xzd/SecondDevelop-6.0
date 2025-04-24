@@ -2,6 +2,7 @@ package com.newgrand.controller;
 
 import com.newgrand.model.I8ReturnModel;
 import com.newgrand.service.impl.QueryNccService;
+import com.newgrand.utils.i8util.I8ResultUtil;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +24,8 @@ public class QueryNccController {
     }
 
     @GetMapping("/queryall")
-    String queryAllData() {
-        queryNccService.queryAll();
-        return "任务已手动触发";
+    I8ReturnModel queryAllData() {
+        return queryNccService.queryAll();
     }
 
 }

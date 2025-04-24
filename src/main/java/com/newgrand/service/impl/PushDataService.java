@@ -93,9 +93,8 @@ public class PushDataService {
             uipLog.info("pushdata", "产品参数:", "jkdm:" + jkdm + ",phid:" + phid);
             uipLog.info("pushdata", "推送前查询参数:", "ncc单据编码:" + nccbillno + ",ncc组织:" + nccpkorg + ",查询接口标识:" + queryurl);
 
-            /*
             //参数不为空时查询
-            if (!nccbillno.isEmpty() && !nccpkorg.isEmpty()) {
+            if (nccbillno != null && !nccbillno.isEmpty() && nccpkorg != null && !nccpkorg.isEmpty()) {
                 QueryWrapper<PFormUipConfig> pFormUipConfigQueryWrapper1 = new QueryWrapper<>();
                 pFormUipConfigQueryWrapper1.eq("u_uid", queryurl);
                 List<PFormUipConfig> pFormUIPConfigs1 = pFormUipConfigMapper.selectList(pFormUipConfigQueryWrapper1);
@@ -128,7 +127,6 @@ public class PushDataService {
                     }
                 }
             }
-            */
 
             QueryWrapper<PFormUipConfig> pFormUipConfigQueryWrapper = new QueryWrapper<>();
             pFormUipConfigQueryWrapper.eq("u_uid", jkdm);
@@ -148,10 +146,13 @@ public class PushDataService {
 
 
             List<Map<String, Object>> queryMainList = pFormUipConfigMapper.getQueryData(mainQuery, phid);
-            if (queryMainList == null || queryMainList.size() == 0) {
+            if (queryMainList == null || queryMainList.isEmpty()) {
                 return I8ResultUtil.success("该" + jkdm + "配置未查询到主表数据.");
                 //return I8ResultUtil.error("该"+jkdm+"配置未查询到主表数据.");
             }
+/*            if (queryMainList.get(0).get("xh") != null) {
+                queryMainList = pFormUipConfigMapper.getQueryData(mainQuery, phid);
+            }*/
 
 
             String pushData = "";
@@ -159,10 +160,14 @@ public class PushDataService {
             //处理其他接口标识的推送数据格式
             //添加主表字段信息
             Map<String, Object> mainFieldValue = queryMainList.get(0);
+
             List<Map<String, Object>> details = pFormUipConfigMapper.getQueryData(detailQuery, phid);
+/*            if (!details.isEmpty() || queryMainList.get(0).get("xh") != null) {
+                details = pFormUipConfigMapper.getQueryData(detailQuery, phid);
+            }*/
 
             //uipLog.info("pushdata","接口唯一标识:"+jkdm+"推送:", details.toString());
-            if (details != null && details.size() > 0) {
+            if (details != null && !details.isEmpty()) {
                 details.forEach(map -> map.remove("phid"));
                 mainFieldValue.put("items", details);
             }
@@ -325,7 +330,7 @@ public class PushDataService {
             QueryWrapper<PFormUipConfig> pFormUipConfigQueryWrapper = new QueryWrapper<>();
             pFormUipConfigQueryWrapper.eq("u_uid", jkdm);
             List<PFormUipConfig> pFormUIPConfigs = pFormUipConfigMapper.selectList(pFormUipConfigQueryWrapper);
-            if (pFormUIPConfigs == null || pFormUIPConfigs.size() == 0) {
+            if (pFormUIPConfigs == null || pFormUIPConfigs.isEmpty()) {
                 return I8ResultUtil.error("未查询到:" + jkdm + ",相关取数配置信息.");
             }
             PFormUipConfig pFormUIPConfig = pFormUIPConfigs.get(0);
@@ -340,17 +345,22 @@ public class PushDataService {
 
 
             List<Map<String, Object>> queryMainList = pFormUipConfigMapper.getQueryData(mainQuery, phid);
-            if (queryMainList == null || queryMainList.size() == 0) {
+            if (queryMainList == null || queryMainList.isEmpty()) {
                 return I8ResultUtil.success("该" + jkdm + "配置未查询到主表数据.");
                 //return I8ResultUtil.error("该"+jkdm+"配置未查询到主表数据.");
             }
-
+/*            if (queryMainList.get(0).get("xh") != null) {
+                queryMainList = pFormUipConfigMapper.getQueryData(mainQuery, phid);
+            }*/
 
             String pushData = "";
             if (Objects.equals(jkdm, "xzjtd")) {
                 //仅作为薪资计提单的推送数据格式
                 Map<String, Object> mainFieldValueXz = queryMainList.get(0);
                 List<Map<String, Object>> detailsXz = pFormUipConfigMapper.getQueryData(detailQuery, phid);
+/*                if (!detailsXz.isEmpty() && queryMainList.get(0).get("xh") != null) {
+                    detailsXz = pFormUipConfigMapper.getQueryData(detailQuery, phid);
+                }*/
 
                 List<Map<String, Object>> xzPushBody = new ArrayList<>();
                 if (detailsXz != null && !detailsXz.isEmpty()) {

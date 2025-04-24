@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.newgrand.mapper.GlnccHzcxMapper">
+    <select id="selectAll" resultType="com.newgrand.model.GlnccHzcx">
+        SELECT * FROM glncc_hzcx
+    </select>
+
+<!--    &lt;!&ndash; 推荐显式定义ResultMap处理复杂映射 &ndash;&gt;-->
+<!--    <resultMap id="BaseResultMap" type="GlnccHzcx">-->
+<!--        <id column="id" property="id" jdbcType="BIGINT"/>-->
+<!--        <result column="hz_name" property="hzName" jdbcType="VARCHAR"/>-->
+<!--        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>-->
+<!--        &lt;!&ndash; 其他字段映射 &ndash;&gt;-->
+<!--    </resultMap>-->
+</mapper>
