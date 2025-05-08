@@ -221,7 +221,7 @@ public class EmpService {
                 urlParameters.add(new BasicNameValuePair("asr_fid", ""));
                 urlParameters.add(new BasicNameValuePair("asr_guid", ""));
                 urlParameters.add(new BasicNameValuePair("ng3_logid", "0"));
-                String i8rv = i8Request.PostFormSync("/HR/Emp/HrEpmMain/save", urlParameters);
+                String i8rv = String.valueOf(i8Request.PostFormSync("/HR/Emp/HrEpmMain/save", urlParameters));
                 JSONObject i8rvJson = JSON.parseObject(i8rv);
                 System.out.println("人员i8返回：" + i8rvJson.toString());
                 if (i8rvJson != null && i8rvJson.getJSONObject("mainbase").getString("Status").toLowerCase().equals("success")) {

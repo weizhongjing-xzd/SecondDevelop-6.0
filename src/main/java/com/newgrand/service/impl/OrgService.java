@@ -195,7 +195,7 @@ public class OrgService {
                     urlParameters.add(new BasicNameValuePair("orgattrgridData", "lg,18,23,30,")); //47 单元（）
                 }
                 urlParameters.add(new BasicNameValuePair("attachGuid", ""));
-                String i8rv = i8Request.PostFormSync("/DMC/Org/Organization/save", urlParameters);
+                String i8rv = String.valueOf(i8Request.PostFormSync("/DMC/Org/Organization/save", urlParameters));
                 uipLog.info("orgsync", "同步组织", "i8返回:" + i8rv);
                 if (StringUtils.isEmpty(i8rv)) {
                     codeMsg.code = "E";
@@ -398,7 +398,7 @@ public class OrgService {
                     List<NameValuePair> urlParameters = new ArrayList<>();
                     urlParameters.add(new BasicNameValuePair("orgrelatfromData", entityConverter.SetFieldForm(orgrelatfromStr, orgrelatfromDataDict)));
                     urlParameters.add(new BasicNameValuePair("nodedata", entityConverter.SetTableRow(nodedataStr, nodedataDictList)));
-                    String i8rv = i8Request.PostFormSync("/DMC/Org/OrgRelat/save", urlParameters);
+                    String i8rv = String.valueOf(i8Request.PostFormSync("/DMC/Org/OrgRelat/save", urlParameters));
                     System.err.println(i8rv);
                     if (StringUtils.isEmpty(i8rv)) {
                         addTreeMsg.code = "error";
