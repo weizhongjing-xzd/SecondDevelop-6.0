@@ -1,4 +1,4 @@
-package com.newgrand.domain.model;
+package com.newgrand.domain.po;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -10,11 +10,6 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
-/**
- * @Author: zhanglixin
- * @Data: 2022/9/5 10:15
- * @Description: i8 组织机构
- */
 @Data
 @TableName("fg_orglist")
 @Builder

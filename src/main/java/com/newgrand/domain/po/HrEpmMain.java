@@ -1,4 +1,4 @@
-package com.newgrand.domain.model;
+package com.newgrand.domain.po;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -9,13 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.util.Date;
 
-/**
- * @Author: zhanglixin
- * @Data: 2022/9/3 14:05
- * @Description: i8员工信息
- */
 @Data
 @TableName("hr_epm_main")
 @Builder
@@ -53,10 +47,6 @@ public class HrEpmMain implements Serializable {
 
     @TableField("empstatus")
     private String empstatus;
-
-    @TableField("user_kd_openid")
-    private String userKdOpenid;
-
 
     @TableField(value = "mobileno", exist = false)
     private String mobileno;

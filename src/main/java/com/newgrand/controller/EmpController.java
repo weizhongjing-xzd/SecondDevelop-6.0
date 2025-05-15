@@ -1,14 +1,16 @@
 package com.newgrand.controller;
 
-import com.newgrand.service.impl.EmpService;
-import com.newgrand.service.impl.OrgService;
+import com.newgrand.domain.dto.EmpModel;
+import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.service.EmpService;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import javax.annotation.Resource;
 
 /**
  * @Author: zhanglixin
@@ -16,21 +18,18 @@ import org.springframework.web.bind.annotation.RestController;
  * @Description: TODO
  */
 @Slf4j
-@Api(tags = "手工同步用")
+@Api(tags = "员工信息同步")
 @RestController
 @RequestMapping("/emp")
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class EmpController {
-    @Autowired
+
+    @Resource
     private EmpService empService;
 
-    @RequestMapping(value = "/syncEmp", method = RequestMethod.GET)
-    public @ResponseBody
-    Object SyncEmp() throws Exception {
-        try {
-            //empService.SyncData();
-            return null;
-        } catch (Exception ex) {
-        }
-        return null;
+    @ApiOperation(value = "人员保存接口", notes = "人员保存接口")
+    @RequestMapping(value = "/saveEmp", method = RequestMethod.POST)
+    I8ReturnModel saveEmp(@RequestBody EmpModel data) {
+        return empService.saveEmp(data);
     }
 }

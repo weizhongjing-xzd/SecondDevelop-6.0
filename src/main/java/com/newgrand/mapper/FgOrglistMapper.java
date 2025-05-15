@@ -1,7 +1,7 @@
 package com.newgrand.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.newgrand.domain.model.FgOrglist;
+import com.newgrand.domain.po.FgOrglist;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -18,7 +18,4 @@ import java.util.Map;
 @Resource
 @Mapper
 public interface FgOrglistMapper extends BaseMapper<FgOrglist> {
-
-    @Select(" ${querysql} ")
-    List<Map<String, Object>> dynamicSql(@Param("querysql") String querysql);
 }

@@ -134,7 +134,6 @@ public class I8Request {//继承InitializingBean ，解决构造函数中使用�
         //获取token
 
         String ngToken = getTokenByOcode(ocode);
-        uipLog.info("saveEmp", "日志111",ngToken);
         I8ReturnModel i8ReturnModel = sendPostStr(i8url + funcUrl, formdata, ngToken);
         if (!i8ReturnModel.getIsOk()) {
             keySecretMap.remove(ocode);
@@ -142,7 +141,6 @@ public class I8Request {//继承InitializingBean ，解决构造函数中使用�
             i8ReturnModel = sendPostStr(i8url + funcUrl, formdata, ngToken);
         }
         if (i8ReturnModel.getIsOk()) {
-            uipLog.info("saveEmp", "日志225", JSON.toJSONString(i8ReturnModel));
             return I8ResultUtil.getI8Return(i8ReturnModel.getData().toString());
         }
         return i8ReturnModel;
@@ -412,6 +410,7 @@ public class I8Request {//继承InitializingBean ，解决构造函数中使用�
      */
     private static String getToken(String i8url, String ocode, String userNo, String i8database) {
         List<NameValuePair> params = new ArrayList<>();
+        //TODO 这里可能会拿不到token,建议捞出param直接网页端发起请求,有的项目只需要ucode就能拿到token
         params.add(new BasicNameValuePair("ucode", i8database));
         params.add(new BasicNameValuePair("ocode", ocode));
         params.add(new BasicNameValuePair("loginid", userNo));
