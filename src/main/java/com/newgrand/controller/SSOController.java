@@ -3,6 +3,7 @@ package com.newgrand.controller;
 import cn.hutool.http.webservice.SoapClient;
 import com.alibaba.druid.util.StringUtils;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.domain.model.Fg3User;
@@ -21,6 +22,7 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,7 +32,9 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * @Author: zhanglixin
@@ -254,6 +258,88 @@ public class SSOController {
             throw new RuntimeException("请求WS文件没有返回文件");
         } else {
             return result.substring(start + ("<SSOUrlCompressResult>").length(), end);
+        }
+    }
+
+    /**
+     * 单点登录到收票
+     */
+    @GetMapping("/AttachView")
+    public void attachView(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        /*
+          1.校验code
+         */
+        String logid = request.getParameter("logid");
+        QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("userno", logid);
+        Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
+
+        if (fg3User == null) {
+            response.setContentType("text/html;charset=utf-8");
+            PrintWriter out = response.getWriter();
+            out.println("用户不存在");
+        } else {
+            if ("1".equals(fg3User.getMucpwd())) {
+                UpdateWrapper updateWrapper = new UpdateWrapper();
+                updateWrapper.eq("phid", fg3User.getPhid());
+                updateWrapper.set("mucpwd", 0);
+                fg3UserMapper.update(null, updateWrapper);
+            }
+            String userPwdStr = fg3User.getPwd();
+            if (userPwdStr == null) {
+                userPwdStr = "";
+            } else {
+                userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
+            }
+
+            /*
+                2.网页端跳转的url
+             */
+            String openUrl = "I8/ITM/INV/InvoBill/InvoBillList?showType=439";
+            String loginfo = "logid=" + fg3User.getUserno() + "$@$pwd=" + userPwdStr + "$@$database=" +
+                    databaseName.replace("NG", "") + "$@$orgid=" + fg3User.getCurOrgid() +
+                    "$@$openUrl=" + openUrl + "$@$urlTitle=" + "$@$openAlone=false";
+            log.info("拼接成的loginfo为: {}", loginfo);
+            String url = i8Url + "/sup/NG3WebLogin/SSOLogin?loginfo=" +
+                    URLDecoder.decode(useWebservice(loginfo)).replace("$urlcompress$", "");
+            log.info("拼接成的url为: {}", url);
+
+            /*
+                3.客户端跳转的url
+                ngIeLoginfo为跳转的登录串
+                    -- dbserver: 数据库服务器名
+                    -- accout: 数据库名(去掉ng前缀, 比如数据库为ng0001, 则传0001)
+                    -- ocode: 组织号
+                    -- logid: 操作员号
+                    -- pwd: 密码,默认为空
+                    -- language: 语言(默认是：zh - cn)
+                    -- hidmainform: 是否隐藏主窗口(1表示要隐藏，0表示不隐藏)
+                    -- otherparam: 其他参数，用于一些特殊用途(基本不用管)
+                    -- funtionurl : 功能菜单的url
+             */
+            String functionUrl = "I8/ITM/INV/InvoBill/InvoBillList";
+            /*
+                1.account取I8左下角的账套
+                2.ocode取左下角的组织
+                3.functionUrl指的是你想要跳转到的页面对应的链接
+                4.epwd取操作员密码
+             */
+            String ngIeLoginfo = "dbserver=$@$accout=0001$@$ocode=DLJS$@$logid=" + fg3User.getUserno() +
+                    "$@$pwd=$@$language=zh-cn$@$hidmainform=0$@$funtionurl=" + functionUrl + "$@$epwd=" +
+                    fg3User.getPwd();
+
+            JSONObject body = new JSONObject();
+            //i8地址
+            body.put("ssoUrl", i8Url);
+            //单点登录串
+            body.put("LogInInfo", ngIeLoginfo);
+            //加密狗号(见于产品的 关于->序列号)
+            body.put("DeptInfo", "760480");
+            //注意要NGIE开头
+            String NGIEUrl = "NGIE://" + Base64.getEncoder().encodeToString(JSONObject.toJSONString(body).getBytes(StandardCharsets.UTF_8));
+            log.info("编码前的ngieUrl: {}", JSONObject.toJSONString(body));
+            log.info("拼接成的NGIEUrl: {}", NGIEUrl);
+            response.sendRedirect(NGIEUrl);
         }
     }
 }
