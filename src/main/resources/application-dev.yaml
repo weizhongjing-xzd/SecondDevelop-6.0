@@ -1,8 +1,8 @@
 server:
   servlet:
-    context-path: /UIP
+    context-path: /fujiaCRM
     # 端口号
-  port: 18080
+  port: 18081
 
 #数据源
 spring:
@@ -18,14 +18,9 @@ spring:
       datasource:
         master:
           driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=NG0001
+          url: jdbc:sqlserver://localhost:1433;DatabaseName=NG0001;
           username: sa
-          password: newgrand-2019
-        one:
-          driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-          url: jdbc:sqlserver://47.98.159.160:14333;DatabaseName=NG0001
-          username: sa
-          password: newgrand-2019
+          password: M1a2sept90s
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -34,23 +29,22 @@ spring:
 #i8相关
 i8:
   #外网ip地址或域名
-  url: http://127.0.0.1
+  url: http://221.226.82.186:8000
   #内网ip地址
   ip: http://127.0.0.1
   #接口专用账号
-  user: secdev
+  user: 9998
   #接口专用账号密码
   pwd:
   #数据库账套号 （注意用双引号，0开头会被识别为数值，省略）
   database: "0001"
   #数据库连接串（用于请求i8提供的内部webservice）
-  #    dblink: ConnectType=SqlClient;Server=172.21.205.168,1433;Database=NG0002;User Id=Sa;Password=Zjzx123?
-  dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
+  dblink: ConnectType=SqlClient;Data Source=221.226.82.186,1433;Database=NG0001;User Id=sa;Password=M1a2sept90s
   #单点登录串
   ssoUrl: http://localhost
-  ocode:
+  ocode: "00"
   databaseName: "NG0001"
-  appurl:
+  appurl: https://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/5.1.50/Ext/index.html?platform=ds&NGCorpId=660126
 
 #http 请求相关
 http:
@@ -76,7 +70,7 @@ mybatis-plus:
 
 
 oa:
-  url:
+  url: http://221.226.82.186:8000
   registerCode:
   username:
   password:
@@ -84,5 +78,3 @@ oa:
 i6p:
   url:
   esn:
-
-
