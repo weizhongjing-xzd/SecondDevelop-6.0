@@ -6,37 +6,45 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
+import java.util.List;
 
 @Data
 public class SalesContractModel {
 
     @NotBlank(message = "单据编码不能为空")
     @JsonProperty("billNo")
-    public String billNo;
+    private String billNo;
+
+    @NotBlank(message = "单据名称不能为空")
+    @JsonProperty("billName")
+    private String billName;
 
     @NotBlank(message = "项目编号不能为空")
     @JsonProperty("pcNo")
-    public String pcNo;
+    private String pcNo;
 
     @NotBlank(message = "是否含安装不能为空")
     @JsonProperty("userCrmSfhaz")
-    public String userCrmSfhaz	;
+    private String userCrmSfhaz	;
 
     @NotBlank(message = "签订日期不能为空")
     @JsonProperty("signDt")
-    public String signDt;
+    private String signDt;
 
     @NotBlank(message = "甲方单位不能为空")
     @JsonProperty("phidReccomp")
-    public String phidReccomp;
+    private String phidReccomp;
 
     @NotBlank(message = "业务版块不能为空")
     @JsonProperty("userCrmYwbk")
-    public String userCrmYwbk;
+    private String userCrmYwbk;
 
     @NotBlank(message = "合同类型不能为空")
     @JsonProperty("cntType")
-    public String cntType;
+    private String cntType;
+
+    @JsonProperty("salesContractDetails")
+    private List<DetailList> salesContractDetails;
 
     @Data
     public static class DetailList {

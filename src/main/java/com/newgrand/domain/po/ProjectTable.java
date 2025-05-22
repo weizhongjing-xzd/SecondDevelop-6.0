@@ -22,6 +22,6 @@ public class ProjectTable implements Serializable {
     private String phid;
 
     @TableField("pc_no")
-    private String parentOrgid;
+    private String pcNo;
 
 }
