@@ -1,0 +1,36 @@
+package com.newgrand.controller;
+
+import com.newgrand.domain.dto.SalesContractModel;
+import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.service.ContractService;
+import com.newgrand.service.impl.UipLog;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import javax.annotation.Resource;
+
+@Slf4j
+@Api(tags = "合同相关接口")
+@RestController
+@RequestMapping("/contract")
+@RequiredArgsConstructor
+public class ContractController {
+
+    @Resource
+    UipLog uipLog;
+
+    @Resource
+    ContractService contractService;
+
+    @ApiOperation(value = "销售合同信息")
+    @PostMapping(value = "/saveSalesContract")
+    public I8ReturnModel saveSalesContract(@RequestBody SalesContractModel data) {
+        return contractService.saveSalesContract(data);
+    }
+}
