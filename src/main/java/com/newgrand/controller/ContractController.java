@@ -1,5 +1,6 @@
 package com.newgrand.controller;
 
+import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.model.I8ReturnModel;
 import com.newgrand.service.ContractService;
@@ -32,5 +33,11 @@ public class ContractController {
     @PostMapping(value = "/saveSalesContract")
     public I8ReturnModel saveSalesContract(@RequestBody SalesContractModel data) {
         return contractService.saveSalesContract(data);
+    }
+
+    @ApiOperation(value = "销售合同变更")
+    @PostMapping(value = "/changeSalesContract")
+    public I8ReturnModel saveSalesContract(@RequestBody SalesContractChangeModel data) {
+        return contractService.changeSalesContract(data);
     }
 }

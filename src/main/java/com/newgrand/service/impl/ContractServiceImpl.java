@@ -2,6 +2,7 @@ package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.model.I8ReturnModel;
 import com.newgrand.domain.po.Pcm3CntD;
@@ -137,5 +138,10 @@ public class ContractServiceImpl implements ContractService {
         } catch (Exception e) {
             return I8ResultUtil.error(e.getMessage());
         }
+    }
+
+    @Override
+    public I8ReturnModel changeSalesContract(SalesContractChangeModel data) {
+        return I8ResultUtil.success("合同变更成功");
     }
 }
