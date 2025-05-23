@@ -14,10 +14,6 @@ public class SalesContractChangeModel {
     @JsonProperty("billNo")
     private String billNo;
 
-    @NotBlank(message = "变更前合同编号不能为空")
-    @JsonProperty("cntBillNo")
-    private String cntBillNo;
-
     @NotBlank(message = "合同变更标题不能为空")
     @JsonProperty("billName")
     private String billName;
