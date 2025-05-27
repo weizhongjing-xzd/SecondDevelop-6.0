@@ -1,17 +1,18 @@
 package com.newgrand.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.model.I8ReturnModel;
-import com.newgrand.domain.po.Pcm3CntChangeM;
 import com.newgrand.domain.po.Pcm3CntM;
 import com.newgrand.domain.po.ProjectTable;
 import com.newgrand.service.ContractService;
 import com.newgrand.service.mp.Pcm3CntChangeMService;
 import com.newgrand.service.mp.Pcm3CntMService;
 import com.newgrand.service.mp.ProjectTableService;
+import com.newgrand.utils.fujiaCRM.FujiaUtil;
 import com.newgrand.utils.i8util.I8Converter;
 import com.newgrand.utils.i8util.I8Request;
 import com.newgrand.utils.i8util.I8ResultUtil;
@@ -19,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.NameValuePair;
 import org.apache.http.message.BasicNameValuePair;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -31,6 +33,24 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class ContractServiceImpl implements ContractService {
+
+    @Value("${fujia.appId}")
+    private String appId;
+
+    @Value("${fujia.appSecret}")
+    private String appSecret;
+
+    @Value("${fujia.permanentCode}")
+    private String permanentCode;
+
+    @Value("${fujia.getTokenUrl}")
+    private String getTokenUrl;
+
+    @Value("${fujia.getUserIdUrl}")
+    private String getUserIdUrl;
+
+    @Value("${fujia.pushToFujiaUrl}")
+    private String pushToFujiaUrl;
 
     private final ProjectTableService projectTableService;
     private final Pcm3CntMService pcm3CntMService;
@@ -233,5 +253,45 @@ public class ContractServiceImpl implements ContractService {
         } catch (Exception e) {
             return I8ResultUtil.error(e.getMessage());
         }
+    }
+
+    @Override
+    public I8ReturnModel pushToCRM(JSONObject data) {
+        log.info("传入的data为: {}", JSONObject.toJSONString(data));
+        //1.先获取corpAccessToken和corpId
+        JSONObject getToken = new JSONObject();
+        getToken.put("appId", appId);
+        getToken.put("appSecret", appSecret);
+        getToken.put("permanentCode", permanentCode);
+        log.info("调用corpAccessToken: {}", JSONObject.toJSONString(getToken));
+        JSONObject accessTokenAndCorpId = FujiaUtil.requestCRM(getToken, getTokenUrl);
+        log.info("调用结果: {}", JSONObject.toJSONString(accessTokenAndCorpId));
+
+        //2.获取currentOpenUserId
+        JSONObject getUserId = new JSONObject();
+        getUserId.put("corpAccessToken", accessTokenAndCorpId.getString("corpAccessToken"));
+        getUserId.put("corpId", accessTokenAndCorpId.getString("corpId"));
+        getUserId.put("mobile", "15366096111");
+        log.info("调用getUserId: {}", JSONObject.toJSONString(getUserId));
+        JSONObject userId = FujiaUtil.requestCRM(getUserId, getUserIdUrl);
+        log.info("调用结果: {}", JSONObject.toJSONString(userId));
+        JSONArray empList = userId.getJSONArray("empList");
+        JSONObject empInfo = empList.getJSONObject(0);
+        String currentOpenUserId = empInfo.getString("openUserId");
+
+        //3.拼接推送参数
+        JSONObject pushData = new JSONObject();
+        pushData.put("corpAccessToken", accessTokenAndCorpId.getString("corpAccessToken"));
+        pushData.put("corpId", accessTokenAndCorpId.getString("corpId"));
+        pushData.put("currentOpenUserId", currentOpenUserId);
+        pushData.put("data", data);
+        log.info("调用getUserId: {}", JSONObject.toJSONString(getUserId));
+        JSONObject response = FujiaUtil.requestCRM(pushData, pushToFujiaUrl);
+        log.info("调用结果: {}", JSONObject.toJSONString(response));
+
+        if ("success".equals(response.getString("errorDescription"))) {
+            return I8ResultUtil.success(JSONObject.toJSONString(response));
+        }
+        return I8ResultUtil.error(JSONObject.toJSONString(response));
     }
 }

@@ -1,5 +1,6 @@
 package com.newgrand.controller;
 
+import com.alibaba.fastjson.JSONObject;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.model.I8ReturnModel;
@@ -39,5 +40,11 @@ public class ContractController {
     @PostMapping(value = "/changeSalesContract")
     public I8ReturnModel saveSalesContract(@RequestBody SalesContractChangeModel data) {
         return contractService.changeSalesContract(data);
+    }
+
+    @ApiOperation(value = "推送接口")
+    @PostMapping(value = "/pushToCRM")
+    public I8ReturnModel pushToCRM(@RequestBody JSONObject data) {
+        return contractService.pushToCRM(data);
     }
 }
