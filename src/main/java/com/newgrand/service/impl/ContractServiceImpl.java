@@ -3,12 +3,15 @@ package com.newgrand.service.impl;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.newgrand.domain.dto.ContractCorrespondModel;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.domain.po.PFormHTGX;
 import com.newgrand.domain.po.Pcm3CntM;
 import com.newgrand.domain.po.ProjectTable;
 import com.newgrand.service.ContractService;
+import com.newgrand.service.mp.PFormHTGXService;
 import com.newgrand.service.mp.Pcm3CntChangeMService;
 import com.newgrand.service.mp.Pcm3CntMService;
 import com.newgrand.service.mp.ProjectTableService;
@@ -54,7 +57,7 @@ public class ContractServiceImpl implements ContractService {
 
     private final ProjectTableService projectTableService;
     private final Pcm3CntMService pcm3CntMService;
-    private final Pcm3CntChangeMService pcm3CntChangeMService;
+    private final PFormHTGXService pFormHTGXService;
     private final I8Request i8Request;
 
     /**
@@ -68,6 +71,12 @@ public class ContractServiceImpl implements ContractService {
      */
     private static final String changeSalesContractMstformDataStr = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"BillNo\":\"20250522-0001\",\"Title\":\"测试销售合同变更25022201\",\"BillDt\":\"2025-05-22\",\"PhidCnt\":\"823000000000014\",\"CntTitle\":\"测试合同25022201\",\"PhidCntType\":\"315211117000001\",\"user_bglx\":\"1\",\"PhidPc\":\"823000000000019\",\"PhidOCode\":\"614210413000001\",\"RecCompName\":\"823000000000001\",\"SenCompName\":\"614210413000001\",\"CntSumAmtOld\":24.98,\"RestPriceAvt\":1255.98,\"PayName\":\"\",\"CntRemarks\":\"\",\"OriCntTitle\":\"测试合同25022201\",\"PhidChgType\":\"\",\"OriPhidDept\":\"0\",\"PhidDept\":\"0\",\"OriPhidGfiOcode\":\"614210413000001\",\"NewPhidGfiOcode\":\"614210413000001\",\"CntSumAmtOldBb\":24.98,\"AmtVatFc\":1231,\"ChSumAmtVat\":1231,\"ChSumAmtVatFc\":1231,\"PrintCount\":\"\",\"PayNameOld\":\"\",\"IsFillSettle\":\"\",\"Remarks\":\"\",\"Cycle\":\"\",\"OriCsenEmp\":\"\",\"CurrType\":\"1\",\"ExchRate\":1,\"ZfblNew\":1,\"PhidSeater\":\"\",\"AmtVat\":1231,\"ChgCsenEmp\":\"\",\"BRPcNo\":\"XE240030\",\"BRCntNo\":\"test25022201\",\"InvoiceCmpS\":\"614210413000001\",\"InvoiceCmpN\":\"614210413000001\",\"InvoiceSenOld\":\"823000000000001\",\"InvoiceSenNow\":\"823000000000001\",\"InvType\":\"0\",\"Creator\":\"315211029000006\",\"NgInsertDt\":\"2025-05-22 17:19:37\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"PhidChkPsn\":\"\",\"CntTemplate\":\"\",\"CntOldTemplate\":\"\",\"PhId\":\"\",\"PhidSchemeId\":\"645210414000004\",\"ImpInfo\":\"\",\"NgRecordVer\":\"\",\"NGWriteSource\":\"\",\"RestPriceAvtBb\":\"\",\"Amt\":\"1129.36\",\"AmtFc\":\"1129.36\",\"PhidSourcemid\":\"\",\"ItemResource\":\"\",\"WfFlg\":\"\",\"DaFlg\":\"\",\"ChkDt\":\"\",\"ChkFlg\":\"0\",\"CntOrgAmtVatFc\":24.98,\"CntOrgAmtVat\":24.98,\"LevelCode\":\"\",\"BillType\":\"1\",\"UserType\":\"\",\"IsPayChange\":\"\",\"PhidPay\":\"\",\"PhidPayId\":\"\",\"PhidKg\":\"\",\"PhidOldKg\":\"\",\"PointId\":\"\",\"PhidYsfl\":\"11\",\"SeperateType\":\"0\",\"user_ori_vat_amt_fc\":\"\",\"user_changed_vat_amt_fc\":\"\",\"user_po_orderno\":\"\",\"user_old_start_date\":\"\",\"user_change_start_date\":\"\",\"user_po_orderno_new\":\"\",\"user_realori_vat_amt_fc\":\"\",\"user_start_date\":\"\",\"user_old_end_date\":\"\",\"user_change_end_date\":\"\",\"user_old_gq\":\"\",\"user_change_gq\":\"\",\"user_sen_comp\":\"614210413000001\",\"user_amt_exc_tax\":0,\"user_cnt_cb_dept\":\"\",\"user_biddind_sit\":\"\",\"user_is_bm\":\"\",\"user_cnt_cb_dept_old\":\"\",\"user_biddind_sit_old\":\"\",\"user_is_bm_old\":\"\",\"user_manage_mode\":\"\",\"user_c_pctype\":\"\",\"user_c_qd_dt_old\":\"\",\"user_c_qd_dt_chn\":\"\",\"user_c_old_reccomp\":\"823000000000001\",\"user_c_chg_reccomp\":\"823000000000001\",\"OriPhidPm\":\"0\",\"PhidPm\":\"0\",\"OriPhidPe\":\"0\",\"PhidPe\":\"0\",\"OriPhidCm\":\"0\",\"PhidCm\":\"0\",\"OriCntRemarks\":\"\",\"PhidTask\":\"\",\"ToSeat\":\"0\",\"AsrFlg\":\"0\",\"user_is_seal\":\"\",\"key\":\"\"}}}";
     private static final String changeSalesContractCntdgridDataStr = "[{\"row\":{\"PhId\":\"\",\"PPhId\":\"\",\"Lineid\":1,\"ItemNo\":\"1\",\"ItemName\":\"测试合同清单1\",\"PhidBoq\":\"\",\"PhidBoq_EXName\":\"\",\"PhidBoqD\":\"\",\"PhidActId\":\"\",\"PhidActId_EXName\":\"\",\"Unit\":\"360210603000011\",\"Unit_EXName\":\"元\",\"PhidItemId\":\"\",\"PhidItemId_EXName\":\"\",\"PhidWbs\":\"\",\"PhidWbs_EXName\":\"\",\"PhidWbsNew\":\"\",\"PhidWbsNew_EXName\":\"\",\"PhidCbs\":\"\",\"PhidCbs_EXName\":\"\",\"PhidCbsNew\":\"\",\"PhidCbsNew_EXName\":\"\",\"PhidProjType\":\"\",\"PhidProjType_EXName\":\"\",\"PhidProjTypeNew\":\"\",\"PhidProjTypeNew_EXName\":\"\",\"Character\":\"\",\"Demand\":\"\",\"PhidCnt\":\"\",\"PhidCntD\":\"\",\"PhidZbCnt\":\"\",\"PhidZbCnt_EXName\":\"\",\"SpecOld\":\"\",\"SpecNew\":\"\",\"FzQty\":0,\"FzQtyOld\":0,\"QtyOld\":0,\"QtyChg\":1.001,\"QtyNew\":1.001,\"PrcOld\":0,\"PrcOldFc\":0,\"PrcOldVat\":0,\"PrcOldVatFc\":0,\"PrcChg\":0,\"PrcChgFc\":0,\"PrcChgVat\":0,\"PrcChgVatFc\":0,\"PrcNew\":1128.44,\"PrcNewFc\":1128.44,\"PrcNewVat\":1230,\"PrcNewVatFc\":1230,\"AmtOld\":0,\"AmtOldFc\":0,\"AmtOldVat\":0,\"AmtOldVatFc\":0,\"AmtChg\":0,\"AmtChgFc\":0,\"AmtChgVat\":0,\"AmtChgVatFc\":0,\"AmtNew\":1129.36,\"AmtNewFc\":1129.36,\"AmtNewVat\":1231,\"AmtNewVatFc\":1231,\"TaxrateOri\":0,\"TimeType\":\"\",\"TaxrateChg\":0,\"Taxrate\":0.09,\"TaxamtOri\":0,\"TaxamtChg\":0,\"Taxamt\":101.64,\"Addtype\":\"0\",\"ItemResource\":\"freeadd\",\"NgRecordVer\":0,\"NGWriteSource\":0,\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"Remarks\":\"\",\"RemarksNew\":\"\",\"PhidFbfw\":\"\",\"PhidFbfw_EXName\":\"\",\"PhidFbfwNew\":\"\",\"PhidFbfwNew_EXName\":\"\",\"LevelId\":\"0\",\"PhidSourceMId\":\"\",\"PhidSourceId\":\"\",\"ImpInfo\":\"\",\"RestQty\":0,\"RestAmtVat\":0,\"RestAmtVatFc\":0,\"RestAmt\":0,\"RestAmtFc\":0,\"ControlQty\":0,\"ControlAmtVat\":0,\"ControlAmtVatFc\":0,\"ControlAmt\":0,\"ControlAmtFc\":0,\"AuxItems1\":\"\",\"AuxItems3\":\"\",\"AuxItems2\":\"\",\"PhidItemdata\":\"\",\"PhidResBs\":\"\",\"ResPropertys\":\"\",\"CurrType\":\"1\",\"ExchRate\":1,\"AsrFlg\":\"\",\"PhidPc\":\"823000000000019\",\"PhidPc_EXName\":\"上海奥莱德机房改造项目(XE240030)\",\"PhidFeeType\":\"\",\"PointId\":\"\",\"Days\":0,\"OldDays\":0,\"PhidAssetType\":\"\",\"PhidAssetType_EXName\":\"\",\"jcqd\":\"\",\"PhidAsset\":\"\",\"IsFarmProduce\":0,\"RefQty\":0,\"RefAmtVatFc\":0,\"PlanPrc\":0,\"MonthPrcFcNew\":0,\"MonthPrcVatFcNew\":0,\"MonthPrcNew\":0,\"MonthPrcVatNew\":0,\"OriMonthPrcFc\":0,\"OriMonthPrcVatFc\":0,\"OriMonthPrc\":0,\"OriMonthPrcVat\":0,\"CompStartDtNew\":0,\"OriCompStartDt\":0,\"MonthsNew\":0,\"OriMonths\":0,\"OriMonthsAmt\":0,\"OriMonthsAmtVat\":0,\"OriMonthsAmtFc\":0,\"OriMonthsAmtVatFc\":0,\"MonthsAmtNew\":0,\"MonthsAmtVatNew\":0,\"MonthsAmtFcNew\":0,\"MonthsAmtVatFcNew\":0,\"MonthsTaxAmtNew\":0,\"MonthsTaxAmtFcNew\":0,\"OriMonthsTaxAmtFc\":0,\"OriMonthsTaxAmt\":0,\"PhidCntType\":\"\",\"ChangePaydDiffAmtVatFc\":0,\"ChangePaydDiffAmtVat\":0,\"ChangePaydDiffAmt\":0,\"ChangePaydDiffAmtFc\":0,\"OriChangePaydDiffAmtVatFc\":0,\"OriChangePaydDiffAmtVat\":0,\"OriChangePaydDiffAmt\":0,\"OriChangePaydDiffAmtFc\":0,\"QtyPayd\":0,\"AmtPaydFc\":0,\"AmtPaydVatFc\":0,\"AmtPaydVat\":0,\"AmtPayd\":0,\"PhidSettle\":\"\",\"IsFillSettle\":\"\",\"MonthPrcChg\":0,\"MonthPrcChgVat\":0,\"MonthPrcChgFc\":0,\"MonthPrcChgVatFc\":0,\"MonthsAmtChgFc\":0,\"MonthsAmtChgVatFc\":0,\"MonthsAmtChgVat\":0,\"MonthsAmtChg\":0,\"PhidNonmsunit\":\"\",\"PhidNonmsunitOld\":\"\",\"OutSource\":\"\",\"OutSourceId\":\"\",\"OutSourceCode\":\"\",\"ResMasterData\":\"\",\"ItemDataNo\":\"\",\"BoqCode\":\"\",\"NonMsunit\":\"\",\"Area\":\"\",\"Weight\":\"\",\"Vol\":\"\",\"UmConvAm\":0,\"CBSAmt\":0,\"CBSAmtVat\":0,\"CBSBalance\":0,\"CBSBalanceVat\":0,\"CBSQty\":0,\"CBSRestQty\":0,\"CBSCntSumAmt\":0,\"CBSCntTypeBalance\":0,\"IMPSourceTbl\":\"\",\"ResOtherName\":\"\",\"ResDescript\":\"\",\"CurrType_Name\":\"人民币\",\"Guid\":\"\",\"ResourceName\":\"\",\"PhidFeeType_EXName\":\"\",\"MBillType\":\"1\",\"AssetProp\":\"\",\"AssetCode\":\"\",\"AssetName\":\"\",\"XYCntAmt\":0,\"OldXYCntAmt\":0,\"NewXYCntAmt\":0,\"OldXYCntUnVatAmt\":0,\"NewXYCntUnVatAmt\":0,\"OldXYCntTaxrate\":0,\"NewXYCntTaxrate\":0,\"PhidCntType_EXName\":\"\",\"PhidResBs_EXCode\":\"\",\"PhidResBs_EXName\":\"\",\"user_chg_prc\":1128.44,\"user_chg_vat_fc\":1230,\"user_chg_amt_fc\":1129.36,\"user_chg_amt_vat_fc\":1231,\"key\":null}}]";
+
+    /**
+     * 以下为合同清单对应关系需要的formData
+     */
+    private static final String contractCorrespondMstformStr = "{\"form\":{\"key\":\"phid\",\"newRow\":{\"fillpsn\":\"315211026000006\",\"u__id\":\"testId25022801\",\"u_bjdzt\":\"0\",\"u_bjrq\":\"2025-05-28\",\"u_bjyxq\":\"1\",\"u_cjsj\":\"2025-05-28\",\"u_fbsm\":\"非标说明\",\"u_fkfs\":\"付款方式\",\"u_fzrbm\":\"负责人所在部门\",\"u_hq\":\"2\",\"u_hth\":\"测试合同号25022801\",\"u_jhfs\":\"交货方式\",\"u_km\":\"823000000000001\",\"u_sfzfbjd\":\"0\",\"u_sj\":\"商机\",\"u_sjbjry\":\"实际报价人员\",\"u_sr\":\"1\",\"u_sxrq\":\"2025-05-28\",\"u_zbq\":\"质保期\",\"u_zfyy\":\"作废原因\",\"code\":\"\",\"ocode\":\"614210413000001\",\"phid\":\"\",\"is_wf\":\"\",\"ischeck\":\"\",\"checkpsn\":\"\",\"blobdocid\":\"\",\"tr_date\":\"\",\"voucher_flag\":\"\",\"tr_num\":\"\",\"tr_type\":\"\",\"da_flg\":\"\",\"asr_flg\":\"\",\"bill_no\":\"\",\"bill_dt\":\"2025-05-28\",\"s_task_flg\":\"\",\"ng_record_ver\":\"\",\"phid_schemeid\":\"\",\"imp_info\":\"\",\"key\":\"\"}}}";
+    private static final String pFormHtgxDStr = "[{\"row\":{\"u_htqd\":\"合同清单1\",\"u__id\":\"合同清单1-id\",\"u_cpmc\":\"合同清单1-产品名称\",\"u_zkdxj\":\"合同清单1-总折扣小计\",\"u_ewzk\":\"合同清单1-额外折扣\",\"u_sl\":\"1\",\"u_ph\":\"合同清单1-品牌\",\"u_czglkh\":\"合同清单1-查找关联客户\",\"u_dw\":\"合同清单1-单位\",\"u_cpkh\":\"合同清单1-产品科号\",\"u_bjdbh\":\"合同清单1-报价单编号\",\"u_bjdmxbm\":\"合同清单1-报价单明细编码\",\"u_cpbh\":\"合同清单1-产品编号\",\"u_bz\":\"合同清单1-备注\",\"u_cpbs\":\"合同清单1-产品标识\",\"u_cpgg\":\"合同清单1-产品规格\",\"u_cpsbh\":\"合同清单1-产品识别号\",\"asr_guid\":\"\",\"code\":\"\",\"creator\":\"\",\"cur_orgid\":\"\",\"editor\":\"\",\"imp_info\":\"\",\"lineid\":0,\"m_code\":\"\",\"ng_insert_dt\":null,\"ng_orgid_original\":\"\",\"ng_phid_bp\":\"\",\"ng_phid_cu\":\"\",\"ng_phid_org\":\"\",\"ng_phid_original\":\"\",\"ng_phid_ui_scheme\":\"\",\"ng_record_ver\":0,\"ng_sd_search_key\":\"\",\"ng_share_sign\":0,\"ng_sv_search_key\":\"\",\"ng_update_dt\":null,\"ng_write_source\":0,\"phid\":\"\",\"rel_key1\":\"\",\"itemid\":\"\",\"itemno\":\"\",\"phid_itemdata\":\"\",\"phid_resbs\":\"\",\"res_propertys\":\"\",\"res_masterdata\":\"\",\"s_groupfield\":\"\",\"s_tree_id\":\"\",\"s_tree_pid\":\"\",\"key\":null}}]";
 
     @Override
     public I8ReturnModel saveSalesContract(SalesContractModel data) {
@@ -256,8 +265,99 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
+    public I8ReturnModel saveContractCorrespond(ContractCorrespondModel data) {
+        log.info("传入合同对应关系时的data为: {}", JSONObject.toJSONString(data));
+        try {
+            LambdaQueryWrapper<PFormHTGX> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(PFormHTGX::getU_id, data.getBillNo());
+            List<PFormHTGX> list = pFormHTGXService.list(queryWrapper);
+            if (list.isEmpty()) {
+                //新增
+                List<NameValuePair> urlParameters = new ArrayList<>();
+                HashMap<String, Object> mapInfo = new HashMap<>();
+                mapInfo.put("u__id", data.getBillNo());
+                mapInfo.put("u_bjdzt", data.getUBjdzt());
+                mapInfo.put("u_bjrq", data.getUBjrq());
+                mapInfo.put("u_bjyxq", data.getUBjyxq());
+                mapInfo.put("u_cjsj", data.getUCjsj());
+                mapInfo.put("u_fbsm", data.getUFbsm());
+                mapInfo.put("u_fkfs", data.getUFkfs());
+                mapInfo.put("u_fzrbm", data.getUFzrbm());
+                mapInfo.put("u_hq", data.getUHq());
+                mapInfo.put("u_hth", data.getUHth());
+                mapInfo.put("u_jhfs", data.getUJhfs());
+                mapInfo.put("u_km", data.getUKm());
+                mapInfo.put("u_sfzfbjd", data.getUSfzfbjd());
+                mapInfo.put("u_sj", data.getUSj());
+                mapInfo.put("u_sjbjry", data.getUSjbjry());
+                mapInfo.put("u_sr", data.getUSr());
+                mapInfo.put("u_sxrq", data.getUSxrq());
+                mapInfo.put("u_zbq", data.getUZbq());
+                mapInfo.put("u_zfyy", data.getUZfyy());
+                String mstform = I8Converter.SetField(contractCorrespondMstformStr, mapInfo);
+
+                List<ContractCorrespondModel.ContractCorrespondDetail> contractCorrespondDetails = data.getContractCorrespondDetails();
+                if (contractCorrespondDetails.isEmpty()) {
+                    urlParameters.add(new BasicNameValuePair("p_form_htgx_d", "{\"table\":{\"key\":\"PhId\"}}"));
+                } else {
+                    ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
+                    for (ContractCorrespondModel.ContractCorrespondDetail contractCorrespondDetail : contractCorrespondDetails) {
+                        HashMap<String, Object> detailInfo = new HashMap<>();
+                        detailInfo.put("u_htqd", contractCorrespondDetail.getUHtqd());
+                        detailInfo.put("u__id", contractCorrespondDetail.getU_id());
+                        detailInfo.put("u_cpmc", contractCorrespondDetail.getUCpmc());
+                        detailInfo.put("u_zkdxj", contractCorrespondDetail.getUZkdxj());
+                        detailInfo.put("u_ewzk", contractCorrespondDetail.getUEwzk());
+                        detailInfo.put("u_sl", contractCorrespondDetail.getUSl());
+                        detailInfo.put("u_ph", contractCorrespondDetail.getUPh());
+                        detailInfo.put("u_czglkh", contractCorrespondDetail.getUCzglkh());
+                        detailInfo.put("u_dw", contractCorrespondDetail.getUDw());
+                        detailInfo.put("u_cpkh", contractCorrespondDetail.getUCpkh());
+                        detailInfo.put("u_bjdbh", contractCorrespondDetail.getUBjdbh());
+                        detailInfo.put("u_bjdmxbm", contractCorrespondDetail.getUBjdmxbm());
+                        detailInfo.put("u_cpbh", contractCorrespondDetail.getUCpbh());
+                        detailInfo.put("u_bz", contractCorrespondDetail.getUBz());
+                        detailInfo.put("u_cpbs", contractCorrespondDetail.getUCpbs());
+                        detailInfo.put("u_cpgg", contractCorrespondDetail.getUCpgg());
+                        detailInfo.put("u_cpsbh", contractCorrespondDetail.getUCpsbh());
+                        detailInfoList.add(detailInfo);
+                    }
+                    String pFormHtgxD = I8Converter.SetTableRow(pFormHtgxDStr, detailInfoList);
+                    urlParameters.add(new BasicNameValuePair("p_form_htgx_d", pFormHtgxD));
+                }
+
+                urlParameters.add(new BasicNameValuePair("otype", "add"));
+                urlParameters.add(new BasicNameValuePair("customColName", "{\"p_form_htgx\":\"fillpsn,u__id,u_bjdzt,u_bjrq,u_bjyxq,u_cjsj,u_fbsm,u_fkfs,u_fzrbm,u_hq,u_hth,u_jhfs,u_km,u_sfzfbjd,u_sj,u_sjbjry,u_sr,u_sxrq,u_zbq,u_zfyy,code,ocode,phid,is_wf,ischeck,checkpsn,da_flg,asr_flg,bill_no,bill_dt,ng_record_ver,phid_schemeid,imp_info,check_dt,ng_write_source\",\"p_form_htgx_d\":\"u_htqd,u__id,u_cpmc,u_zkdxj,u_ewzk,u_sl,u_ph,u_czglkh,u_dw,u_cpkh,u_bjdbh,u_bjdmxbm,u_cpbh,u_bz,u_cpbs,u_cpgg,u_cpsbh,asr_guid,code,creator,cur_orgid,editor,imp_info,lineid,m_code,ng_insert_dt,ng_orgid_original,ng_phid_bp,ng_phid_cu,ng_phid_org,ng_phid_original,ng_phid_ui_scheme,ng_record_ver,ng_sd_search_key,ng_share_sign,ng_sv_search_key,ng_update_dt,ng_write_source,phid,rel_key1\"}"));
+                urlParameters.add(new BasicNameValuePair("isContinue", "0"));
+                urlParameters.add(new BasicNameValuePair("imp_taskid", ""));
+                urlParameters.add(new BasicNameValuePair("mstform", mstform));
+                urlParameters.add(new BasicNameValuePair("phidtemplate", ""));
+                urlParameters.add(new BasicNameValuePair("phidtask", ""));
+                urlParameters.add(new BasicNameValuePair("p_form_htgx_d_AllData", ""));
+                urlParameters.add(new BasicNameValuePair("extendParam", ""));
+                urlParameters.add(new BasicNameValuePair("BillNoStatus", "1"));
+                urlParameters.add(new BasicNameValuePair("ng3_logid", "315211026000006"));
+                urlParameters.add(new BasicNameValuePair("customBusCode", "EFORM9000000032"));
+                urlParameters.add(new BasicNameValuePair("operateKey", "0e24a1ef-12b4-4514-a838-cd672650ab4d"));
+
+                log.info("调用新增合同对应关系时的i8传参: {}", JSONObject.toJSONString(urlParameters));
+                I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/SUP/CustomPC/save", urlParameters);
+                if (!i8ReturnModel.getIsOk()) {
+                    return i8ReturnModel;
+                }
+                return I8ResultUtil.success("合同关系清单新增完毕: id--" + data.getBillNo());
+            } else {
+                //更新
+                return I8ResultUtil.success("合同关系清单更新完毕: id--" + data.getBillNo());
+            }
+        } catch (Exception e) {
+            return I8ResultUtil.error(e.getMessage());
+        }
+    }
+
+    @Override
     public I8ReturnModel pushToCRM(JSONObject data) {
-        log.info("传入的data为: {}", JSONObject.toJSONString(data));
+        log.info("传入推送信息的data为: {}", JSONObject.toJSONString(data));
         //1.先获取corpAccessToken和corpId
         JSONObject getToken = new JSONObject();
         getToken.put("appId", appId);
