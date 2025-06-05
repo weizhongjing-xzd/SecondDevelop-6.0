@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.newgrand.domain.dto.ContractCorrespondModel;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
+import com.newgrand.domain.dto.SaveTheRefundRequestFormModel;
 import com.newgrand.domain.model.I8ReturnModel;
 import com.newgrand.service.ContractService;
 import com.newgrand.service.impl.UipLog;
@@ -54,4 +55,16 @@ public class ContractController {
     public I8ReturnModel pushToCRM(@RequestBody JSONObject data) {
         return contractService.pushToCRM(data);
     }
+    @ApiOperation(value = "销售合同收款")//-认/退款申请单
+    @PostMapping(value = "/SaveTheRefundRequestForm")
+    public I8ReturnModel SaveTheRefundRequestForm(@RequestBody SaveTheRefundRequestFormModel data) {
+        return contractService.savTheRefundRequest(data);
+    }
+
+    @ApiOperation(value = "销售合同预收款")//-认/退款申请单
+    @PostMapping(value = "/SaveYskheRefundRequestForm")
+    public I8ReturnModel savYskTheRefundRequest(@RequestBody SaveTheRefundRequestFormModel data) {
+        return contractService.savYskTheRefundRequest(data);
+    }
+
 }

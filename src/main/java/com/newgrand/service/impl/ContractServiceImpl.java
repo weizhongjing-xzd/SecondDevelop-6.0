@@ -6,10 +6,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.newgrand.domain.dto.ContractCorrespondModel;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
+import com.newgrand.domain.dto.SaveTheRefundRequestFormModel;
+import com.newgrand.domain.model.Fg3Enterprise;
 import com.newgrand.domain.model.I8ReturnModel;
 import com.newgrand.domain.po.PFormHTGX;
 import com.newgrand.domain.po.Pcm3CntM;
 import com.newgrand.domain.po.ProjectTable;
+import com.newgrand.mapper.Fg3EnterpriseMapper;
 import com.newgrand.service.ContractService;
 import com.newgrand.service.mp.PFormHTGXService;
 import com.newgrand.service.mp.Pcm3CntChangeMService;
@@ -59,7 +62,7 @@ public class ContractServiceImpl implements ContractService {
     private final Pcm3CntMService pcm3CntMService;
     private final PFormHTGXService pFormHTGXService;
     private final I8Request i8Request;
-
+    private final Fg3EnterpriseMapper fg3EnterpriseMapper;
     /**
      * 以下为销售合同信息需要的formData
      */
@@ -77,6 +80,12 @@ public class ContractServiceImpl implements ContractService {
      */
     private static final String contractCorrespondMstformStr = "{\"form\":{\"key\":\"phid\",\"newRow\":{\"fillpsn\":\"315211026000006\",\"u__id\":\"testId25022801\",\"u_bjdzt\":\"0\",\"u_bjrq\":\"2025-05-28\",\"u_bjyxq\":\"1\",\"u_cjsj\":\"2025-05-28\",\"u_fbsm\":\"非标说明\",\"u_fkfs\":\"付款方式\",\"u_fzrbm\":\"负责人所在部门\",\"u_hq\":\"2\",\"u_hth\":\"测试合同号25022801\",\"u_jhfs\":\"交货方式\",\"u_km\":\"823000000000001\",\"u_sfzfbjd\":\"0\",\"u_sj\":\"商机\",\"u_sjbjry\":\"实际报价人员\",\"u_sr\":\"1\",\"u_sxrq\":\"2025-05-28\",\"u_zbq\":\"质保期\",\"u_zfyy\":\"作废原因\",\"code\":\"\",\"ocode\":\"614210413000001\",\"phid\":\"\",\"is_wf\":\"\",\"ischeck\":\"\",\"checkpsn\":\"\",\"blobdocid\":\"\",\"tr_date\":\"\",\"voucher_flag\":\"\",\"tr_num\":\"\",\"tr_type\":\"\",\"da_flg\":\"\",\"asr_flg\":\"\",\"bill_no\":\"\",\"bill_dt\":\"2025-05-28\",\"s_task_flg\":\"\",\"ng_record_ver\":\"\",\"phid_schemeid\":\"\",\"imp_info\":\"\",\"key\":\"\"}}}";
     private static final String pFormHtgxDStr = "[{\"row\":{\"u_htqd\":\"合同清单1\",\"u__id\":\"合同清单1-id\",\"u_cpmc\":\"合同清单1-产品名称\",\"u_zkdxj\":\"合同清单1-总折扣小计\",\"u_ewzk\":\"合同清单1-额外折扣\",\"u_sl\":\"1\",\"u_ph\":\"合同清单1-品牌\",\"u_czglkh\":\"合同清单1-查找关联客户\",\"u_dw\":\"合同清单1-单位\",\"u_cpkh\":\"合同清单1-产品科号\",\"u_bjdbh\":\"合同清单1-报价单编号\",\"u_bjdmxbm\":\"合同清单1-报价单明细编码\",\"u_cpbh\":\"合同清单1-产品编号\",\"u_bz\":\"合同清单1-备注\",\"u_cpbs\":\"合同清单1-产品标识\",\"u_cpgg\":\"合同清单1-产品规格\",\"u_cpsbh\":\"合同清单1-产品识别号\",\"asr_guid\":\"\",\"code\":\"\",\"creator\":\"\",\"cur_orgid\":\"\",\"editor\":\"\",\"imp_info\":\"\",\"lineid\":0,\"m_code\":\"\",\"ng_insert_dt\":null,\"ng_orgid_original\":\"\",\"ng_phid_bp\":\"\",\"ng_phid_cu\":\"\",\"ng_phid_org\":\"\",\"ng_phid_original\":\"\",\"ng_phid_ui_scheme\":\"\",\"ng_record_ver\":0,\"ng_sd_search_key\":\"\",\"ng_share_sign\":0,\"ng_sv_search_key\":\"\",\"ng_update_dt\":null,\"ng_write_source\":0,\"phid\":\"\",\"rel_key1\":\"\",\"itemid\":\"\",\"itemno\":\"\",\"phid_itemdata\":\"\",\"phid_resbs\":\"\",\"res_propertys\":\"\",\"res_masterdata\":\"\",\"s_groupfield\":\"\",\"s_tree_id\":\"\",\"s_tree_pid\":\"\",\"key\":null}}]";
+
+    /**
+     * 以下为销售合同收款需要的formData
+     */
+    private static final String TheRefundRequestformDataStr = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"BillNo\":\"20250604-0004\",\"Title\":\"测试\",\"BillDt\":\"2025-06-04\",\"PhidCnt\":\"823000000000014\",\"CntTitle\":\"测试合同25022201\",\"Paytype\":\"2\",\"PhidPc\":\"823000000000019\",\"PhidRecComp\":\"823000000000001\",\"PhidSenComp\":\"614210413000001\",\"PhidBankId\":\"\",\"BankNo\":\"\",\"ShouldAmtVatFc\":\"\",\"PayApplyAmtVatFc\":0,\"AppAmtVatFc\":100,\"ActAmtVatFc\":100,\"SumAll\":100,\"user_rest_dec\":\"\",\"Remarks\":\"\",\"PhidOcode\":\"614210413000001\",\"PhidTrOcode\":\"614210413000001\",\"user_should_rec_amt\":\"\",\"user_apply_js_amt\":\"\",\"Payway\":\"\",\"user_cnt_amt\":\"\",\"user_rec_js_amt\":\"\",\"user_rec_js_rate\":\"\",\"user_unrec_js_amt\":\"\",\"user_unrec_js_rate\":\"\",\"PhidDept\":\"0\",\"PrintCount\":\"\",\"CurrType\":\"1\",\"ExchRate\":1,\"ShouldAmtVat\":\"\",\"PayApplyAmtVat\":0,\"AppAmtVat\":100,\"ActAmtVat\":100,\"AuxName1\":\"\",\"AuxName2\":\"\",\"AuxName3\":\"\",\"Zfbl\":1,\"BRPcNo\":\"XE240030\",\"BRCntNo\":\"test25022201\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"BillType\":\"1\",\"IsAllot\":\"1\",\"PhidBal\":\"\",\"PhidChkpsn\":\"\",\"PhidSchemeId\":\"645210414000007\",\"ImpInfo\":\"\",\"BackFillAmt\":\"\",\"AppAmt\":\"0\",\"AppAmtFc\":\"0\",\"PayApplyAmt\":\"0\",\"PayApplyAmtFc\":\"0\",\"ActAmt\":\"0\",\"ActAmtFc\":\"0\",\"DaFlg\":\"\",\"WfFlg\":\"\",\"ChkFlg\":\"0\",\"PhidSourcemid\":\"\",\"ItemResource\":\"\",\"PhId\":\"\",\"NgRecordVer\":\"\",\"NGWriteSource\":\"\",\"CntSumVatFc\":\"24.98\",\"SumNotAll\":\"0\",\"AuxItems1\":\"\",\"AuxItems2\":\"\",\"AuxItems3\":\"\",\"TrFlg\":\"0\",\"PointId\":\"\",\"IsToPlan\":\"\",\"Creator\":\"315211029000006\",\"NgInsertDt\":\"2025-06-04 17:02:12\",\"user_rgf\":\"\",\"user_manage_mode\":\"\",\"PhidCntType\":\"315211117000001\",\"user_actcom_amt\":\"\",\"user_pay_name\":\"\",\"user_ljkp\":\"\",\"user_c_pctype\":\"\",\"PayDt\":\"\",\"BillTime\":\"\",\"FinPsn\":\"\",\"ShouldPercent\":\"\",\"PayPurpose\":\"\",\"PhidTask\":\"\",\"AsrFlg\":\"0\",\"FinMsgFlg\":\"0\",\"key\":\"\"}}}";
+    private static final String TheRefundRequestdgridDataStr = "[{\"row\":{\"PhId\":\"\",\"Pphid\":\"\",\"Lineid\":1,\"Type\":\"5\",\"Posotion\":\"0\",\"Amt\":100,\"AmtVat\":100,\"AmtFc\":100,\"AmtVatFc\":100,\"PayApplyAmt\":0,\"PayApplyAmtVat\":0,\"PayApplyAmtFc\":0,\"PayApplyAmtVatFc\":0,\"PhidPc\":\"\",\"PhidPc_EXName\":\"\",\"Zfbl\":0,\"TotolZfbl\":0,\"PhidCountAge\":\"\",\"PhidCountAge_EXName\":\"\",\"CountAgeDt\":null,\"Taxrate\":0,\"Taxamt\":0,\"PhidItem\":\"\",\"PayPropty\":\"0\",\"GhDt\":null,\"PhidSchemeId\":\"\",\"ImpInfo\":\"\",\"PhidSourcemId\":\"\",\"PhidSourceId\":\"\",\"NgRecordVer\":0,\"NGWriteSource\":0,\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"RestAmtVat\":0,\"RestAmtVatFc\":0,\"RestAmt\":0,\"RestAmtFc\":0,\"ControlAmtVat\":0,\"ControlAmtVatFc\":0,\"ControlAmt\":0,\"ControlAmtFc\":0,\"CurrType\":\"1\",\"ExchRate\":1,\"PhidCbs\":\"\",\"PhidCbs_EXName\":\"\",\"ItemResource\":\"\",\"StartDescAmtFc\":0,\"StartDescAmt\":0,\"DescCount\":0,\"Remarks\":\"\",\"StopStat\":\"\",\"BillAmtVatFc\":0,\"PayAmtVatFc\":0,\"TotolAmtVatFc\":100,\"TotolAmt\":0,\"Source\":\"\",\"PhidItem_Name\":\"\",\"IMPSourceTbl\":\"\",\"CurrType_Name\":\"人民币\",\"TotalParamAmt\":0,\"TotalParamAmtAndThis\":100,\"ResourceName\":\"\",\"PayBaseType\":\"\",\"CntControlAmt\":\"\",\"BalPercent\":\"\",\"user_acc_age\":0,\"user_should_rec_date\":null,\"user_phid_paydetail_zc_name\":\"\",\"user_phid_paydetail_zc\":\"\",\"key\":null}}]";
 
     @Override
     public I8ReturnModel saveSalesContract(SalesContractModel data) {
@@ -393,5 +402,182 @@ public class ContractServiceImpl implements ContractService {
             return I8ResultUtil.success(JSONObject.toJSONString(response));
         }
         return I8ResultUtil.error(JSONObject.toJSONString(response));
+    }
+    //销售合同收款
+    @Override
+    public I8ReturnModel savTheRefundRequest(SaveTheRefundRequestFormModel data) {
+        log.info("调用销售合同收款时的传入参数: {}", JSONObject.toJSONString(data));
+        try {
+           /* LambdaQueryWrapper<ProjectTable> queryProjectWrapper = new LambdaQueryWrapper<>();
+            queryProjectWrapper.eq(ProjectTable::getPcNo, data.getPhidPc());
+            List<ProjectTable> projectTableList = projectTableService.list(queryProjectWrapper);
+            if (projectTableList.isEmpty()) {
+                throw new RuntimeException("匹配项目信息失败");
+            }
+            ProjectTable projectTable = projectTableList.get(0);*/
+
+            LambdaQueryWrapper<Pcm3CntM> queryPcmMWrapper = new LambdaQueryWrapper<>();
+            queryPcmMWrapper.eq(Pcm3CntM::getBillNo, data.getName());
+            List<Pcm3CntM> list = pcm3CntMService.list(queryPcmMWrapper);
+            if (list.isEmpty()) {
+                throw new RuntimeException("编号为: " + data.getName() + "的合同信息不存在");
+            }
+            Pcm3CntM pcm3CntM = list.get(0);
+
+            List<NameValuePair> urlParameters = new ArrayList<>();
+            HashMap<String, Object> mapInfo = new HashMap<>();
+            mapInfo.put("PhidCnt", pcm3CntM.getPhid());
+            mapInfo.put("CntTitle", pcm3CntM.getTitle());
+            mapInfo.put("BillDt", data.getField_PaymentDate__c());
+            mapInfo.put("phidPc", pcm3CntM.getPhid_pc());
+
+            LambdaQueryWrapper<Fg3Enterprise> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(Fg3Enterprise::getCompname, data.getField_372v0__c());
+            List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryWrapper);
+            if (list.isEmpty()) {
+                throw new RuntimeException("编号为: " + data.getName() + "的合同信息不存在");
+            }
+            mapInfo.put("PhidRecComp", fg3EnterpriseList.get(0).getPhid());
+            mapInfo.put("user_crm_ywbk", data.getField_54mt6__c());
+            mapInfo.put("ShouldAmtVatFc", data.getField_4vfhN__c());
+            mapInfo.put("PayApplyAmtVatFc", data.getField_4vfhN__c());
+            mapInfo.put("AppAmtVatFc", data.getField_4vfhN__c());
+            mapInfo.put("ActAmtVatFc", data.getField_4vfhN__c());
+            mapInfo.put("Paytype", '2');
+            String theRefundRequestformData = I8Converter.SetField(TheRefundRequestformDataStr, mapInfo);
+
+            List<SaveTheRefundRequestFormModel.TheRefundRequestFormChangeDetailList> theRefundRequestFormChangeDetails = data.getSaveTheRefundRequestFormChangeDetails();
+            int lineId = 1;
+            if (theRefundRequestFormChangeDetails.isEmpty()) {
+                urlParameters.add(new BasicNameValuePair("cntchangedgridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            } else {
+                ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
+                for (SaveTheRefundRequestFormModel.TheRefundRequestFormChangeDetailList theRefundRequestFormChangeDetailList : theRefundRequestFormChangeDetails) {
+                    HashMap<String, Object> detailInfo = new HashMap<>();
+                    detailInfo.put("Type", "1".equals(theRefundRequestFormChangeDetailList.getField_CategoryOfPayment__c()) ? "5" : "4");
+                    detailInfo.put("Posotion","1".equals(theRefundRequestFormChangeDetailList.getField_CategoryOfPayment__c()) ? "0" : "1");
+                    detailInfo.put("user_crm_bchx", theRefundRequestFormChangeDetailList.getField_1tx1B__c());
+                    detailInfo.put("user_fpid", theRefundRequestFormChangeDetailList.getField_InvoiceNumber__c());
+                    detailInfo.put("AmtVatFc", data.getField_4vfhN__c());
+                    detailInfo.put("PayApplyAmtVatFc",data.getField_4vfhN__c());
+                    detailInfoList.add(detailInfo);
+                    lineId++;
+                }
+                String theRefundRequestdgridData = I8Converter.SetTableRow(TheRefundRequestdgridDataStr, detailInfoList);
+                urlParameters.add(new BasicNameValuePair("cntprojbalDgridData", theRefundRequestdgridData));
+            }
+
+            urlParameters.add(new BasicNameValuePair("mstformData", TheRefundRequestformDataStr));
+            urlParameters.add(new BasicNameValuePair("invoiceInfogridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            urlParameters.add(new BasicNameValuePair("fundInfofromData", "{\"form\":{\"key\":\"PhId\",\"newRow\":{}}}"));
+            urlParameters.add(new BasicNameValuePair("fundInfogridData", "{ \"table\": { \"key\": \"PhId\" } }"));
+            urlParameters.add(new BasicNameValuePair("cntmodel", "1"));
+            urlParameters.add(new BasicNameValuePair("bustype", "BAL1"));
+            urlParameters.add(new BasicNameValuePair("istoplan", "0"));
+            urlParameters.add(new BasicNameValuePair("payplanphid", ""));
+            urlParameters.add(new BasicNameValuePair("imptaskid", ""));
+            urlParameters.add(new BasicNameValuePair("isContinue", "true"));
+            urlParameters.add(new BasicNameValuePair("attchmentGuid", "0"));
+            urlParameters.add(new BasicNameValuePair("p_form_invo_info_d", "{\"tablename\":\"p_form_invo_info_d\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+
+
+            log.info("调用销售合同收款时的i8传参: {}", JSONObject.toJSONString(urlParameters));
+            I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/PMS/PCM/CntProjBal/save", urlParameters);
+            if (!i8ReturnModel.getIsOk()) {
+                return i8ReturnModel;
+            }
+            return I8ResultUtil.success("合同收款同步成功");
+        } catch (Exception e) {
+            return I8ResultUtil.error(e.getMessage());
+        }
+    }
+
+    //销售合同预收款
+    public I8ReturnModel savYskTheRefundRequest(SaveTheRefundRequestFormModel data) {
+        log.info("调用销售合同预收款时的传入参数: {}", JSONObject.toJSONString(data));
+        try {
+           /* LambdaQueryWrapper<ProjectTable> queryProjectWrapper = new LambdaQueryWrapper<>();
+            queryProjectWrapper.eq(ProjectTable::getPcNo, data.getPhidPc());
+            List<ProjectTable> projectTableList = projectTableService.list(queryProjectWrapper);
+            if (projectTableList.isEmpty()) {
+                throw new RuntimeException("匹配项目信息失败");
+            }
+            ProjectTable projectTable = projectTableList.get(0);*/
+
+            LambdaQueryWrapper<Pcm3CntM> queryPcmMWrapper = new LambdaQueryWrapper<>();
+            queryPcmMWrapper.eq(Pcm3CntM::getBillNo, data.getField_Cjkf5__c());
+            List<Pcm3CntM> list = pcm3CntMService.list(queryPcmMWrapper);
+            if (list.isEmpty()) {
+                throw new RuntimeException("编号为: " + data.getName() + "的合同信息不存在");
+            }
+            Pcm3CntM pcm3CntM = list.get(0);
+
+            List<NameValuePair> urlParameters = new ArrayList<>();
+            HashMap<String, Object> mapInfo = new HashMap<>();
+            mapInfo.put("PhidCnt", pcm3CntM.getPhid());
+            mapInfo.put("CntTitle", pcm3CntM.getTitle());
+            mapInfo.put("BillDt", data.getField_PaymentDate__c());
+            mapInfo.put("phidPc", pcm3CntM.getPhid_pc());
+
+            LambdaQueryWrapper<Fg3Enterprise> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(Fg3Enterprise::getCompname, data.getField_372v0__c());
+            List<Fg3Enterprise> fg3EnterpriseList = fg3EnterpriseMapper.selectList(queryWrapper);
+            if (list.isEmpty()) {
+                throw new RuntimeException("编号为: " + data.getName() + "的合同信息不存在");
+            }
+            mapInfo.put("PhidRecComp", fg3EnterpriseList.get(0).getPhid());
+            mapInfo.put("user_xsdd", data.getField_9tGj3__c());
+            mapInfo.put("ShouldAmtVatFc", data.getField_Advancepaymentamountinlocal__c());
+            mapInfo.put("PayApplyAmtVatFc", data.getField_Advancepaymentamountinlocal__c());
+            mapInfo.put("AppAmtVatFc", data.getField_Advancepaymentamountinlocal__c());
+            mapInfo.put("ActAmtVatFc", data.getField_Advancepaymentamountinlocal__c());
+            mapInfo.put("Paytype", '3');
+            String theRefundRequestformData = I8Converter.SetField(TheRefundRequestformDataStr, mapInfo);
+
+           /* List<SaveTheRefundRequestFormModel.TheRefundRequestFormChangeDetailList> theRefundRequestFormChangeDetails = data.getSaveTheRefundRequestFormChangeDetails();
+            int lineId = 1;
+            if (theRefundRequestFormChangeDetails.isEmpty()) {
+                urlParameters.add(new BasicNameValuePair("cntchangedgridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            } else {
+                ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
+                for (SaveTheRefundRequestFormModel.TheRefundRequestFormChangeDetailList theRefundRequestFormChangeDetailList : theRefundRequestFormChangeDetails) {
+                    HashMap<String, Object> detailInfo = new HashMap<>();
+                    detailInfo.put("Type", "1".equals(theRefundRequestFormChangeDetailList.getField_CategoryOfPayment__c()) ? "5" : "2");
+                    detailInfo.put("Posotion","1".equals(theRefundRequestFormChangeDetailList.getField_CategoryOfPayment__c()) ? "0" : "2");
+                    detailInfo.put("user_crm_bchx", theRefundRequestFormChangeDetailList.getField_1tx1B__c());
+                    detailInfo.put("user_fpid", theRefundRequestFormChangeDetailList.getField_InvoiceNumber__c());
+                    detailInfo.put("AmtVatFc", data.getField_4vfhN__c());
+                    detailInfo.put("PayApplyAmtVatFc",data.getField_4vfhN__c());
+                    detailInfoList.add(detailInfo);
+                    lineId++;
+                }
+                String theRefundRequestdgridData = I8Converter.SetTableRow(TheRefundRequestdgridDataStr, detailInfoList);
+                urlParameters.add(new BasicNameValuePair("cntprojbalDgridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            }*/
+
+            urlParameters.add(new BasicNameValuePair("mstformData", TheRefundRequestformDataStr));
+            urlParameters.add(new BasicNameValuePair("cntprojbalDgridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            urlParameters.add(new BasicNameValuePair("invoiceInfogridData", "{\"table\":{\"key\":\"PhId\"}}"));
+            urlParameters.add(new BasicNameValuePair("fundInfofromData", "{\"form\":{\"key\":\"PhId\",\"newRow\":{}}}"));
+            urlParameters.add(new BasicNameValuePair("fundInfogridData", "{ \"table\": { \"key\": \"PhId\" } }"));
+            urlParameters.add(new BasicNameValuePair("cntmodel", "1"));
+            urlParameters.add(new BasicNameValuePair("bustype", "BAL1"));
+            urlParameters.add(new BasicNameValuePair("istoplan", "0"));
+            urlParameters.add(new BasicNameValuePair("payplanphid", ""));
+            urlParameters.add(new BasicNameValuePair("imptaskid", ""));
+            urlParameters.add(new BasicNameValuePair("isContinue", "true"));
+            urlParameters.add(new BasicNameValuePair("attchmentGuid", "0"));
+            urlParameters.add(new BasicNameValuePair("p_form_invo_info_d", "{\"tablename\":\"p_form_invo_info_d\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+
+
+            log.info("调用销售合同预收款时的i8传参: {}", JSONObject.toJSONString(urlParameters));
+            I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/PMS/PCM/CntProjBal/save", urlParameters);
+            if (!i8ReturnModel.getIsOk()) {
+                return i8ReturnModel;
+            }
+            return I8ResultUtil.success("合同预收款同步成功");
+        } catch (Exception e) {
+            return I8ResultUtil.error(e.getMessage());
+        }
     }
 }
