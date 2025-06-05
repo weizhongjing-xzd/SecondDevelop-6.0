@@ -24,7 +24,7 @@ public class Pcm3CntM implements Serializable {
     @TableField("bill_no")
     private String billNo;
 
-    @TableField("title")
+    @TableField("bill_name")
     private String title;
 
     @TableField("cnt_type")
