@@ -21,6 +21,10 @@ spring:
           url: jdbc:sqlserver://localhost:1433;DatabaseName=NG0001;
           username: sa
           password: M1a2sept90s
+         #driver-class-name: com.mysql.cj.jdbc.Driver
+         #url: jdbc:mysql://172.16.0.190:3306/ng0001?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=GMT
+         #username: root
+         #password: PMS_Newgrand
   #swagger3.0 兼容问题
   mvc:
     path match:
@@ -30,16 +34,21 @@ spring:
 i8:
   #外网ip地址或域名
   url: http://221.226.82.186:8000
+  #url: https://eims.ecepdi.com:9443
   #内网ip地址
   ip: http://127.0.0.1
+  #ip: http://172.16.0.197:9000
   #接口专用账号
   user: 9998
+  #user: ss
   #接口专用账号密码
   pwd:
+  #pwd: "Ecepdi,123=EIMS*"
   #数据库账套号 （注意用双引号，0开头会被识别为数值，省略）
   database: "0001"
   #数据库连接串（用于请求i8提供的内部webservice）
   dblink: ConnectType=SqlClient;Data Source=221.226.82.186,1433;Database=NG0001;User Id=sa;Password=M1a2sept90s
+  #dblink: ConnectType=ORACLEClient;Data Source=192.168.0.227:1521/ORACLE;UserId=NG0001;Password=zjsj123
   #单点登录串
   ssoUrl: http://localhost
   ocode: "00"
