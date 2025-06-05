@@ -92,3 +92,6 @@ fujia:
   appId: FSAID_131fc22
   appSecret: 588079202ca04015a4939c6b390413fc
   permanentCode: 916823724F4546676883C22C1E46E5A1
+  getTokenUrl: https://open.fxiaoke.com/cgi/corpAccessToken/get/V2
+  getUserIdUrl: https://open.fxiaoke.com/cgi/user/getByMobile
+  pushToFujiaUrl: https://open.fxiaoke.com/cgi/crm/custom/v2/data/create

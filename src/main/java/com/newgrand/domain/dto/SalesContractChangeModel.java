@@ -7,6 +7,9 @@ import lombok.Data;
 import javax.validation.constraints.NotBlank;
 import java.util.List;
 
+/**
+ * 合同变更接口参数
+ */
 @Data
 public class SalesContractChangeModel {
 
