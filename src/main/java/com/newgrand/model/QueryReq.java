@@ -23,6 +23,8 @@ public class QueryReq {
     private String sendOrgDate;
     //名称或者统一性用代码或者身份证
     private String keyWords;
+    //系统来源 初始化导入-00、日常新中大录入-01、新点-02
+    private String source;
 
     public String getSignMsg() {
         return signMsg;
@@ -70,6 +72,14 @@ public class QueryReq {
 
     public void setKeyWords(String keyWords) {
         this.keyWords = keyWords;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 }
 

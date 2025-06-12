@@ -16,17 +16,18 @@ import com.newgrand.utils.i8util.I8ResultUtil;
 import org.apache.http.Header;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.message.BasicHeader;
-import org.apache.ibatis.jdbc.Null;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-//import sun.misc.BASE64Decoder;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * @Author: zhanglixin
@@ -87,6 +88,16 @@ public class PushDataService {
 
     @Autowired
     private AttachmentService attachmentService;
+
+    @Value("${my.task.pushCron}")
+    private String pushCron;
+    // 读取配置开关（默认false）
+    @Value("${my.task.enabled:false}")
+    private boolean taskEnabled;
+
+    @Autowired
+    private GlnccHztsMapper glnccHztsMapper;
+
 
     public I8ReturnModel push(String jkdm, String phid, String nccbillno, String nccpkorg, String queryurl) {
         try {
@@ -154,7 +165,6 @@ public class PushDataService {
                 queryMainList = pFormUipConfigMapper.getQueryData(mainQuery, phid);
             }*/
 
-
             String pushData = "";
 
             //处理其他接口标识的推送数据格式
@@ -162,7 +172,7 @@ public class PushDataService {
             Map<String, Object> mainFieldValue = queryMainList.get(0);
 
             List<Map<String, Object>> details = pFormUipConfigMapper.getQueryData(detailQuery, phid);
-/*            if (!details.isEmpty() || queryMainList.get(0).get("xh") != null) {
+            /*if (!details.isEmpty() || queryMainList.get(0).get("xh") != null) {
                 details = pFormUipConfigMapper.getQueryData(detailQuery, phid);
             }*/
 
@@ -174,7 +184,6 @@ public class PushDataService {
 
             mainFieldValue.remove("phid");
             pushData = JSONObject.toJSONString(mainFieldValue);
-
 
             uipLog.info("pushdata", "接口唯一标识:" + jkdm + "推送:", pushData);
 
@@ -493,5 +502,63 @@ public class PushDataService {
         }
 
     }
+
+    @Scheduled(cron = "${my.task.pushCron}")
+    public I8ReturnModel pushAll() {
+        if (!taskEnabled) {
+            uipLog.info("pushAllData", "定时任务已禁用", "跳过本次执行");
+            return I8ResultUtil.success("定时任务已禁用");
+        }
+
+        List<GlnccHzts> glnccHztsList = glnccHztsMapper.selectAll();
+        int total = glnccHztsList.size();
+        if (total == 0) {
+            //uipLog.info("pushAllData", "无待推送数据", "");
+            return I8ResultUtil.success("无待推送数据");
+        }
+
+        int maxThreads = Math.min(10, total);
+        ExecutorService executor = Executors.newFixedThreadPool(maxThreads);
+        CountDownLatch latch = new CountDownLatch(total);
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger failCount = new AtomicInteger(0);
+
+        for (GlnccHzts e : glnccHztsList) {
+            executor.submit(() -> {
+                try {
+                    String jkdm = e.getUser_jkbs();
+                    String phid = String.valueOf(e.getPhid());
+
+//                    // 置空 nccbillno、nccpkorg、queryurl
+                    I8ReturnModel result = this.push(jkdm, phid, "", "", "");
+
+                    if (Objects.equals(result.getCode(), "0")) {
+                        successCount.incrementAndGet();
+                        //uipLog.info("pushAllData", "推送成功", "phid=" + phid + ", msg=" + result.getMessage());
+                    } else {
+                        failCount.incrementAndGet();
+                        uipLog.info("pushAllData", "推送失败", "phid=" + phid + ", msg=" + result.getMessage());
+                    }
+                } catch (Exception ex) {
+                    failCount.incrementAndGet();
+                    uipLog.info("pushAllData", "异常", "phid=" + e.getPhid() + ", 错误: " + ex.getMessage());
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        try {
+            latch.await(); // 等待所有线程执行完
+            executor.shutdown();
+            //uipLog.info("pushAllData", "定时任务完成", "总任务数：" + total);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            uipLog.info("pushAllData", "等待线程中断", e.getMessage());
+        }
+
+        return I8ResultUtil.success("执行完成，共：" + total + " 条，成功：" + successCount.get() + " 条，失败：" + failCount.get() + " 条。");
+    }
+
 
 }

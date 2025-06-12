@@ -40,7 +40,7 @@ spring:
 #i8相关
 i8:
   #外网ip地址或域名
-  url: http://121.228.2.38:8000
+  url: http://203.110.233.164:8000
   #内网ip地址
   ip: http://127.0.0.1:8000
   #接口专用账号
@@ -75,6 +75,7 @@ http:
 #定时任务schedule （corn表达式从左到右（用空格隔开）：秒 分 小时 月份 星期中的日期 年份）
 #例子 0 0/5 * * * ?    每隔 5 分钟运行
 corn: 0 0/5 * * * ?
+sync-enabled: false  # 设置为 false 即可禁用任务
 
 #mybatis-plus
 mybatis-plus:
@@ -155,5 +156,6 @@ sgms:
 
 my:
   task:
-    cron: "0 0 * * * ?"
+    queryCron: "0 0 * * * ?"
+    pushCron: "0 0/5 * * * ?"
     enabled: true

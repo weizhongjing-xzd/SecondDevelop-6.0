@@ -35,8 +35,8 @@ public class QueryNccService {
     @Autowired
     private GlnccHzcxMapper glnccHzcxMapper;
 
-    @Value("${my.task.cron}")
-    private String cron;
+    @Value("${my.task.queryCron}")
+    private String queryCron;
     // 读取配置开关（默认false）
     @Value("${my.task.enabled:false}")
     private boolean taskEnabled;
@@ -109,7 +109,7 @@ public class QueryNccService {
 
 
     //每小时定时查询
-    @Scheduled(cron = "${my.task.cron}")
+    @Scheduled(cron = "${my.task.queryCron}")
     public I8ReturnModel queryAll() {
         if (!taskEnabled) {
             uipLog.info("queryAllData", "定时任务已禁用", "跳过本次执行");

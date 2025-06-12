@@ -30,31 +30,32 @@ public class CustomerEnterpriseReq extends CommonData {
     private String linkAddress;
     //税务登记纳税人名称
     private String taxpayerName;
-    //银行类别
-    private String bankCategory;
-    //开户银行
-    private String bankDeposit;
-    //开户银行账号
-    private String bankCode;
-    //开户银行户名
-    private String bankManName;
-    //联行号
-    private String InterbankNo;
-    //开户行省份
-    private String bankProvince;
-    //开户行地区
-    private String bankRegion;
+    //    //银行类别
+//    private String bankCategory;
+//    //开户银行
+//    private String bankDeposit;
+//    //开户银行账号
+//    private String bankCode;
+//    //开户银行户名
+//    private String bankManName;
+//    //联行号
+//    private String InterbankNo;
+//    //开户行省份
+//    private String bankProvince;
+//    //开户行地区
+//    private String bankRegion;
     //供应商状态 1=未启用，2=已启用，3=已停用，默认2
     private String supplierStatus;
     //所属组织
     private String belongOrg;
-    //账户性质 0=公司，1=个人
-    private String accountType;
-    //账户状态 0=正常，1=冻结，2=部分冻结，3=销户
-    private String accountStatus;
-    //账户启用状态 1=未启用，2=已启用，3=已停用
-    private String accountEnableStatus;
-    //账户启用状态 1=未启用，2=已启用，3=已停用
+    //    //账户性质 0=公司，1=个人
+//    private String accountType;
+//    //账户状态 0=正常，1=冻结，2=部分冻结，3=销户
+//    private String accountStatus;
+//    //账户启用状态 1=未启用，2=已启用，3=已停用
+//    private String accountEnableStatus;
+    //附件
+    private String attachment;
 
 
     public String getCode() {
@@ -153,62 +154,6 @@ public class CustomerEnterpriseReq extends CommonData {
         this.taxpayerName = taxpayerName;
     }
 
-    public String getBankCategory() {
-        return bankCategory;
-    }
-
-    public void setBankCategory(String bankCategory) {
-        this.bankCategory = bankCategory;
-    }
-
-    public String getBankDeposit() {
-        return bankDeposit;
-    }
-
-    public void setBankDeposit(String bankDeposit) {
-        this.bankDeposit = bankDeposit;
-    }
-
-    public String getBankCode() {
-        return bankCode;
-    }
-
-    public void setBankCode(String bankCode) {
-        this.bankCode = bankCode;
-    }
-
-    public String getBankManName() {
-        return bankManName;
-    }
-
-    public void setBankManName(String bankManName) {
-        this.bankManName = bankManName;
-    }
-
-    public String getInterbankNo() {
-        return InterbankNo;
-    }
-
-    public void setInterbankNo(String interbankNo) {
-        InterbankNo = interbankNo;
-    }
-
-    public String getBankProvince() {
-        return bankProvince;
-    }
-
-    public void setBankProvince(String bankProvince) {
-        this.bankProvince = bankProvince;
-    }
-
-    public String getBankRegion() {
-        return bankRegion;
-    }
-
-    public void setBankRegion(String bankRegion) {
-        this.bankRegion = bankRegion;
-    }
-
     public String getSupplierStatus() {
         return supplierStatus;
     }
@@ -225,27 +170,13 @@ public class CustomerEnterpriseReq extends CommonData {
         this.belongOrg = belongOrg;
     }
 
-    public String getAccountType() {
-        return accountType;
+    @Override
+    public String getAttachment() {
+        return attachment;
     }
 
-    public void setAccountType(String accountType) {
-        this.accountType = accountType;
-    }
-
-    public String getAccountStatus() {
-        return accountStatus;
-    }
-
-    public void setAccountStatus(String accountStatus) {
-        this.accountStatus = accountStatus;
-    }
-
-    public String getAccountEnableStatus() {
-        return accountEnableStatus;
-    }
-
-    public void setAccountEnableStatus(String accountEnableStatus) {
-        this.accountEnableStatus = accountEnableStatus;
+    @Override
+    public void setAttachment(String attachment) {
+        this.attachment = attachment;
     }
 }

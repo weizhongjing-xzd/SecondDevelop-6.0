@@ -2,6 +2,7 @@ package com.newgrand.service.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.newgrand.mapper.EnterprisePhidMapper;
 import com.newgrand.mapper.PFormUipConfigMapper;
 import com.newgrand.model.*;
 import com.newgrand.service.HandleCustomerService;
@@ -10,6 +11,7 @@ import com.newgrand.utils.i8util.HttpsHelper;
 import com.newgrand.utils.i8util.I8Result;
 import com.newgrand.utils.i8util.I8ResultUtil;
 import com.newgrand.utils.ncc.Base64Utils;
+import com.newgrand.utils.ncc.DataCovertUtils;
 import com.newgrand.utils.ncc.RSAUtils;
 import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.StringUtils;
@@ -18,6 +20,7 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.message.BasicHeader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -38,6 +41,8 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
     private UipLog uipLog;
     @Autowired
     private PFormUipConfigMapper pFormUipConfigMapper;
+    @Autowired
+    private EnterprisePhidMapper enterprisePhidMapper;
 
     //RSA 获取公钥的key
     public static final String RSA_PUBLIC_KEY = "RSA_XZJTGK_PublicKey_Customer_Query";
@@ -55,10 +60,10 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
     public static final String SIGNATURE_ALGORITHM = "SHA1withRSA";
 
     //徐州sha1私钥代码
-/*    @Value("${inner.jtkg.sha1withrsa.privatekey}")
-    private String privatekey;*/
+    @Value("${inner.jtkg.sha1withrsa.privatekey}")
+    private String privatekey;
 
-    private String privatekey = "MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAK3C4Klrc8mUDtpGyN9FQU4wOUoGhmdRrSKoAiXgjVGwvEzQ/sizzKN23pMFs5R+pH8h95d3IuFCr9l7qU2ISDgqRcrCMMWIJa7iIo8nK75fRLaXw+I3vRbpTSeTcpEIeYbqGcVhjxjS4uTCbBh7H5TJ4CTQDJv81VSIjx5fAQs7AgMBAAECgYAF7ln2znkkT052euYOYPHKtnCuKyzZR/tt7GguXMzWFf9Ha/bWaPS6O6t7Pz2S+wOoZ0NpQyLIp5sTBFqSD+3PFn/+tE6y07bS3MZY4aTvvxiaCmmswFEogL24zwCLd1rEj/uK9h+s7M9jez4J1bBUDukacEKHjRx8ccZBnmE0oQJBAOpBiWYIHKkeLmBmF0UgkfJGATJgJryKsSIVlnxL/0HBBg/kmaJfUvV3HMgnfh7GiMwgJYRu4WxmxHMFPf7SjMsCQQC949h/0VPLuqW+0pgn30x3BpbW1Md/jlAL2s7rR7QBSWSABIptD5wnUA22kza3MZgm0KpXEE3GGXiYJc/S3p1RAkAR7eIuRQCskPrLtgSh7dQ9zs3YpTNRyuuzyCM0cDyhM7zbCowXuWQIFY3GY/9rK5bcyLkWYcYvHc57XzNXhZXxAkAHwmW4Y19fNdNMBuL8zh0byAMl6C/2wGP4+An4h0eNvegDaywU5Mxmtti4my9jMP2cqG4tfJcQ/z10SidB4KLhAkEAmrjfbpW5HtE3HRLd1SRU1vDwwgOTkdH0N8OaBFXdJ98yiRZUAeRh1+4aNqlSXtW5oYfnC7oUEiWIIJWGSQuTpw==";
+    //private String privatekey = "MIICdgIBADANBgkqhkiG9w0BAQEFAASCAmAwggJcAgEAAoGBAK3C4Klrc8mUDtpGyN9FQU4wOUoGhmdRrSKoAiXgjVGwvEzQ/sizzKN23pMFs5R+pH8h95d3IuFCr9l7qU2ISDgqRcrCMMWIJa7iIo8nK75fRLaXw+I3vRbpTSeTcpEIeYbqGcVhjxjS4uTCbBh7H5TJ4CTQDJv81VSIjx5fAQs7AgMBAAECgYAF7ln2znkkT052euYOYPHKtnCuKyzZR/tt7GguXMzWFf9Ha/bWaPS6O6t7Pz2S+wOoZ0NpQyLIp5sTBFqSD+3PFn/+tE6y07bS3MZY4aTvvxiaCmmswFEogL24zwCLd1rEj/uK9h+s7M9jez4J1bBUDukacEKHjRx8ccZBnmE0oQJBAOpBiWYIHKkeLmBmF0UgkfJGATJgJryKsSIVlnxL/0HBBg/kmaJfUvV3HMgnfh7GiMwgJYRu4WxmxHMFPf7SjMsCQQC949h/0VPLuqW+0pgn30x3BpbW1Md/jlAL2s7rR7QBSWSABIptD5wnUA22kza3MZgm0KpXEE3GGXiYJc/S3p1RAkAR7eIuRQCskPrLtgSh7dQ9zs3YpTNRyuuzyCM0cDyhM7zbCowXuWQIFY3GY/9rK5bcyLkWYcYvHc57XzNXhZXxAkAHwmW4Y19fNdNMBuL8zh0byAMl6C/2wGP4+An4h0eNvegDaywU5Mxmtti4my9jMP2cqG4tfJcQ/z10SidB4KLhAkEAmrjfbpW5HtE3HRLd1SRU1vDwwgOTkdH0N8OaBFXdJ98yiRZUAeRh1+4aNqlSXtW5oYfnC7oUEiWIIJWGSQuTpw==";
 
     //客商新增接口
     @Value("${request.url.customerUpload}")
@@ -72,6 +77,12 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
 
     @Value("${inner.jtkg.sha1withrsa.merchantNo}")
     private String merchantNo;
+
+    @Value("${my.task.pushCron}")
+    private String pushCron;
+    // 读取配置开关（默认false）
+    @Value("${my.task.enabled:false}")
+    private boolean taskEnabled;
 
     @Override
     public I8ReturnModel push(String phid) throws Exception {
@@ -100,7 +111,7 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         req.setCustomerEnterpriseReqList(customerList);
         // 数据拼接
         ResultReq commonData = signMsg(req);
-        uipLog.info("pushCustomer", "供应商推送", "推送数据:" + JSONObject.toJSONString(commonData));
+        uipLog.info("pushCustomer", "客商推送", "推送数据:" + JSONObject.toJSONString(commonData));
         // 推送数据
         Header[] headers = new BasicHeader[]{
                 new BasicHeader("Content-type", "application/json; charset=UTF-8")
@@ -109,38 +120,27 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         String responseResult = HttpsHelper.Post(customerUploadUrl, customerPushData, headers);
         // 强制将 UTF-8 编码的字符串（被错误处理为 Latin1）纠正回来
         String fixedResponseResult = new String(responseResult.getBytes("ISO-8859-1"), "UTF-8");
-        uipLog.info("pushCustomer", "供应商推送", "推送返回:" + fixedResponseResult);
+        uipLog.info("pushCustomer", "客商推送", "推送返回:" + fixedResponseResult);
         // 返回信息处理
         JSONObject json = JSONObject.parseObject(fixedResponseResult);
         if (json.get("code") != null && HttpStatus.SUCCESS.equals(json.getString("code"))) {
-            uipLog.info("pushCustomer", "供应商推送", "推送成功");
+            uipLog.info("pushCustomer", "客商推送", "推送成功。");
 
-            //baoc
-            /*
             String desc = json.getString("desc");
+            //pFormUipConfigMapper.updateCustomerPushDataByPhid("1", phid);
+
             ExecutorService executor = Executors.newCachedThreadPool();
             executor.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        Thread.sleep(3000);
-                        Date nowTime = new Date();
-                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                        String pushTime = sdf.format(nowTime);
-                        if (tabname.startsWith("p_form")) {
-                            pFormUipConfigMapper.updatePformTabInfoByPhid(tabname, phid, "1", pushTime, "推送成功", userNcpkBill, userNcBillno);
-                        } else {
-                            pFormUipConfigMapper.updateSystemTabInfoByPhid(tabname, phid, "1", pushTime, "推送成功", userNcpkBill, userNcBillno);
-                        }
-
+                        Thread.sleep(1000);
+                        pFormUipConfigMapper.updateCustomerPushDataByPhid("1", phid);
                     } catch (Exception e) {
-                        uipLog.info("pushdata", "更新同步标记异常:", e.getMessage());
+                        uipLog.info("pushCustomer", "更新同步标记异常:", e.getMessage());
                     }
                 }
-            });*/
-
-
-
+            });
             return I8ResultUtil.success("推送成功");
         } else {
             String errorMsg = json.getString("desc");
@@ -148,13 +148,42 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         }
 
     }
+
+    @Scheduled(cron = "${my.task.pushCron}")
+    @Override
+    public I8ReturnModel pushAll() throws Exception {
+        if (!taskEnabled) {
+            uipLog.info("pushCustomerAllData", "定时任务已禁用", "跳过本次执行");
+            return I8ResultUtil.success("定时任务已禁用");
+        }
+
+        List<String> phidList = enterprisePhidMapper.selectPhids();
+        int successCount = 0;
+        int failCount = 0;
+
+        //uipLog.info("pushCustomerAllData", "开始推送客商信息，Phid 共计条数: " + phidList.size(), phidList.toString());
+
+        for (String phid : phidList) {
+            try {
+                this.push(phid);
+                successCount++;
+                //uipLog.info("pushAllData", "成功推送 phid: " + phid, "");
+            } catch (Exception e) {
+                failCount++;
+                uipLog.error("pushCustomerAllData", "推送失败 phid: " + phid, e.getMessage());
+            }
+        }
+
+        String resultMsg = String.format("推送客商信息完成，总数: %d，成功: %d，失败: %d",
+                phidList.size(), successCount, failCount);
+
+        return I8ResultUtil.success(resultMsg);
+    }
 /*
     @Override
     public I8ReturnModel push(String phid) throws Exception {
         //查询数据
         String mainQuery = "select * from jkncc_ksts";
-*/
-/*
 
         QueryWrapper<PFormUipConfig> pFormUipConfigQueryWrapper = new QueryWrapper<>();
         pFormUipConfigQueryWrapper.eq("u_uid", jkdm);
@@ -164,7 +193,6 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         }
         PFormUipConfig pFormUIPConfig = pFormUIPConfigs.get(0);
         String mainQuery = pFormUIPConfig.getUMainsql();
-*//*
 
         List<Map<String, Object>> queryMainList = pFormUipConfigMapper.getQueryDataNoXh(mainQuery, phid);
 
@@ -246,8 +274,8 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         QueryReq req = new QueryReq();
         req.setStartDate("2001-01-01");
         req.setEndDate(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
-        req.setMerchantNo(merchantNo); //商户号
-        //req.setKeyWords((String) queryMainList.get(0).get("creditCode"));
+        req.setMerchantNo(merchantNo); // 商户号
+        req.setKeyWords((String) queryMainList.get(0).get("creditCode"));
         //查询数据
         QueryReq commonData = outSignMsg(req);
         uipLog.info("queryCustomer", "供应商查询", "查询参数: " + JSONObject.toJSONString(commonData));
@@ -293,18 +321,21 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
 
         ResultBankReq req = new ResultBankReq();
         req.setCustomerEnterpriseBankReqList(customerList);
-        //
+        // 拼接推送客商银行数据
         ResultBankReq commonData = signBankMsg(req);
-        //推送查询信息
+        uipLog.info("pushCustomer", "客商银行推送", "推送数据:" + JSONObject.toJSONString(commonData));
+        // 推送推送客商银行数据
         Header[] headers = new BasicHeader[]{
                 new BasicHeader("Content-type", "application/json; charset=UTF-8")
         };
         StringEntity customerPushBankData = new StringEntity(JSONObject.toJSONString(commonData), "UTF-8");
         String pushBankResult = HttpsHelper.Post(customerBankUploadUrl, customerPushBankData, headers);
         String fixedPushBankResult = new String(pushBankResult.getBytes("ISO-8859-1"), "UTF-8");
-
+        uipLog.info("pushCustomer", "客商银行推送", "推送返回信息:" + fixedPushBankResult);
+        // 推送返回信息处理
         JSONObject json = JSONObject.parseObject(fixedPushBankResult);
         if (json.get("code") != null && HttpStatus.SUCCESS.equals(json.getString("code"))) {
+            uipLog.info("pushCustomer", "客商银行推送", "推送成功。");
             return I8ResultUtil.success(json.getString("desc"), json.getJSONArray("data"));
         } else {
             String errorMsg = json.getString("desc");
@@ -312,6 +343,36 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         }
     }
 
+    @Scheduled(cron = "${my.task.pushCron}")
+    @Override
+    public I8ReturnModel pushBankAll() throws Exception {
+        if (!taskEnabled) {
+            uipLog.info("pushCustomerBankAllData", "定时任务已禁用", "跳过本次执行");
+            return I8ResultUtil.success("定时任务已禁用");
+        }
+
+        List<String> phidList = enterprisePhidMapper.selectPhids();
+        int successCount = 0;
+        int failCount = 0;
+
+        //uipLog.info("pushCustomerBankAllData", "开始推送客商银行信息，共计 PHID 条数: " + phidList.size(), phidList.toString());
+
+        for (String phid : phidList) {
+            try {
+                this.pushBank(phid);
+                successCount++;
+                //uipLog.info("pushAllData", "成功推送 phid: " + phid, "");
+            } catch (Exception e) {
+                failCount++;
+                uipLog.error("pushCustomerBankAllData", "推送失败 phid: " + phid, e.getMessage());
+            }
+        }
+
+        String resultMsg = String.format("推送客商银行信息完成，总数: %d，成功: %d，失败: %d",
+                phidList.size(), successCount, failCount);
+
+        return I8ResultUtil.success(resultMsg);
+    }
 
     //查询客商信息拼接请求参数
     private QueryReq outSignMsg(QueryReq req) throws Exception {
@@ -322,6 +383,7 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         commonData.setStartDate(req.getStartDate());
         commonData.setEndDate(req.getEndDate());
         commonData.setKeyWords(req.getKeyWords());
+        commonData.setSource(req.getSource());
         //签名
         String signMsg = "";
         //拼接请求参数串
@@ -331,7 +393,8 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
         map.put("startDate", req.getStartDate());
         map.put("endDate", req.getEndDate());
         map.put("keyWords", req.getKeyWords());
-        String result = HandleCustomerServiceImpl.treeMapJoin(map);
+        map.put("source", req.getSource());
+        String result = DataCovertUtils.treeMapJoin(map);
         signMsg = RSAUtils.sign(result.getBytes(), privatekey);
         commonData.setSignMsg(signMsg);
         return commonData;
@@ -394,6 +457,7 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
 //            subMap.put("accountStatus", customerEnterpriseInfo.getAccountStatus());
 //            subMap.put("accountEnableStatus", customerEnterpriseInfo.getAccountEnableStatus());
             subMap.put("source", customerEnterpriseInfo.getSource());
+            subMap.put("attachment", customerEnterpriseInfo.getAttachment());
             subMapList.add(subMap);
         }
         //集合
@@ -522,6 +586,7 @@ public class HandleCustomerServiceImpl implements HandleCustomerService {
 //        req.setAccountStatus((String) map.get("account_status"));
 //        req.setAccountEnableStatus((String) map.get("account_enable_status"));
         req.setSource((String) map.get("sourc"));
+        req.setAttachment((String) map.get("attachment"));
         return req;
     }
 

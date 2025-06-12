@@ -38,7 +38,7 @@ public class AttachmentRecord implements Serializable {
     @TableField("asr_name")
     private String asrName;
 
-    @TableField("cobject")
-    private String cobject;
+//    @TableField("cobject")
+//    private String cobject;
 
 }

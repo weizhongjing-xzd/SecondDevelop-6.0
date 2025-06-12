@@ -1,6 +1,8 @@
 package com.newgrand.controller;
 
 import com.alibaba.fastjson.JSONObject;
+import com.newgrand.mapper.AttachmentRecordMapper;
+import com.newgrand.model.AttachmentRecord;
 import com.newgrand.model.WorkFlowModel;
 import com.newgrand.service.AttachmentService;
 import io.swagger.annotations.Api;
@@ -24,6 +26,8 @@ public class AttachementFileController {
     @Autowired
     private AttachmentService attachService;
 
+    @Autowired
+    private AttachmentRecordMapper attachmentRecordMapper;
 
     /**
      * 用来下载文件的地址
@@ -42,6 +46,21 @@ public class AttachementFileController {
                   @PathVariable("asr_attach_table") String asr_attach_table,
                   @PathVariable("asr_filename") String asr_filename) throws IOException {
         attachService.downLoad(httpServletResponse, asr_code, asr_table, asr_attach_table, asr_filename);
+    }
+
+    /**
+     * 用来下载文件的地址
+     * 参数采用根据phid查附件表attachment_record的方式
+     *
+     * @param httpServletResponse 返回response
+     * @param phid            phid
+     * @throws IOException exception
+     */
+    @GetMapping("/download/{phid}")
+    void download(HttpServletResponse httpServletResponse, @PathVariable("phid") String phid) throws IOException {
+        AttachmentRecord attachmentRecord = attachmentRecordMapper.getFileData1(phid);
+
+        attachService.downLoad(httpServletResponse,attachmentRecord.getAsrCode(),attachmentRecord.getAsrTable(),attachmentRecord.getAsrAttachTable(),attachmentRecord.getAsrName());
     }
 
     @GetMapping("/test")

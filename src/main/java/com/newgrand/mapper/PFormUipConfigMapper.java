@@ -46,4 +46,7 @@ public interface PFormUipConfigMapper extends BaseMapper<PFormUipConfig> {
 
     @Update("update ${tableQuery} set u_nc_billno=null,u_push_flag=null,u_push_time=null,u_ncpk_bill=null,u_push_msg=null where phid=#{phid}")
     int updatePFormPushDataByPhid(@Param("tableQuery") String tableQuery,@Param("phid") Long phid);
+
+    @Update("update fg3_enterprise set user_push_flag = #{user_push_flag} where phid=#{phid}")
+    int updateCustomerPushDataByPhid(@Param("user_push_flag") String user_push_flag,@Param("phid") String phid);
 }

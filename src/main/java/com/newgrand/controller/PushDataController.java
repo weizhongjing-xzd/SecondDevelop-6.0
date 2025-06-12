@@ -41,8 +41,10 @@ public class PushDataController {
         }else{
             return pushDataService.push(jkdm,phid,nccbillno,nccpkorg,queryurl);
         }
-
-
+    }
+    @GetMapping("/pushAll")
+    public I8ReturnModel PushAllData(){
+        return pushDataService.pushAll();
     }
 
 

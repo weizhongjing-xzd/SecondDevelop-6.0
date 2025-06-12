@@ -20,6 +20,8 @@ public class CommonData implements Serializable {
     //系统来源 初始化导入-00、日常新中大录入-01、新点-02、NCC-新点
     @NotBlank(message = "系统来源不能为空")
     private String source;
+    @NotBlank(message = "附件")
+    private String attachment;
     //创建时间
     private Date createTime = new Date();
     //修改时间
@@ -48,6 +50,15 @@ public class CommonData implements Serializable {
 //    public void setCharSet(String charSet) {
 //        this.charSet = charSet;
 //    }
+
+
+    public @NotBlank(message = "附件") String getAttachment() {
+        return attachment;
+    }
+
+    public void setAttachment(@NotBlank(message = "附件") String attachment) {
+        this.attachment = attachment;
+    }
 
     public String getSource() {
         return source;

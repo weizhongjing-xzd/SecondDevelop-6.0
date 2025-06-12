@@ -76,9 +76,18 @@ public class EmpService{
     @Autowired
     private HrEpmStationMapper hrEpmStationMapper;
 
+    @Value("${sync-enabled:false}")
+    private boolean syncEnabled;
+
+
     @Async("asyncServiceExecutor")
     @Scheduled(cron = "0 0 12,23 * * ?")
     public void SyncDataScheduled(){
+        if (!syncEnabled) {
+            // 可以打印日志以供调试
+            System.out.println("定时任务 SyncDataScheduled 已禁用");
+            return;
+        }
         SyncData("");
     }
 
@@ -499,6 +508,11 @@ public class EmpService{
     @Async("asyncServiceExecutor")
     @Scheduled(cron = "0 0 12,23 * * ?")
     public void SyncEmpStationDataScheduled(){
+        if (!syncEnabled) {
+            // 可以打印日志以供调试
+            System.out.println("定时任务 SyncDataScheduled 已禁用");
+            return;
+        }
         SyncStation("");
     }
 
