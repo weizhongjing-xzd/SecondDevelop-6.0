@@ -31,6 +31,24 @@ public class GetPhIdHelper {
     }
 
     /**
+     * 根据参数查询phid
+     *
+     * @param tname     表名
+     * @param codeName  字段名
+     * @param codeValue 值
+     * @return
+     */
+    public String GetPhIdByCode(String tname, String codeName, String codeValue, String filter) {
+        String r = "";
+        String sql = "select phid from " + tname + " where " + codeName + "='" + codeValue + "' and " + filter;
+        List<String> list = jdbcTemplate.queryForList(sql, String.class);
+        if (list.size() > 0) {
+            r = list.get(0);
+        }
+        return r;
+    }
+
+    /**
      * 根据参数查询明细表的phid
      *
      * @param tname     表名

@@ -1,44 +1,57 @@
 package com.newgrand.service.impl;
 
+import cn.hutool.http.HttpRequest;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.newgrand.domain.dto.ContractCorrespondModel;
 import com.newgrand.domain.dto.SalesContractChangeModel;
 import com.newgrand.domain.dto.SalesContractModel;
 import com.newgrand.domain.dto.SaveTheRefundRequestFormModel;
 import com.newgrand.domain.model.Fg3Enterprise;
 import com.newgrand.domain.model.I8ReturnModel;
+import com.newgrand.domain.po.FgOrglist;
 import com.newgrand.domain.po.PFormHTGX;
 import com.newgrand.domain.po.Pcm3CntM;
 import com.newgrand.domain.po.ProjectTable;
 import com.newgrand.mapper.Fg3EnterpriseMapper;
+import com.newgrand.mapper.FgOrglistMapper;
+import com.newgrand.mapper.ProjectTableMapper;
 import com.newgrand.service.ContractService;
+import com.newgrand.service.ReceiveService;
 import com.newgrand.service.mp.PFormHTGXService;
 import com.newgrand.service.mp.Pcm3CntChangeMService;
 import com.newgrand.service.mp.Pcm3CntMService;
 import com.newgrand.service.mp.ProjectTableService;
+import com.newgrand.utils.StringUtils;
+import com.newgrand.utils.TimeUtils;
 import com.newgrand.utils.fujiaCRM.FujiaUtil;
-import com.newgrand.utils.i8util.I8Converter;
-import com.newgrand.utils.i8util.I8Request;
-import com.newgrand.utils.i8util.I8ResultUtil;
+import com.newgrand.utils.i8util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.NameValuePair;
 import org.apache.http.message.BasicNameValuePair;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class ContractServiceImpl implements ContractService {
+
+    @Autowired
+    private UipLog uipLog;
 
     @Value("${fujia.appId}")
     private String appId;
@@ -63,12 +76,22 @@ public class ContractServiceImpl implements ContractService {
     private final PFormHTGXService pFormHTGXService;
     private final I8Request i8Request;
     private final Fg3EnterpriseMapper fg3EnterpriseMapper;
+    final JdbcTemplate jdbcTemplate;
+    final FgOrglistMapper fgOrglistMapper;
+    final ProjectTableMapper projectTableMapper;
+    final EntityConverter entityConverter;
+    final GetPhIdHelper getPhIdHelper;
+
+    //同步项目信息
+    private static final String dmMain = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"PcNo\":\"cs01\",\"ProjectName\":\"测试\",\"Ab\":\"\",\"PhIdType\":\"869210512000001\",\"Stat\":\"sts\",\"StartDate\":\"\",\"EndDate\":\"\",\"FactStartDt\":\"\",\"FactEndDt\":\"\",\"LimitTime\":0,\"FactTime\":0,\"RecordManager\":\"\",\"ProjectManager\":\"\",\"DutyOfficer\":\"\",\"ApproxContractFc\":0,\"CatPhId\":\"614210413000001\",\"Descript\":\"\",\"PhIdScheme\":\"602210414000001\",\"NgRecordVer\":\"\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"NGWriteSource\":\"\",\"Pc\":\"\",\"Szfx\":\"1\",\"RiskFlag\":\"\",\"user_cbfs\":\"\",\"ManageMode\":\"\",\"user_record_manager\":\"\",\"PhIdFiOcode\":\"614210413000001\",\"ProjectOrg\":\"\",\"PhIdCompany\":\"\",\"PhIdSgOrg\":\"\",\"user_supervision_comp\":\"\",\"user_design_comp\":\"\",\"VirtualFlg\":\"4\",\"GroupShare\":\"0\",\"PhidBuildType\":\"\",\"user_cnt_dept\":\"\",\"ChkFlg\":\"1\",\"PhIdApp\":\"\",\"WfFlg\":\"0\",\"DaFlg\":\"0\",\"BillFlg\":\"1\",\"PhIdOri\":0,\"PhId\":\"0\",\"IsSynchronous\":0,\"Guid\":\"\",\"ImpInfo\":\"\",\"PhidSourceMId\":\"\",\"ItemResource\":\"\",\"Py\":\"CS\",\"PointId\":\"\",\"Creator\":\"\",\"PhIdMultiCompany\":\"\",\"CatDept\":\"\",\"user_ncc_update_time\":\"\",\"user_ncc_status\":\"\",\"user_ncc_id\":\"\",\"user_yy_id\":\"\",\"user_hyxz\":\"\",\"ManagerTel\":\"\",\"user_c_text1\":\"\",\"user_c_text2\":\"\",\"user_c_text3\":\"\",\"RecordName\":\"测试\",\"ShareOrg\":\"\",\"PhidTask\":\"\",\"AsrFlg\":\"0\",\"OrgByProject\":\"0\",\"CountryId\":\"1\",\"ProvinceId\":\"\",\"CityId\":\"\",\"RegionId\":\"\",\"ProjectAddress\":\"\",\"ProjectParentId\":\"\",\"CntAmtFc\":0,\"GSituation\":\"\",\"Longitude\":0,\"Latitude\":0,\"JobTax\":\"\",\"JobPhone\":\"\",\"BuildingArea\":0,\"Msunit\":\"360210603000002\",\"user_floors\":\"\",\"user_height\":\"\",\"IsQuality\":\"\",\"IsSafety\":\"\",\"CntNo\":\"\",\"ContractType\":\"\",\"ContractorDate\":\"\",\"CurrType\":\"1\",\"ExchRate\":1,\"CntAmt\":0,\"IsClass\":\"\",\"PcClass\":\"\",\"BuildIsclass\":\"\",\"BuildClass\":\"\",\"ConRecorde\":\"\",\"WorkRecorde\":\"\",\"Deadline\":\"\",\"ManageArea\":\"\",\"user_ds\":\"\",\"user_dxs\":\"\",\"user_road_grade\":\"\",\"user_way_nums\":\"\",\"user_design_speed\":\"\",\"user_road_length\":\"\",\"CntBoqModel\":\"2\",\"BoqCtrlQuota\":\"2\",\"Boqtores\":\"0\",\"LbProjseries\":\"\",\"Tbmodel\":\"\",\"IsPcCostkz\":\"1\",\"PhidYsfl\":\"\",\"user_hs_dept\":\"\",\"user_hs_emp\":\"\",\"user_zbglfl\":\"\",\"user_qyglfl\":\"\",\"user_partner\":\"\",\"user_partner_comp\":\"\",\"user_partner_tel\":\"\",\"user_partner_id\":\"\",\"IsToPn\":0,\"UseDefaultPrc\":\"0\",\"RoleControl\":\"0\",\"ShowLeave\":\"0\",\"key\":\"0\"}}}";
+
     /**
      * 以下为销售合同信息需要的formData
      */
     private static final String salesContractMstformDataStr = "{\"form\":{\"key\":\"PhId\",\"newRow\":{\"BillNo\":\"test25022201\",\"Title\":\"测试合同25022201\",\"BillDt\":\"2025-05-22\",\"CntType\":\"315211117000001\",\"PhidPc\":\"823000000000019\",\"Stat\":\"new\",\"PhidRecComp\":\"823000000000001\",\"InvoiceCmp\":\"614210413000001\",\"SignDt\":\"\",\"PhidSenComp\":\"614210413000001\",\"InvoiceSen\":\"823000000000001\",\"CntOrgSumVatFc\":\"\",\"CntSumVatFc\":24.98,\"ChSumAmtVatFc\":\"\",\"PayName\":\"\",\"user_ori_vat_amt_fc\":\"\",\"SenEmp\":\"\",\"user_changed_vat_amt_fc\":\"\",\"PhidSenEmp\":\"\",\"user_plan_start_date\":\"\",\"user_plan_end_date\":\"\",\"user_plan_gq\":\"\",\"PhidSchComp\":\"614210413000001\",\"PhidOcode\":\"614210413000001\",\"PhidDept\":\"\",\"PhidPm\":\"0\",\"StartDt\":\"\",\"EndDt\":\"\",\"BRPcNo\":\"XE240030\",\"Remarks\":\"\",\"user_old_start_date\":\"\",\"CntSumVat\":24.98,\"PhidCm\":\"\",\"BillType\":\"1\",\"InvType\":\"\",\"PrintCount\":\"\",\"ListFilterVal\":\"\",\"QueryField1Val\":\"\",\"QueryField2Val\":\"\",\"UIMultiConfigID\":\"\",\"Py\":\"CSHT25022201\",\"PhId\":\"\",\"ChkFlg\":\"0\",\"PhidChkPsn\":\"\",\"DaFlg\":\"\",\"WfFlg\":\"\",\"NgRecordVer\":\"\",\"NGWriteSource\":\"\",\"PhidSchemeId\":\"645210414000003\",\"ImpInfo\":\"\",\"CntSum\":\"22.92\",\"PhidCheckupId\":\"\",\"PhidXyId\":\"\",\"ItemResource\":\"\",\"PhidKg\":\"\",\"CntTemplate\":\"\",\"PhIdEntOrgId1\":\"\",\"PhIdEntOrgId2\":\"614210413000001\",\"PointId\":\"\",\"CntOrgSumVat\":\"\",\"ChSumAmtVat\":\"\",\"Creator\":\"315211029000006\",\"NgInsertDt\":\"2025-05-22 09:50:28\",\"user_po_orderno\":\"\",\"user_old_end_date\":\"\",\"user_old_gq\":\"0\",\"user_dept\":\"\",\"user_ext_contact\":\"\",\"user_ext_phone\":\"\",\"user_amt_exc_tax\":22.92,\"user_partyc_unit\":\"\",\"user_seal_type\":\"\",\"user_manage_mode\":\"\",\"user_record_manager\":\"0\",\"ChineseAmtVatFc\":\"贰拾肆元玖角捌分\",\"CntSumFc\":22.92,\"PhidGfiOcode\":\"614210413000001\",\"user_cnt_cb_dept\":\"\",\"user_biddind_sit\":\"\",\"user_is_bm\":\"\",\"user_text1\":\"\",\"user_text2\":\"\",\"user_text3\":\"\",\"user_text4\":\"\",\"user_text5\":\"\",\"user_cntno_tx\":\"\",\"user_cntname_tx\":\"\",\"user_cntamt_tx\":\"\",\"user_yqdje_tx\":\"\",\"user_cntwcl_tx\":\"\",\"user_ywlx_tx\":\"\",\"user_jcqf_htlx\":\"\",\"user_c_pctype\":\"\",\"PhidYsfl\":\"11\",\"CurrType\":\"1\",\"PhidThdCmp\":\"\",\"ThdEmp\":\"\",\"ExchRate\":1,\"Zfbl\":1,\"PhidSeater\":\"\",\"PhidParentId\":\"\",\"PhidPe\":\"\",\"CsenEmp\":\"\",\"PhidWbs\":\"\",\"StampsControl\":\"\",\"PhidStampsitem\":\"\",\"RecordStat\":\"0\",\"RecordDt\":\"\",\"Iscb\":\"0\",\"PhidTask\":\"\",\"user_is_seal\":\"\",\"AsrFlg\":\"0\",\"NeedRecord\":\"0\",\"IsFixPriceCon\":\"0\",\"IsAmtCon\":\"0\",\"ToSeat\":\"0\",\"StampsFlg\":\"0\",\"IsCntChild\":\"0\",\"IsPayFix\":\"0\",\"key\":\"\"}}}";
     private static final String salesContractCntdgridDataStr = "[{\"row\":{\"PhId\":\"\",\"Lineid\":1,\"PPhId\":\"\",\"ItemNo\":\"1\",\"ItemName\":\"测试合同清单1\",\"PhidBoq\":\"\",\"PhidBoq_EXName\":\"\",\"PhidBoqD\":\"\",\"PhidActid\":\"\",\"PhidActid_EXName\":\"\",\"Spec\":\"\",\"Unit\":\"360210603000011\",\"Unit_EXName\":\"元\",\"PhidItemId\":\"\",\"PhidItemId_EXName\":\"\",\"Qty\":0.917,\"Prc\":12,\"PrcVat\":13.08,\"PrcFc\":12,\"PrcVatFc\":13.08,\"Amt\":11,\"AmtVat\":11.99,\"AmtFc\":11,\"AmtVatFc\":11.99,\"TaxRate\":0.09,\"TaxAmt\":0.99,\"TimeType\":\"\",\"PhidWbs\":\"\",\"PhidWbs_EXName\":\"\",\"PhidCbs\":\"\",\"PhidCbs_EXName\":\"\",\"PhidProjType\":\"\",\"PhidProjType_EXName\":\"\",\"Character\":\"\",\"Demand\":\"\",\"PhidZbCnt\":\"\",\"PhidZbCnt_EXName\":\"\",\"FzQty\":0,\"QtyOri\":0,\"PrcOri\":0,\"PrcOriVat\":0,\"PrcOriFc\":0,\"PrcOriVatFc\":0,\"OriAmtFc\":0,\"OriAmtVatFc\":0,\"OriAmt\":0,\"OriAmtVat\":0,\"PhidSourceMId\":\"\",\"PhidSourceId\":\"\",\"ItemResource\":\"freeadd\",\"Remarks\":\"\",\"NgRecordVer\":0,\"NGWriteSource\":0,\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"LevelId\":\"0\",\"PhidFbfw\":\"\",\"PhidFbfw_EXName\":\"\",\"PhidPc\":\"823000000000019\",\"OperFlg\":\"cnt\",\"PhidCntChg\":\"\",\"ImpInfo\":\"\",\"RestQty\":0,\"RestAmtVat\":0,\"RestAmtVatFc\":0,\"RestAmt\":0,\"RestAmtFc\":0,\"ControlQty\":0,\"ControlAmtVat\":0,\"ControlAmtVatFc\":0,\"ControlAmt\":0,\"ControlAmtFc\":0,\"AuxItems1\":\"\",\"AuxItems3\":\"\",\"AuxItems2\":\"\",\"PhidItemdata\":\"\",\"PhidResBs\":\"\",\"ResPropertys\":\"\",\"CurrType\":\"1\",\"ExchRate\":1,\"Days\":0,\"PhidPc_EXName\":\"上海奥莱德机房改造项目(XE240030)\",\"PhidAssetType\":\"\",\"PhidYsfl\":\"\",\"PhidAssetType_EXName\":\"\",\"MustInputCol\":\"\",\"jcqd\":\"\",\"PhidAsset\":\"\",\"IsFarmProduce\":0,\"VendorPrc\":\"\",\"MonthPrcFc\":0,\"MonthPrcVatFc\":0,\"MonthPrc\":0,\"MonthPrcVat\":0,\"OriMonthPrcFc\":0,\"OriMonthPrcVatFc\":0,\"OriMonthPrc\":0,\"OriMonthPrcVat\":0,\"CompStartDt\":0,\"OriCompStartDt\":0,\"Months\":0,\"OriMonths\":0,\"OriMonthsAmt\":0,\"OriMonthsAmtVat\":0,\"OriMonthsAmtFc\":0,\"OriMonthsAmtVatFc\":0,\"MonthsAmt\":0,\"MonthsAmtVat\":0,\"MonthsAmtFc\":0,\"MonthsAmtVatFc\":0,\"MonthsTaxAmt\":0,\"MonthsTaxAmtFc\":0,\"OriMonthsTaxAmtFc\":0,\"OriMonthsTaxAmt\":0,\"ChangePaydDiffAmtVatFc\":0,\"ChangePaydDiffAmtVat\":0,\"ChangePaydDiffAmt\":0,\"ChangePaydDiffAmtFc\":0,\"PhidNonmsunit\":\"\",\"OutSource\":\"\",\"OutSourceId\":\"\",\"OutSourceCode\":\"\",\"ResMasterData\":\"\",\"ItemDataNo\":\"\",\"BoqCode\":\"\",\"NonMsunit\":\"\",\"Area\":0,\"UmConvAm\":0,\"Weight\":\"\",\"Vol\":\"\",\"CBSAmt\":0,\"CBSAmtVat\":0,\"CBSBalance\":0,\"CBSQty\":0,\"CBSRestQty\":0,\"CBSCntSumAmt\":0,\"CBSBalanceVat\":0,\"CBSCntTypeBalance\":0,\"IMPSourceTbl\":\"\",\"ListModelNo\":\"\",\"BoqLevelName\":\"\",\"ResOtherName\":\"\",\"ResDescript\":\"\",\"CurrType_Name\":\"人民币\",\"ResourceName\":\"\",\"PhidFeeType\":\"\",\"PhidFeeType_EXName\":\"\",\"MBillType\":\"\",\"Cglx\":\"\",\"AssetProp\":\"\",\"AssetCode\":\"\",\"AssetName\":\"\",\"XYCntAmt\":0,\"TotalSumUnVat\":0,\"SumTaxrate\":0,\"RefQty\":0,\"RefAmtVatFc\":0,\"PlanPrc\":0,\"PhidResBs_EXCode\":\"\",\"PhidResBs_EXName\":\"\",\"user_lwgys_tx_name\":\"\",\"user_lwgys_tx\":\"\",\"key\":null}}]";
 
+    private static final String cntitemparamgridStr = "[{\"row\":{\"PhId\":\"\",\"PhidCnt\":\"\",\"PhidChg\":\"\",\"PhidRelItem\":\"\",\"PhidItem\":\"\",\"PhidItem_EXName\":\"\",\"PhidItemNew\":\"\",\"Name\":\"\",\"NameNew\":\"\",\"Content\":\"\",\"ContentNew\":\"\",\"OperFlg\":\"\",\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"user_bh\":\"1\",\"user_sktj\":\"2\",\"user_yjwcsj\":\"\",\"user_xskje\":0,\"user_skbl\":\"\",\"key\":null}}]";
     /**
      * 以下为销售合同变更需要的formData
      */
@@ -89,10 +112,51 @@ public class ContractServiceImpl implements ContractService {
 
     @Override
     public I8ReturnModel saveSalesContract(SalesContractModel data) {
-        log.info("调用销售合同信息时的传入参数: {}", JSONObject.toJSONString(data));
+        uipLog.info("saveSalesContract","调用销售合同信息时的传入参数",JSONObject.toJSONString(data));
         try {
+
+            // 先生成项目信息
+            HashMap<String, Object> projInfo = new HashMap<>();
+            List<Map<String, Object>> list = jdbcTemplate.queryForList("select * from project_table where bill_flg=1 and pc_no = ? ", data.getBillNo());
+            String phidOcode = "614210413000001";
+            if (list.isEmpty()) {//新增
+                projInfo.put("BillNo", data.getBillNo());
+                projInfo.put("PcNo", data.getBillNo());
+                projInfo.put("ProjectName", data.getBillName());
+                projInfo.put("PhidCountry", "1");
+                projInfo.put("PhidOcode", phidOcode);
+                projInfo.put("PhIdType", "869210512000001");
+//                mapInfo.put("BillDt", StringUtils.isNotEmpty(projectDTO.getBillDt()) ? projectDTO.getBillDt() : TimeUtils.getDateStr("yyyy-MM-dd"));
+                projInfo.put("user_ywbk", data.getUserCrmYwbk());
+                projInfo.put("user_from", "CRM");
+
+                List<NameValuePair> projParameters = new ArrayList<>();
+                projParameters.add(new BasicNameValuePair("dmMain", entityConverter.SetFieldForm(dmMain, projInfo)));
+                projParameters.add(new BasicNameValuePair("dmCorrect", "{\"table\":{\"key\":\"PhId\",\"newRow\":[{\"row\":{\"PhId\":\"\",\"Code\":\"01\",\"Pc\":\"\",\"TypeCode\":1,\"IsYsbreak\":\"\",\"NgRecordVer\":\"\",\"PcId\":\"\",\"PhidBsYs\":\"315211101000001\",\"PhidBsYs_EXName\":\"标前预算\",\"PhidBsYs_EXName_Flag\":\"\",\"key\":null}},{\"row\":{\"PhId\":\"\",\"Code\":\"02\",\"Pc\":\"\",\"TypeCode\":2,\"IsYsbreak\":\"\",\"NgRecordVer\":\"\",\"PcId\":\"\",\"PhidBsYs\":\"11\",\"PhidBsYs_EXName\":\"中标预算\",\"PhidBsYs_EXName_Flag\":\"1\",\"key\":null}},{\"row\":{\"PhId\":\"\",\"Code\":\"06\",\"Pc\":\"\",\"TypeCode\":3,\"IsYsbreak\":\"\",\"NgRecordVer\":\"\",\"PcId\":\"\",\"PhidBsYs\":\"101\",\"PhidBsYs_EXName\":\"施工图预算\",\"PhidBsYs_EXName_Flag\":\"1\",\"key\":null}},{\"row\":{\"PhId\":\"\",\"Code\":\"04\",\"Pc\":\"\",\"TypeCode\":4,\"IsYsbreak\":\"\",\"NgRecordVer\":\"\",\"PcId\":\"\",\"PhidBsYs\":\"14\",\"PhidBsYs_EXName\":\"目标成本\",\"PhidBsYs_EXName_Flag\":\"1\",\"key\":null}}]},\"isChanged\":true}"));
+                projParameters.add(new BasicNameValuePair("dmEmployee", "{\"table\":{\"key\":\"PhId\"}}"));
+                projParameters.add(new BasicNameValuePair("bustype", "ProjectTable"));
+                projParameters.add(new BasicNameValuePair("dmPcmap", "{\"table\":{\"key\":\"PhId\"}}"));
+                projParameters.add(new BasicNameValuePair("project_table_i8cinneracc", "{\"tablename\":\"project_table_i8cinneracc\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+                projParameters.add(new BasicNameValuePair("project_table_cjcomp", "{\"table\":{\"key\":\"PhId\"}}"));
+                I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/PMS/PC/ProjectTable/save", projParameters);
+                uipLog.info("project_table", "CRM传入合同保存项目信息", "参数：" + projParameters, "i8返回：" + i8ReturnModel);
+                if(!i8ReturnModel.getIsOk()){
+                    uipLog.error("saveSalesContract", "CRM传入合同保存项目信息失败", "参数：" + projParameters, "i8返回：" + i8ReturnModel);
+                }
+            } else {//更新
+                LambdaUpdateWrapper<ProjectTable> projectWrapper = new LambdaUpdateWrapper<>();
+                projectWrapper.eq(ProjectTable::getPc_no, data.getBillNo())
+                        .eq(ProjectTable::getBill_flg,"1")
+                        .set(ProjectTable::getProject_name, data.getBillName())
+                        .set(ProjectTable::getUser_ywbk, data.getUserCrmYwbk())
+                        .set(ProjectTable::getNg_update_dt, TimeUtils.getDateStr("yyyy-MM-dd"));
+                projectTableMapper.update(null, projectWrapper);
+                uipLog.info("saveSalesContract", "CRM传入合同更新项目信息成功","更新项目编号：" +data.getBillNo());
+            }
+
+
             LambdaQueryWrapper<ProjectTable> queryProjectWrapper = new LambdaQueryWrapper<>();
-            queryProjectWrapper.eq(ProjectTable::getPcNo, data.getPcNo());
+            queryProjectWrapper.eq(ProjectTable::getPc_no, data.getBillNo());
             List<ProjectTable> projectTableList = projectTableService.list(queryProjectWrapper);
             if (projectTableList.isEmpty()) {
                 throw new RuntimeException("匹配项目信息失败");
@@ -103,6 +167,7 @@ public class ContractServiceImpl implements ContractService {
             queryPcmMWrapper.eq(Pcm3CntM::getBillNo, data.getBillNo());
             List<Pcm3CntM> pcm3CntMList = pcm3CntMService.list(queryPcmMWrapper);
             if (pcm3CntMList.isEmpty()) {
+                uipLog.info("saveSalesContract","新增销售合同信息",JSONObject.toJSONString(data));
                 //新增逻辑
                 List<NameValuePair> urlParameters = new ArrayList<>();
                 HashMap<String, Object> mapInfo = new HashMap<>();
@@ -122,37 +187,56 @@ public class ContractServiceImpl implements ContractService {
                 mapInfo.put("user_crm_ywbk", data.getUserCrmYwbk());
                 String salesContractMstformData = I8Converter.SetField(salesContractMstformDataStr, mapInfo);
 
-                List<SalesContractModel.DetailList> salesContractDetails = data.getSalesContractDetails();
-                int lineId = 1;
-                if (salesContractDetails.isEmpty()) {
-                    throw new RuntimeException("合同清单明细不能为空");
+                String salesContractCntdgridData = "{ \"table\": { \"key\": \"PhId\" } }";
+                if (null != data.getSalesContractDetails()) {
+                    List<SalesContractModel.DetailList> salesContractDetails = data.getSalesContractDetails();
+                    int lineId = 1;
+                    ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
+                    for (SalesContractModel.DetailList salesContractDetail : salesContractDetails) {
+                        HashMap<String, Object> detailInfo = new HashMap<>();
+                        detailInfo.put("Lineid", lineId);
+                        detailInfo.put("ItemNo", salesContractDetail.getItemNo());
+                        detailInfo.put("ItemName", salesContractDetail.getItemName());
+                        detailInfo.put("Qty", salesContractDetail.getQty());
+                        detailInfo.put("Prc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcVat", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcFc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcVatFc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("Amt", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtVat", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtFc", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtVatFc", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("TaxRate", salesContractDetail.getTaxrate());
+                        detailInfo.put("PhidPc", projectTable.getPhid());
+                        detailInfoList.add(detailInfo);
+                        lineId++;
+                    }
+                    salesContractCntdgridData = I8Converter.SetTableRow(salesContractCntdgridDataStr, detailInfoList);
                 }
-                ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
-                for (SalesContractModel.DetailList salesContractDetail : salesContractDetails) {
-                    HashMap<String, Object> detailInfo = new HashMap<>();
-                    detailInfo.put("Lineid", lineId);
-                    detailInfo.put("ItemNo", salesContractDetail.getItemNo());
-                    detailInfo.put("ItemName", salesContractDetail.getItemName());
-                    detailInfo.put("Qty", salesContractDetail.getQty());
-                    detailInfo.put("Prc", salesContractDetail.getPrcVatFc());
-                    detailInfo.put("PrcVat", salesContractDetail.getPrcVatFc());
-                    detailInfo.put("PrcFc", salesContractDetail.getPrcVatFc());
-                    detailInfo.put("PrcVatFc", salesContractDetail.getPrcVatFc());
-                    detailInfo.put("Amt", salesContractDetail.getAmtVatFc());
-                    detailInfo.put("AmtVat", salesContractDetail.getAmtVatFc());
-                    detailInfo.put("AmtFc", salesContractDetail.getAmtVatFc());
-                    detailInfo.put("AmtVatFc", salesContractDetail.getAmtVatFc());
-                    detailInfo.put("TaxRate", salesContractDetail.getTaxrate());
-                    detailInfo.put("PhidPc", projectTable.getPhid());
-                    detailInfoList.add(detailInfo);
-                    lineId++;
-                }
-                String salesContractCntdgridData = I8Converter.SetTableRow(salesContractCntdgridDataStr, detailInfoList);
+                String recPlanCntdgridData = "{ \"table\": { \"key\": \"PhId\" } }";
+                if (null != data.getRecPlanDetails()) {
+                    List<SalesContractModel.RecPlanList> recPlanDetails = data.getRecPlanDetails();
+                    int recPlanLineId = 1;
+                    ArrayList<HashMap<String, Object>> recPlanList = new ArrayList<>();
+                    for (SalesContractModel.RecPlanList recPlan :recPlanDetails) {
+                        HashMap<String, Object> recPlanInfo = new HashMap<>();
+                        recPlanInfo.put("Lineid", recPlanLineId);
+                        recPlanInfo.put("user_yjwcsj", recPlan.getUserYjwcsj());
+                        recPlanInfo.put("user_bh", recPlan.getUserBh());
+                        recPlanInfo.put("user_sktj", recPlan.getUserSktj());
+                        recPlanInfo.put("user_skbl", recPlan.getUserSkbl());
+                        recPlanInfo.put("user_xskje", recPlan.getUserXskje());
 
+                        recPlanList.add(recPlanInfo);
+                        recPlanLineId++;
+                    }
+                    recPlanCntdgridData = I8Converter.SetTableRow(cntitemparamgridStr, recPlanList);
+                }
+                uipLog.info("saveSalesContract","新增销售合同信息","2");
                 urlParameters.add(new BasicNameValuePair("mstformData", salesContractMstformData));
                 urlParameters.add(new BasicNameValuePair("cntdgridData", salesContractCntdgridData));
                 urlParameters.add(new BasicNameValuePair("cntLeveData", "{\"table\":{\"key\":\"PhId\"}}"));
-                urlParameters.add(new BasicNameValuePair("cntitemparamgridData", "{ \"table\": { \"key\": \"PhId\" } }"));
+                urlParameters.add(new BasicNameValuePair("cntitemparamgridData", recPlanCntdgridData));
                 urlParameters.add(new BasicNameValuePair("cntdescparamgridData", "{ \"table\": { \"key\": \"PhId\" } }"));
                 urlParameters.add(new BasicNameValuePair("cntptypeparamgridData", "{\"table\":{\"key\":\"PhId\",\"newRow\":[{\"row\":{\"PhId\":\"\",\"PhidCnt\":\"\",\"PhidChg\":\"\",\"PhidRelItem\":\"\",\"PhidItem\":\"\",\"PhidItemNew\":\"234210414000001\",\"Name\":\"\",\"NameNew\":\"预收款\",\"PayPropty\":\"\",\"PayProptyNew\":\"1\",\"OperFlg\":\"\",\"PayPercent\":0,\"PayPercentNew\":0,\"Remarks\":\"\",\"CurrType\":\"1\",\"CurrType_EXName\":\"人民币\",\"ExchRate\":1,\"BalPercent\":0,\"BalPercentNew\":0,\"BalAmtFc\":0,\"BalAmtFcNew\":0,\"BalAmtNew\":0,\"BalAmt\":0,\"NgRecordVer\":0,\"NGWriteSource\":0,\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"PayBaseType\":\"\",\"PayBaseTypeNew\":\"1\",\"PayType\":\"0\",\"key\":null}}]},\"isChanged\":true}"));
                 urlParameters.add(new BasicNameValuePair("cntcollectgridData", "{ \"table\": { \"key\": \"PhId\" } }"));
@@ -168,7 +252,7 @@ public class ContractServiceImpl implements ContractService {
                 urlParameters.add(new BasicNameValuePair("pcm3_cnt_terms_form", "{\"form\":{\"key\":\"user_phid\",\"newRow\":{\"user_phid\":\"\",\"user_lybzj_form\":\"\",\"user_lybzj_rate\":0,\"user_lybzj_amt\":0,\"user_is_ysk\":\"\",\"user_ysk_rate\":0,\"user_ysk_amt\":0,\"user_zlbzj_form\":\"\",\"user_zlbzj_rate\":0,\"user_zlbzj_amt\":0,\"key\":\"\"}}}"));
                 urlParameters.add(new BasicNameValuePair("cnt_zbjreturn_terms", "{\"tablename\":\"cnt_zbjreturn_terms\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
                 urlParameters.add(new BasicNameValuePair("ng3_logid", "315211029000006"));
-                log.info("调用销售合同信息时的i8传参: {}", JSONObject.toJSONString(urlParameters));
+                uipLog.info("saveSalesContract","调用销售合同信息时的i8传参",JSONObject.toJSONString(urlParameters));
                 I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/PMS/PCM/CntM/save", urlParameters);
                 if (!i8ReturnModel.getIsOk()) {
                     return i8ReturnModel;
@@ -176,7 +260,114 @@ public class ContractServiceImpl implements ContractService {
                 return I8ResultUtil.success("销售合同新增成功");
             } else {
                 //更新逻辑
+                List<NameValuePair> queryParameters = new ArrayList<>();
+                String phid = pcm3CntMList.get(0).getPhid();
+                uipLog.info("saveSalesContract","销售合同修改:id",phid);
+                queryParameters.add(new BasicNameValuePair("id", phid));
+                I8ReturnModel cntFormRet = i8Request.sendPost("/PMS/PCM/CntM/GetCntMInfoFirst", queryParameters);
+
+                Object retString = cntFormRet.getData();
+                ObjectMapper objectMapper = new ObjectMapper();
+                JsonNode retTree = objectMapper.readTree(retString.toString());
+                JsonNode formStr = objectMapper.readTree(retTree.get("form").textValue());
+                JsonNode dataNode = formStr.get("Data");
+                String editFormStr = "{ \"form\": { \"key\": \"PhId\", \"modifiedRow\": " + dataNode.toString() + " } }";
+                System.out.println(editFormStr);
+                uipLog.info("saveSalesContract","销售合同修改editFormStr",editFormStr);
+
+
+                List<NameValuePair> urlParameters = new ArrayList<>();
+                HashMap<String, Object> mapInfo = new HashMap<>();
+                mapInfo.put("BillNo", data.getBillNo());
+                mapInfo.put("Title", data.getBillName());
+
+                LocalDate currentDate = LocalDate.now();
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+                String formattedDate = currentDate.format(formatter);
+                mapInfo.put("BillDt", formattedDate);
+
+                mapInfo.put("SignDt", data.getSignDt());
+                mapInfo.put("CntType", data.getCntType());
+                mapInfo.put("PhidPc", projectTable.getPhid());
+                mapInfo.put("PhidRecComp", data.getPhidReccomp());
+                mapInfo.put("user_crm_sfhaz", data.getUserCrmSfhaz());
+                mapInfo.put("user_crm_ywbk", data.getUserCrmYwbk());
+                mapInfo.put("key", phid);
+
+                String editContractMstformData = I8Converter.SetField(editFormStr, mapInfo);
+
+                uipLog.info("saveSalesContract","销售合同修改editContractMstformData",editContractMstformData);
+
+                String salesContractCntdgridData = "{ \"table\": { \"key\": \"PhId\" } }";
+                if (null != data.getSalesContractDetails()) {
+                    List<SalesContractModel.DetailList> salesContractDetails = data.getSalesContractDetails();
+                    int lineId = 1;
+                    ArrayList<HashMap<String, Object>> detailInfoList = new ArrayList<>();
+                    for (SalesContractModel.DetailList salesContractDetail : salesContractDetails) {
+                        HashMap<String, Object> detailInfo = new HashMap<>();
+                        detailInfo.put("Lineid", lineId);
+                        detailInfo.put("ItemNo", salesContractDetail.getItemNo());
+                        detailInfo.put("ItemName", salesContractDetail.getItemName());
+                        detailInfo.put("Qty", salesContractDetail.getQty());
+                        detailInfo.put("Prc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcVat", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcFc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("PrcVatFc", salesContractDetail.getPrcVatFc());
+                        detailInfo.put("Amt", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtVat", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtFc", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("AmtVatFc", salesContractDetail.getAmtVatFc());
+                        detailInfo.put("TaxRate", salesContractDetail.getTaxrate());
+                        detailInfo.put("PhidPc", projectTable.getPhid());
+                        detailInfoList.add(detailInfo);
+                        lineId++;
+                    }
+                    salesContractCntdgridData = I8Converter.SetTableRow(salesContractCntdgridDataStr, detailInfoList);
+                }
+                String recPlanCntdgridData = "{ \"table\": { \"key\": \"PhId\" } }";
+                if (null != data.getRecPlanDetails()) {
+                    List<SalesContractModel.RecPlanList> recPlanDetails = data.getRecPlanDetails();
+                    ArrayList<HashMap<String, Object>> recPlanList = new ArrayList<>();
+                    for (SalesContractModel.RecPlanList recPlan :recPlanDetails) {
+                        HashMap<String, Object> recPlanInfo = new HashMap<>();
+                        recPlanInfo.put("user_yjwcsj", recPlan.getUserYjwcsj());
+                        recPlanInfo.put("user_bh", recPlan.getUserBh());
+                        recPlanInfo.put("user_sktj", recPlan.getUserSktj());
+                        recPlanInfo.put("user_skbl", recPlan.getUserSkbl());
+                        recPlanInfo.put("user_xskje", recPlan.getUserXskje());
+
+                        recPlanList.add(recPlanInfo);
+                    }
+                    recPlanCntdgridData = I8Converter.SetTableRow(cntitemparamgridStr, recPlanList);
+                }
+                uipLog.info("saveSalesContract","销售合同修改","4");
+                urlParameters.add(new BasicNameValuePair("mstformData", editContractMstformData));
+                urlParameters.add(new BasicNameValuePair("cntdgridData", salesContractCntdgridData));
+                urlParameters.add(new BasicNameValuePair("cntLeveData", "{\"table\":{\"key\":\"PhId\"}}"));
+                urlParameters.add(new BasicNameValuePair("cntitemparamgridData", recPlanCntdgridData));
+                urlParameters.add(new BasicNameValuePair("cntdescparamgridData", "{ \"table\": { \"key\": \"PhId\" } }"));
+                urlParameters.add(new BasicNameValuePair("cntptypeparamgridData", "{\"table\":{\"key\":\"PhId\",\"newRow\":[{\"row\":{\"PhId\":\"\",\"PhidCnt\":\"\",\"PhidChg\":\"\",\"PhidRelItem\":\"\",\"PhidItem\":\"\",\"PhidItemNew\":\"234210414000001\",\"Name\":\"\",\"NameNew\":\"预收款\",\"PayPropty\":\"\",\"PayProptyNew\":\"1\",\"OperFlg\":\"\",\"PayPercent\":0,\"PayPercentNew\":0,\"Remarks\":\"\",\"CurrType\":\"1\",\"CurrType_EXName\":\"人民币\",\"ExchRate\":1,\"BalPercent\":0,\"BalPercentNew\":0,\"BalAmtFc\":0,\"BalAmtFcNew\":0,\"BalAmtNew\":0,\"BalAmt\":0,\"NgRecordVer\":0,\"NGWriteSource\":0,\"Creator\":\"\",\"Editor\":\"\",\"CurOrgId\":\"\",\"PayBaseType\":\"\",\"PayBaseTypeNew\":\"1\",\"PayType\":\"0\",\"key\":null}}]},\"isChanged\":true}"));
+                urlParameters.add(new BasicNameValuePair("cntcollectgridData", "{ \"table\": { \"key\": \"PhId\" } }"));
+                urlParameters.add(new BasicNameValuePair("cntmodel", "1"));
+                urlParameters.add(new BasicNameValuePair("bustype", "CON1"));
+                urlParameters.add(new BasicNameValuePair("saveGuid", "11104347-2252-4a5b-992f-111497206f5b9997"));
+                urlParameters.add(new BasicNameValuePair("imptaskid", ""));
+                urlParameters.add(new BasicNameValuePair("attachOutGuid", ""));
+                urlParameters.add(new BasicNameValuePair("isContinue", "false"));
+                urlParameters.add(new BasicNameValuePair("attchmentGuid", "0"));
+                urlParameters.add(new BasicNameValuePair("pcm3_cnt_m_paydetail", "{\"tablename\":\"pcm3_cnt_m_paydetail\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+                urlParameters.add(new BasicNameValuePair("pcm3_cnt_yy", "{\"tablename\":\"pcm3_cnt_yy\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+                urlParameters.add(new BasicNameValuePair("pcm3_cnt_terms_form", "{\"form\":{\"key\":\"user_phid\",\"newRow\":{\"user_phid\":\"\",\"user_lybzj_form\":\"\",\"user_lybzj_rate\":0,\"user_lybzj_amt\":0,\"user_is_ysk\":\"\",\"user_ysk_rate\":0,\"user_ysk_amt\":0,\"user_zlbzj_form\":\"\",\"user_zlbzj_rate\":0,\"user_zlbzj_amt\":0,\"key\":\"\"}}}"));
+                urlParameters.add(new BasicNameValuePair("cnt_zbjreturn_terms", "{\"tablename\":\"cnt_zbjreturn_terms\",\"data\":{\"table\":{\"key\":\"phid\"}}}"));
+                urlParameters.add(new BasicNameValuePair("ng3_logid", "315211029000006"));
+                uipLog.info("saveSalesContract","调用更新销售合同信息时的i8传参: {}", JSONObject.toJSONString(urlParameters));
+                I8ReturnModel i8ReturnModel = i8Request.PostFormSync("/PMS/PCM/CntM/save", urlParameters);
+                if (!i8ReturnModel.getIsOk()) {
+                    return i8ReturnModel;
+                }
+
                 return I8ResultUtil.success("销售合同更新成功");
+
             }
         } catch (Exception e) {
             return I8ResultUtil.error(e.getMessage());
@@ -188,7 +379,7 @@ public class ContractServiceImpl implements ContractService {
         log.info("调用销售合同变更时的传入参数: {}", JSONObject.toJSONString(data));
         try {
             LambdaQueryWrapper<ProjectTable> queryProjectWrapper = new LambdaQueryWrapper<>();
-            queryProjectWrapper.eq(ProjectTable::getPcNo, data.getPhidPc());
+            queryProjectWrapper.eq(ProjectTable::getPc_no, data.getPhidPc());
             List<ProjectTable> projectTableList = projectTableService.list(queryProjectWrapper);
             if (projectTableList.isEmpty()) {
                 throw new RuntimeException("匹配项目信息失败");
@@ -280,6 +471,7 @@ public class ContractServiceImpl implements ContractService {
             LambdaQueryWrapper<PFormHTGX> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(PFormHTGX::getU_id, data.getBillNo());
             List<PFormHTGX> list = pFormHTGXService.list(queryWrapper);
+            String compId =  getPhIdHelper.GetPhIdByCode("fg3_enterprise", "user_crm_id", data.getUKm());
             if (list.isEmpty()) {
                 //新增
                 List<NameValuePair> urlParameters = new ArrayList<>();
@@ -295,7 +487,7 @@ public class ContractServiceImpl implements ContractService {
                 mapInfo.put("u_hq", data.getUHq());
                 mapInfo.put("u_hth", data.getUHth());
                 mapInfo.put("u_jhfs", data.getUJhfs());
-                mapInfo.put("u_km", data.getUKm());
+                mapInfo.put("u_km", compId);
                 mapInfo.put("u_sfzfbjd", data.getUSfzfbjd());
                 mapInfo.put("u_sj", data.getUSj());
                 mapInfo.put("u_sjbjry", data.getUSjbjry());

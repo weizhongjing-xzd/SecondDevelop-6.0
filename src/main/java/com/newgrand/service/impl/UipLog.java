@@ -3,6 +3,8 @@ package com.newgrand.service.impl;
 import com.newgrand.domain.model.PFormSeconddevlogM;
 import com.newgrand.mapper.PFormSecondDevLogMapper;
 import com.newgrand.utils.uuid.GetNewPhidUtils;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -18,10 +20,10 @@ import java.util.Date;
  */
 @Async
 @Service
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
 public class UipLog {
 
-    @Autowired
-    private PFormSecondDevLogMapper logMapper;
+    final PFormSecondDevLogMapper logMapper;
 
     /*获得当前时间*/
     public static String getCurrentTime() {
@@ -30,7 +32,7 @@ public class UipLog {
         return dateString;
     }
 
-    @Async
+    @Async("asyncServiceExecutor")
     public void info(String u_tabname, String u_jkms, String message) {
         try {
             InsertLog("info", u_tabname, u_jkms, message);
@@ -39,24 +41,25 @@ public class UipLog {
         }
     }
 
-    @Async
-    public void debug(String u_tabname, String u_jkms, String message) {
+    @Async("asyncServiceExecutor")
+    public void info(String u_tabname, String u_jkms, String message, String message2) {
         try {
-            InsertLog("debug", u_tabname, u_jkms, message);
+            InsertLog("info", u_tabname, u_jkms, message, message2);
         } catch (Exception ex) {
-
+            System.out.println("日志异常:" + ex.getMessage());
         }
     }
 
-    @Async
-    public void warn(String u_tabname, String u_jkms, String message) {
+    @Async("asyncServiceExecutor")
+    public void info(String u_tabname, String u_jkms, String message, String message2, String message3) {
         try {
-            InsertLog("warn", u_tabname, u_jkms, message);
+            InsertLog("info", u_tabname, u_jkms, message, message2, message3);
         } catch (Exception ex) {
+            System.out.println("日志异常:" + ex.getMessage());
         }
     }
 
-    @Async
+    @Async("asyncServiceExecutor")
     public void error(String u_tabname, String u_jkms, String message) {
         try {
             InsertLog("error", u_tabname, u_jkms, message);
@@ -65,7 +68,24 @@ public class UipLog {
         }
     }
 
+    @Async("asyncServiceExecutor")
+    public void error(String u_tabname, String u_jkms, String message, String message2) {
+        try {
+            InsertLog("error", u_tabname, u_jkms, message, message2);
+        } catch (Exception ex) {
+            System.out.println("日志异常:" + ex.getMessage());
+        }
+    }
+
     private void InsertLog(String u_level, String u_tabname, String u_jkms, String message) throws InterruptedException {
+        InsertLog(u_level, u_tabname, u_jkms, message, null, null);
+    }
+
+    private void InsertLog(String u_level, String u_tabname, String u_jkms, String message, String message2) throws InterruptedException {
+        InsertLog(u_level, u_tabname, u_jkms, message, message2, null);
+    }
+
+    private void InsertLog(String u_level, String u_tabname, String u_jkms, String message, String message2, String message3) throws InterruptedException {
         String phid = GetNewPhidUtils.getPhid();
         Date nowTime = new Date();
         PFormSeconddevlogM build = PFormSeconddevlogM.builder()
@@ -79,7 +99,10 @@ public class UipLog {
                 .u_level(u_level)
                 .u_tabname(u_tabname)
                 .u_jkms(u_jkms)
-                .u_log1(message).build();
+                .u_log1(message)
+                .u_log2(message2)
+                .u_log3(message3)
+                .build();
 
         logMapper.insert(build);
     }

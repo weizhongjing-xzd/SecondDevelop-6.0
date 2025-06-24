@@ -13,7 +13,6 @@ import java.util.List;
 @Data
 public class SalesContractChangeModel {
 
-    @NotBlank(message = "合同变更编号不能为空")
     @JsonProperty("billNo")
     private String billNo;
 

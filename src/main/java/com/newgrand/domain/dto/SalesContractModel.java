@@ -21,7 +21,6 @@ public class SalesContractModel {
     @JsonProperty("billName")
     private String billName;
 
-    @NotBlank(message = "项目编号不能为空")
     @JsonProperty("pcNo")
     private String pcNo;
 
@@ -47,6 +46,9 @@ public class SalesContractModel {
 
     @JsonProperty("salesContractDetails")
     private List<DetailList> salesContractDetails;
+
+    @JsonProperty("recPlanDetails")
+    private List<RecPlanList> recPlanDetails;
 
     @Data
     public static class DetailList {
@@ -77,5 +79,24 @@ public class SalesContractModel {
         @NotBlank(message = "税率不能为空")
         @JsonProperty("taxrate")
         public String taxrate;
+    }
+
+    @Data
+    public static class RecPlanList {
+        @JsonProperty("userBh")
+        public String userBh;
+
+        @JsonProperty("userYjwcsj")
+        public String userYjwcsj;
+
+        @JsonProperty("userSktj")
+        public String userSktj;
+
+        @JsonProperty("userSkbl")
+        public String userSkbl;
+
+        @JsonProperty("userXskje")
+        public String userXskje;
+
     }
 }

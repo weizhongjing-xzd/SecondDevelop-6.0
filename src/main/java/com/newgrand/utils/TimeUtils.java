@@ -48,6 +48,15 @@ public class TimeUtils {
         return df1.format(str);
     }
 
+    public static Date strTodate(String str, String TIME_PATTERN){
+        try {
+            DateFormat df1 = new SimpleDateFormat(TIME_PATTERN);
+            return df1.parse(str);
+        } catch (ParseException e) {
+            return null;
+        }
+    }
+
     public static Date strPdate(String str) throws ParseException {
         DateFormat df1 = new SimpleDateFormat(TIME_PATTERN_1);
         return df1.parse(str);
