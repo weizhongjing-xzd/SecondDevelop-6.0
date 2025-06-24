@@ -92,10 +92,10 @@ public class ReceiveServiceImpl implements ReceiveService {
                 mapInfo.put("u_xmmc",pFormSjglModel.getPcName());
                 mapInfo.put("u_sjje",pFormSjglModel.getAmt());
                 mapInfo.put("u_xmjb",pFormSjglModel.getPcLevel());
-                String a = I8Converter.SetField(sjglMstformData, mapInfo);
+                String sjString = I8Converter.SetField(sjglMstformData, mapInfo);
                 urlParameters.add(new BasicNameValuePair("customColName", sjglColNames));
                 urlParameters.add(new BasicNameValuePair("otype", "add"));
-                urlParameters.add(new BasicNameValuePair("mstform", "{ \"table\": { \"key\": \"PhId\" } }"));
+                urlParameters.add(new BasicNameValuePair("mstform", sjString));
                 urlParameters.add(new BasicNameValuePair("customBusCode", "EFORM9000000033"));
                 urlParameters.add(new BasicNameValuePair("operateKey", ""));
                 urlParameters.add(new BasicNameValuePair("BillNoStatus", ""));

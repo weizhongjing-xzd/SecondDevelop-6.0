@@ -39,7 +39,7 @@ i8:
   ip: http://127.0.0.1
   #ip: http://172.16.0.197:9000
   #接口专用账号
-  user: 9998
+  user: sevdev
   #user: ss
   #接口专用账号密码
   pwd:
