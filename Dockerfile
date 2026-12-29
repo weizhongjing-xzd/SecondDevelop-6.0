@@ -1,7 +1,9 @@
-FROM java:8
+FROM docker.m.daocloud.io/library/openjdk:8u222-jdk
 VOLUME /tmp
 ADD target/master-0.0.1-SNAPSHOT.jar  master-0.0.1-SNAPSHOT.jar
+COPY src/main/resources/application-dev.yaml /app/application.yaml
 #设置时区
+EXPOSE 18082
 ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 ENV JAVA_OPTS="\

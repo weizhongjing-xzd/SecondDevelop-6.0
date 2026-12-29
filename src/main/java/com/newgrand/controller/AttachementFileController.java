@@ -49,4 +49,13 @@ public class AttachementFileController {
         List<WorkFlowModel> work = JSONObject.parseArray(body, WorkFlowModel.class);
         return;
     }
+
+    @GetMapping("/preview/{asr_code}/{asr_table}/{asr_attach_table}/{asr_filename}")
+    public String previewImage(HttpServletResponse httpServletResponse, @PathVariable("asr_code") String asr_code,
+                             @PathVariable("asr_table") String asr_table,
+                             @PathVariable("asr_attach_table") String asr_attach_table,
+                             @PathVariable("asr_filename") String asr_filename) throws Exception {
+//        String imageBytes = attachService.preview(httpServletResponse, asr_code, asr_table, asr_attach_table, asr_filename);
+        return null;
+    }
 }

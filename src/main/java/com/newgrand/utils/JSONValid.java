@@ -1,8 +1,10 @@
 package com.newgrand.utils;
 
+
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * @author ZhaoFengjie
@@ -11,14 +13,25 @@ import com.alibaba.fastjson.JSONObject;
  */
 public class JSONValid {
 
-    public static boolean isJSON2(String str) {
+//    public static boolean isJSON2(String str) {
+//        try {
+//            Object object = JacksonUtil.toJsonNode(str);
+//            if (object instanceof Json) {
+//                return true;
+//            }
+//            return object instanceof JSONArray;
+//        } catch (Exception ex) {
+//            return false;
+//        }
+//    }
+
+    public static boolean isJsonStrByGson(String str) {
         try {
-            Object object = JSON.parse(str);
-            if (object instanceof JSONObject) {
-                return true;
-            }
-            return object instanceof JSONArray;
-        } catch (Exception ex) {
+            ObjectMapper objectMapper = new ObjectMapper();
+            objectMapper.readTree(str);
+            return true;
+        } catch (Exception e) {
+            //字符串解析异常
             return false;
         }
     }

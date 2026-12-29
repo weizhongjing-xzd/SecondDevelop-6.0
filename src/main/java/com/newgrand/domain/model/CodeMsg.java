@@ -8,4 +8,5 @@ import lombok.Setter;
 public class CodeMsg {
     public String code;
     public String msg;
+    public String item;
 }

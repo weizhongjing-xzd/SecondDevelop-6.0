@@ -49,4 +49,5 @@ public class Fg3User implements Serializable {
 
     @TableField("mucpwd")
     private String mucpwd;
+
 }

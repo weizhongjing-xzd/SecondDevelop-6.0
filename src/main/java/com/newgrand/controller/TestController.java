@@ -1,16 +1,20 @@
 package com.newgrand.controller;
 
-import com.newgrand.mapper.UIPCommonMapper;
+import com.newgrand.service.AttachmentService;
+import com.newgrand.service.ReceiveService;
+import com.newgrand.utils.i8util.I8RequestNew;
+import lombok.RequiredArgsConstructor;
 import io.swagger.annotations.Api;
+
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+
+import java.io.IOException;
+
 
 /**
  * @Author: zhanglixin
@@ -20,31 +24,25 @@ import java.util.Map;
 @Slf4j
 @Api(tags = "测试接口")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/Test")
 public class TestController {
 
-    @Autowired
-    private UIPCommonMapper uipCommonMapper;
+    final AttachmentService attachmentService;
+    final ReceiveService receiveService;
+    final I8RequestNew i8RequestNew;
 
-    @RequestMapping(value = "/getData", method = RequestMethod.GET)
-    public @ResponseBody
-    Object GetData() throws Exception {
-        try {
+    @Value("${i8.url}")
+    private String i8Url;
 
-            return "接口返回成功";
-        } catch (Exception ex) {
-        }
-        return null;
+    @RequestMapping("/syncCustomer")
+    public void customer() throws IOException {
+        receiveService.getCustomer();
     }
 
-    @RequestMapping(value = "/getData2", method = RequestMethod.GET)
-    public @ResponseBody
-    Object GetData2() throws Exception {
-        try {
-            List<Map<String, Object>> listParent = uipCommonMapper.dynamicSql("select * from fg_orglist");
-            return listParent;
-        } catch (Exception ex) {
-        }
-        return null;
+    @RequestMapping("/syncSupply")
+    public void supply() throws IOException {
+        receiveService.getSupply();
     }
+
 }

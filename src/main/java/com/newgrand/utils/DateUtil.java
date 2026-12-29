@@ -1,8 +1,10 @@
 package com.newgrand.utils;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -12,6 +14,38 @@ import java.util.GregorianCalendar;
  * @date: 2021/9/2 13:41
  */
 public class DateUtil {
+
+    private static final DateTimeFormatter API_DATETIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final String API_DATETIME_PATTERN = "yyyy-MM-dd HH:mm:ss";
+
+    /**
+     * CGI/交工接口用日期时间：统一为 {@code yyyy-MM-dd HH:mm:ss}（不含 ISO 的 T）。
+     * MyBatis {@code Map} 中 datetime 常为 {@link LocalDateTime}，不能直接 {@link String#valueOf(Object)}。
+     */
+    public static String formatDateTimeForApi(Object value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof Date) {
+            return new SimpleDateFormat(API_DATETIME_PATTERN).format((Date) value);
+        }
+        if (value instanceof LocalDateTime) {
+            return ((LocalDateTime) value).format(API_DATETIME);
+        }
+        if (value instanceof LocalDate) {
+            return ((LocalDate) value).atStartOfDay().format(API_DATETIME);
+        }
+        String s = String.valueOf(value).trim();
+        if (s.isEmpty()) {
+            return "";
+        }
+        if (s.length() >= 19 && s.charAt(10) == 'T') {
+            return s.substring(0, 19).replace('T', ' ');
+        }
+        return s;
+    }
+
     /**
      * 获取今年
      *

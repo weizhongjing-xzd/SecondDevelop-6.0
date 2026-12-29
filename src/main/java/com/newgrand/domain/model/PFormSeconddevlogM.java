@@ -27,35 +27,13 @@ public class PFormSeconddevlogM implements Serializable {
     @TableField("bill_no")
     private String bill_no;
 
-    @TableField("is_wf")
-    private String is_wf;
-
-    @TableField("asr_flg")
-    private String asr_flg;
 
     @TableField("bill_dt")
     private Date bill_dt;
 
-    @TableField("fillpsn")
-    private String fillpsn;
+    @TableField("phid_org")
+    private String phid_org;
 
-    @TableField("ischeck")
-    private String ischeck;
-
-    @TableField("checkpsn")
-    private String checkpsn;
-
-    @TableField("check_dt")
-    private Date check_dt;
-
-    @TableField("pc")
-    private String pc;
-
-    @TableField("ocode")
-    private String ocode;
-
-    @TableField("title")
-    private String title;
 
     @TableField("da_flg")
     private String da_flg;
@@ -63,11 +41,6 @@ public class PFormSeconddevlogM implements Serializable {
     @TableField("code")
     private String code;
 
-    @TableField("creator")
-    private String creator;
-
-    @TableField("editor")
-    private String editor;
 
     @TableField("ng_insert_dt")
     private Date ng_insert_dt;
@@ -113,9 +86,6 @@ public class PFormSeconddevlogM implements Serializable {
 
     @TableField("imp_info")
     private String imp_info;
-
-    @TableField("phid_cycle")
-    private String phid_cycle;
 
     @TableField("printcount")
     private String printcount;

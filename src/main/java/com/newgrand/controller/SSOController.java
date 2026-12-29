@@ -2,18 +2,30 @@ package com.newgrand.controller;
 
 import cn.hutool.http.webservice.SoapClient;
 import com.alibaba.druid.util.StringUtils;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.exceptions.JWTDecodeException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.newgrand.domain.model.Fg3User;
+import com.newgrand.domain.model.FgOrglist;
+import com.newgrand.domain.model.HrEpmMain;
 import com.newgrand.domain.model.Secuser;
+import com.newgrand.mapper.Fg3OrglistMapper;
 import com.newgrand.mapper.Fg3UserMapper;
+import com.newgrand.mapper.HrEpmMainMapper;
 import com.newgrand.mapper.SecuserMapper;
-import com.newgrand.mapper.UIPCommonMapper;
 import com.newgrand.service.impl.UipLog;
+import com.newgrand.utils.security.I8DESUtil;
 import io.swagger.annotations.Api;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import org.apache.http.Header;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -22,19 +34,28 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.math.BigInteger;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static java.lang.System.out;
 
 /**
  * @Author: zhanglixin
@@ -44,6 +65,7 @@ import java.util.List;
 @Slf4j
 @Api(tags = "i8单点登录接口")
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/SSO")
 public class SSOController {
 
@@ -53,25 +75,78 @@ public class SSOController {
     @Value("${i8.databaseName}")
     private String databaseName;
 
+    @Value("${i8.database}")
+    private String database;
+
+    @Value("${i8.deskey}")
+    private String i8Deskey;
+
     @Value("${oa.url}")
     private String oaUrl;
 
-    @Value("${i6p.url}")
-    private String i6pUrl;
-
-    @Value("${i6p.esn}")
-    private String i6pEsn;
-
-    @Autowired
+    private SecuserMapper secuserMapper;
     private Fg3UserMapper fg3UserMapper;
 
-    @Autowired
-    private SecuserMapper secuserMapper;
-
-    @Autowired
-    private UIPCommonMapper uipCommonMapper;
-    @Autowired
+    private HrEpmMainMapper hrEpmMainMapper;
+    final JdbcTemplate jdbcTemplate;
+    final Fg3OrglistMapper fg3OrglistMapper;
     private UipLog uipLog;
+
+    @RequestMapping("/scanDevice")
+    public void scanDeviceAdd(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String id = request.getParameter("id");
+        String type = request.getParameter("type");
+        String url = "http://i8.etonechina.com/eton-h5/?id="+id;
+        response.sendRedirect(url);
+    }
+
+    @RequestMapping("/deviceRepairRecord")
+    public void deviceRepairRecord(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String id = request.getParameter("id");
+        String url = "http://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/6.3/React/?NGCorpId=760742&userid=002241&module=CUSTOMDNEW&platform=h5&requestType=CUSTOM&productVersion=6.3&routeType=&busType=EFORM9000000258&env=&enterpriseNo=760742&userName=002241&accountNo=0001&oType=view&id="+id;
+        response.sendRedirect(url);
+    }
+
+    @RequestMapping("/addDeviceDJ")
+    public void addDeviceDJ(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String id = request.getParameter("id");
+        String url = "http://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/6.3/React/?NGCorpId=760742&userid=002241&module=CUSTOMDNEW&platform=h5&requestType=CUSTOM&productVersion=6.3&routeType=&busType=sbdjb&env=&enterpriseNo=760742&userName=002241&accountNo=0001&oType=add&u_id="+id;
+        response.sendRedirect(url);
+    }
+
+    @RequestMapping("/addDeviceRepair")
+    public void addDeviceRepair(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String id = request.getParameter("id");
+        String url = "http://appserver.netcall.cc/EnterpriseInfoService/wechat/pages/6.3/React/?NGCorpId=760742&userid=002241&module=CUSTOMDNEW&platform=h5&requestType=CUSTOM&productVersion=6.3&routeType=&busType=EFORM9000000258&env=&enterpriseNo=760742&userName=002241&accountNo=0001&oType=add&u_id="+id;
+        response.sendRedirect(url);
+    }
+
+    @RequestMapping("/login")
+    public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        try {
+            com.alibaba.fastjson2.JSONObject ssoJO = new com.alibaba.fastjson2.JSONObject();
+            ssoJO.put("orgCode", "i8c_standard");
+            ssoJO.put("userCode", "ljh");
+            ssoJO.put("encodePwd", "1");
+            ssoJO.put("pwd", "c23cefa6e44f975bbcccd59501da06f9");
+            ssoJO.put("uCode", database);
+            ssoJO.put("clientLanguage", "zh-CN");
+            ssoJO.put("openAlone", "false");
+            ssoJO.put("openUrl", "");
+            ssoJO.put("schemeId", "");
+            ssoJO.put("createTime", "");
+            ssoJO.put("redirectHost", i8Url);
+            byte[] bytes = I8DESUtil.encryptDesToByte(ssoJO.toJSONString(), i8Deskey);
+            String param = new BigInteger(1, bytes).toString(16);
+            String url = i8Url + "/SUP/Login/ssoLogin?param=" + param;
+            response.sendRedirect(url);
+
+        } catch (Exception e) {
+            uipLog.info("login", "单点登录程序异常", e.getMessage());
+            response.setContentType("text/html;charset=UTF-8");
+            response.getWriter().write("<script>alert('" + e.getMessage() + "');</script>");
+        }
+    }
 
 
     @RequestMapping("/wfmsg")
@@ -107,133 +182,53 @@ public class SSOController {
         }
     }
 
-    @RequestMapping("/login")
-    public void Login(HttpServletRequest request, HttpServletResponse response) throws IOException {
+
+    @RequestMapping("/logino")
+    public void Logino(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String ticket = request.getParameter("ticket");
-        uipLog.info("login", "获取到的ticket:", ticket);
-        if (StringUtils.isEmpty(ticket)) {
-            response.sendRedirect(oaUrl);
-            return;
-        }
-        String logid = "";
-        CloseableHttpClient httpClient = HttpClientBuilder.create().build();
-        //创建 Get 请求
-        HttpGet httpGet = new HttpGet(oaUrl + "/seeyon/thirdpartyController.do?ticket=" + ticket);
-        //响应
-        CloseableHttpResponse resp = null;
         try {
-            //添加请求配置，设置响应时间等
-            RequestConfig requestConfig = RequestConfig.custom()
-                    .setSocketTimeout(2000) //服务器响应超时时间
-                    .setConnectionRequestTimeout(2000) //连接服务器超时时间
+
+            String userName = "kateryi";
+            String pwd = "Kater.yi0306";
+            String tokenUrl = "http://report.etonechina.com:8075/webroot/decision/login/cross/domain?validity=-1&fine_username=" + userName + "&fine_password=" + pwd;
+            String redirectUrl = "http://report.etonechina.com:8075/webroot/decision/login";
+            OkHttpClient client = new OkHttpClient().newBuilder()
                     .build();
-
-            //将配置信息添加到 httpGet 中
-            httpGet.setConfig(requestConfig);
-
-            //连接，获取网页
-            resp = httpClient.execute(httpGet);
-            logid = resp.getFirstHeader("LoginName").getValue();
-            uipLog.info("login", "获取到的logid1:", logid);
-
-            Header[] allHeaders = resp.getAllHeaders();
-            for (int i = 0; i < allHeaders.length; i++) {
-                String name = allHeaders[i].getName();
-                String value = allHeaders[i].getValue();
-                uipLog.info("login", "获取到的请求头信息:", name + ":" + value);
-                if ("LoginName".equals(name)) {
-                    logid = value;
-                    uipLog.info("login", "获取到的请求头信息:", "找到请求头");
+            Request redirectRequest = new Request.Builder()
+                    .url(tokenUrl)
+                    .addHeader("Content-Type", "application/json")
+                    .build();
+            try {
+                Response r = client.newCall(redirectRequest).execute();
+                String rawResponse = r.body().string();
+                Pattern pattern = Pattern.compile("^callback\\((.*)\\)$");
+                Matcher matcher = pattern.matcher(rawResponse);
+                if (matcher.find()) {
+                    String jsonStr = matcher.group(1);
+                    JSONObject ret = JSONObject.parseObject(jsonStr);
+                    System.out.println("Access Token: " + ret.get("accessToken"));
+                    System.out.println("URL: " + ret.get("url"));
+                    String token = ret.getString("accessToken");
+                    redirectUrl = ret.getString("url");
+                    Cookie cookie = new Cookie("Authorization",  URLEncoder.encode("Bearer " +token, "UTF-8"));
+                    cookie.setPath("/");
+                    cookie.setHttpOnly(true);
+                    response.addCookie(cookie);
+                    response.sendRedirect(redirectUrl);
+                }else{
+                    response.sendRedirect(redirectUrl);
                 }
+
+            } catch (IOException e) {
+                throw new RuntimeException(e);
             }
 
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            //资源释放
-            if (httpGet != null) {
-                try {
-                    httpGet.clone();
-                } catch (CloneNotSupportedException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (httpClient != null) {
-                try {
-                    httpClient.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-
-
-        QueryWrapper<Fg3User> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("userno", logid);
-        Fg3User fg3User = fg3UserMapper.selectOne(queryWrapper);
-
-        if (fg3User == null) {
-            response.setContentType("text/html;charset=utf-8");
-            PrintWriter out = response.getWriter();
-            out.println("用户不存在");
-        } else {
-            if ("1".equals(fg3User.getMucpwd())) {
-                UpdateWrapper updateWrapper = new UpdateWrapper();
-                updateWrapper.eq("phid", fg3User.getPhid());
-                updateWrapper.set("mucpwd", 0);
-                fg3UserMapper.update(null, updateWrapper);
-            }
-            String userPwdStr = fg3User.getPwd();
-            if (userPwdStr == null) {
-                userPwdStr = "";
-            } else {
-                userPwdStr = URLEncoder.encode(userPwdStr, "utf-8");
-            }
-//            String url = i8Url + "/Sup/NG3WebLogin/SignLogin?logid=" + logid + "&pwd=" + userPwdStr + "&database=" + databaseName + "&orgid=&openUrl=&urlTitle=&openAlone=" + false;
-            String loginfo = "logid=" + logid + "$@$pwd=" + userPwdStr + "$@$database=" + databaseName.replace("NG", "") + "$@$orgid=" + "$@$openUrl=" + "$@$urlTitle=" + "$@$openAlone=false";
-            String url = i8Url + "/sup/NG3WebLogin/SSOLogin?loginfo=" + URLDecoder.decode(useWebservice(loginfo)).replace("$urlcompress$", "");
-            response.sendRedirect(url);
-        }
-    }
-
-    @RequestMapping("/logini6p")
-    public void Logini6p(HttpServletRequest request, HttpServletResponse response) throws IOException {
-
-        try {
-            String logid = request.getParameter("logid");
-            QueryWrapper<Secuser> queryWrapper = new QueryWrapper<>();
-            queryWrapper.eq("logid", logid);
-            Secuser fg3User = secuserMapper.selectOne(queryWrapper);
-
-            if (fg3User == null) {
-                response.setContentType("text/html;charset=utf-8");
-                PrintWriter out = response.getWriter();
-                out.println("用户不存在");
-                return;
-            } else {
-                String ocode = fg3User.getLastloginorg();
-                String pwd = fg3User.getPwd();
-                String loginfo = "dbserver=$@$accout=0001$@$ocode=" + ocode + "$@$logid=" + logid + "$@$pwd=$@$language=zh-cn$@$hidmainform=0$@$funtionurl=$@$epwd=" + pwd;
-
-                JSONObject ssoJO = new JSONObject();
-                ssoJO.put("ssoUrl", i6pUrl);
-                ssoJO.put("LogInInfo", loginfo);
-                ssoJO.put("DeptInfo", i6pEsn);
-                ssoJO.put("Production", "i6P");
-                String ssoStr = ssoJO.toJSONString();
-                String base64 = Base64.getEncoder().encodeToString(ssoStr.getBytes());
-                String redirectUrl = "NGIE://" + base64;
-                response.sendRedirect(redirectUrl);
-            }
         } catch (Exception ex) {
             response.setContentType("text/html;charset=utf-8");
             PrintWriter out = response.getWriter();
             out.println("接口异常:" + ex.getMessage());
             return;
         }
-
-
     }
 
     /**

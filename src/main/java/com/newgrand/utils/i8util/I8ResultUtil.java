@@ -80,6 +80,16 @@ public class I8ResultUtil {
     }
 
     @NotNull
+    public static I8ReturnModel getI8BXReturn(String result) {
+        if (result.contains("错误摘要")) {
+            int begin = result.indexOf("<h3>") + 4;
+            int end = result.indexOf("</h3>");
+            result = result.substring(begin, end).trim();
+        }
+        return getI8BXReturn(result, "");
+    }
+
+    @NotNull
     public static I8ReturnModel getI8Return(String result, String describe) {
         if (StringUtils.isEmpty(result)) {
             throw new RuntimeException("无返结果，请检查配置参数");
@@ -105,4 +115,33 @@ public class I8ResultUtil {
         }
         throw new RuntimeException(describe + dataRes.getString("Msg"));
     }
+
+    @NotNull
+    public static I8ReturnModel getI8BXReturn(String result, String describe) {
+        if (StringUtils.isEmpty(result)) {
+            throw new RuntimeException("无返结果，请检查配置参数");
+        }
+        if (JSONValid.isNotJSON2(result)) {
+//            throw new RuntimeException(result);
+            return I8ResultUtil.success(result, "", result);
+        }
+        JSONObject dataRes = JSONObject.parseObject(result);
+        if (result.contains("mainbase")) {
+            dataRes = dataRes.getJSONObject("mainbase");
+        }
+        if ("success".equalsIgnoreCase(dataRes.getString("Status")) || "OK".equalsIgnoreCase(dataRes.getString("Status"))) {
+            String phId = "";
+            if (ObjectUtils.isNotNull(dataRes.get("id"))) {
+                phId = dataRes.get("id").toString();
+            } else if (ObjectUtils.isNotNull(dataRes.getJSONArray("KeyCodes"))) {
+                phId = dataRes.getJSONArray("KeyCodes").get(0).toString();
+            }
+            return I8ResultUtil.success("接收成功", "", phId);
+        }
+        if (ObjectUtils.isNull(dataRes.get("Msg"))) {
+            throw new RuntimeException(result);
+        }
+        throw new RuntimeException(describe + dataRes.getString("Msg"));
+    }
+
 }

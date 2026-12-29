@@ -97,6 +97,17 @@ public class I8Request {
     }
 
     /**
+     * 报销单表单提交
+     * @param funcUrl
+     * @param formdata
+     * @return
+     */
+
+    public I8ReturnModel PostBXFormSync(String funcUrl, List<NameValuePair> formdata) {
+        return PostBXFormSyncByOcode(funcUrl, formdata, i8ocode);
+    }
+
+    /**
      * 根据操作员同步（获取）数据
      *
      * @param funcUrl
@@ -145,6 +156,24 @@ public class I8Request {
         }
         if (i8ReturnModel.getIsOk()) {
             return I8ResultUtil.getI8Return(i8ReturnModel.getData().toString());
+        }
+        return i8ReturnModel;
+    }
+
+    public I8ReturnModel PostBXFormSyncByOcode(String funcUrl, List<NameValuePair> formdata, String ocode) {
+        if (StringUtils.isEmpty(ocode)) {
+            ocode = i8ocode;
+        }
+        //获取token
+        String ngToken = getTokenByOcode(ocode);
+        I8ReturnModel i8ReturnModel = sendPostStr(i8url + funcUrl, formdata, ngToken);
+        if (!i8ReturnModel.getIsOk()) {
+            keySecretMap.remove(ocode);
+            ngToken = getTokenByOcode(ocode);
+            i8ReturnModel = sendPostStr(i8url + funcUrl, formdata, ngToken);
+        }
+        if (i8ReturnModel.getIsOk()) {
+            return I8ResultUtil.getI8BXReturn(i8ReturnModel.getData().toString());
         }
         return i8ReturnModel;
     }
@@ -439,6 +468,7 @@ public class I8Request {
     /**
      * 根据表名获取主键（产品提供）
      */
+
 
 
     /**

@@ -1,5 +1,6 @@
 package com.newgrand.utils.i8util;
 
+import com.newgrand.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -60,6 +61,25 @@ public class GetPhIdHelper {
     public String GetPhIdByCodeDtl(String tname, String codeName, String codeValue, String phid) {
         String r = "";
         String sql = "select phid from " + tname + " where " + codeName + "='" + codeValue + "'" + " and pphid=" + phid;
+        List<String> list = jdbcTemplate.queryForList(sql, String.class);
+        if (list.size() > 0) {
+            r = list.get(0);
+        }
+        return r;
+    }
+
+    public String GetFieldValueByCode(String tname, String fieldName, String codeName, String codeValue) {
+        String r = "";
+        String sql = "select "+ fieldName +" from " + tname + " where " + codeName + "='" + codeValue + "'" ;
+        List<String> list = jdbcTemplate.queryForList(sql, String.class);
+        if (list.size() > 0) {
+            r = list.get(0);
+        }
+        return r;
+    }
+
+    public String GetFieldValueBySql(String sql) {
+        String r = "";
         List<String> list = jdbcTemplate.queryForList(sql, String.class);
         if (list.size() > 0) {
             r = list.get(0);

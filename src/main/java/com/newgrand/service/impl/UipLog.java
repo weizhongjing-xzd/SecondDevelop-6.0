@@ -89,12 +89,11 @@ public class UipLog {
         String phid = GetNewPhidUtils.getPhid();
         Date nowTime = new Date();
         PFormSeconddevlogM build = PFormSeconddevlogM.builder()
-                .phid(phid).bill_no(phid).is_wf("0").asr_flg("0").bill_dt(nowTime).fillpsn("0")
-                .ischeck("1").checkpsn("0").check_dt(nowTime).pc("0").ocode("0").title(phid)
-                .code("0").creator("0").editor("0").ng_insert_dt(nowTime).ng_update_dt(nowTime).ng_record_ver("1")
+                .phid(phid).bill_no(phid).bill_dt(nowTime).phid_org("0")
+                .code("0").ng_insert_dt(nowTime).ng_update_dt(nowTime).ng_record_ver("1")
                 .cur_orgid("0").ng_phid_org("0").ng_phid_cu("0").ng_phid_bp("0").ng_phid_original("0").ng_orgid_original("0")
                 .ng_phid_ui_scheme("0").ng_sv_search_key("0").ng_sd_search_key("0").ng_share_sign("0").phid_schemeid("0")
-                .ng_orgid_original("0").imp_info("").phid_cycle("0")
+                .ng_orgid_original("0").imp_info("")
                 .printcount("0")
                 .u_level(u_level)
                 .u_tabname(u_tabname)

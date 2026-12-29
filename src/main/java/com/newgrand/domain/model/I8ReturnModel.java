@@ -1,5 +1,7 @@
 package com.newgrand.domain.model;
 
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 /**
@@ -8,26 +10,23 @@ import lombok.Data;
  * @date 2022/8/11 16:34
  */
 @Data
+@ApiModel("统一返回")
 public class I8ReturnModel {
-    /**
-     * 编码
-     */
+    @ApiModelProperty(value = "业务编码，0 为成功", example = "0")
     private String code = "0";
-    /**
-     * 成功
-     */
+
+    @ApiModelProperty(value = "是否成功", example = "true")
     private Boolean IsOk = true;
-    /**
-     * 成功标识
-     */
+
+    @ApiModelProperty(value = "结果码，S 成功", example = "S")
     private String ErrorCode = "S";
-    /**
-     * 失败||成功返回消息
-     */
+
+    @ApiModelProperty(value = "提示信息", example = "接收成功")
     private String Message;
-    /**
-     * 返回体
-     */
+
+    @ApiModelProperty(value = "扩展数据")
     private Object data;
+
+    @ApiModelProperty(value = "i8 主键 PhId（保存成功时可返回）", example = "750231025000001")
     private String phid;
 }

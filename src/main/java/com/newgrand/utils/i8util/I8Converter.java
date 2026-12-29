@@ -67,6 +67,48 @@ public class I8Converter {
         return "{\"table\":{\"key\":\"PhId\",\"newRow\":" + rvarr + "},\"isChanged\":true}";
     }
 
+    public static String SetTableRowNew(String rowDataTmp, ArrayList<HashMap<String, Object>> list) throws Exception {
+        if (list.size() == 0) return rowDataTmp;
+        JSONArray rvarr = new JSONArray();
+        JSONArray jaa = JSON.parseArray(rowDataTmp);
+        for (int i = 0; i < list.size(); i++) {
+            JSONObject jo = JSON.parseObject(JSON.toJSONString(jaa.getJSONObject(0).getJSONObject("row")));
+            for (String key : list.get(i).keySet()) {
+                jo.put(key, list.get(i).get(key));
+            }
+            JSONObject joo = new JSONObject();
+            joo.put("row", jo);
+            rvarr.add(joo);
+        }
+        return "{\"table\":{\"key\":\"PhId\",\"newRow\":" + rvarr + "},\"isChanged\":true}";
+    }
+
+    public static String SetTableRow(String rowDataTmp, ArrayList<HashMap<String, Object>> addList,ArrayList<HashMap<String, Object>> editList) throws Exception {
+        if (addList.size() == 0 && editList.size() == 0) return rowDataTmp;
+        JSONArray addArr = new JSONArray();
+        JSONArray editArr = new JSONArray();
+        JSONArray jaa = JSON.parseArray(rowDataTmp);
+        for (int i = 0; i < addList.size(); i++) {
+            JSONObject jo = JSON.parseObject(JSON.toJSONString(jaa.getJSONObject(0).getJSONObject("row")));
+            for (String key : addList.get(i).keySet()) {
+                jo.put(key, addList.get(i).get(key));
+            }
+            JSONObject joo = new JSONObject();
+            joo.put("row", jo);
+            addArr.add(joo);
+        }
+        for (int i = 0; i < editList.size(); i++) {
+            JSONObject eo = JSON.parseObject(JSON.toJSONString(jaa.getJSONObject(0).getJSONObject("row")));
+            for (String key : editList.get(i).keySet()) {
+                eo.put(key, editList.get(i).get(key));
+            }
+            JSONObject eoo = new JSONObject();
+            eoo.put("row", eo);
+            editArr.add(eoo);
+        }
+        return "{\"table\":{\"key\":\"PhId\",\"newRow\":" + addArr + ",\"modifiedRow\":"+ editArr +"},\"isChanged\":true}";
+    }
+
     /**
      * @param rowDataTmp
      * @param list

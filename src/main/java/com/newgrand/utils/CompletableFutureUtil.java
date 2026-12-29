@@ -21,4 +21,5 @@ public class CompletableFutureUtil {
         return CompletableFuture.completedFuture(supplier.get());
     }
 
+
 }
